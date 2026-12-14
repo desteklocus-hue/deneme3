@@ -1133,3 +1133,43 @@ Kullanıcının C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\login\login.gd
 - Yeni, temiz bir Godot çalıştırmasının konsol çıktısı ayrıca kaydedilmeli; eski loglar yeni test sonucu gibi kullanılmamalı.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell arama çıktısı ve login.gd satır 95–130 ile 425–432 içerik dökümü.
+
+## v3.0 — Login sunucu adresinin yapılandırma kaynağı (14.12.2026)
+
+### server.cfg bulguları
+
+Kullanıcının ko1_original_clean/server.cfg çıktısına göre:
+- [Server] Count=1
+- IP0="127.0.0.1"
+- Dosya yorumları, tarayıcı sürümünde 127.0.0.1 adresinin yerel WS bridge ile aynı makinedeki Ebenezer sunucusunu temsil ettiğini ve bridge allow-list denetimine tabi olduğunu belirtiyor.
+- Bu yorum, masaüstü istemcinin gerçek uzak login sunucu adresini içermez.
+
+### autoload/settings.gd bulguları
+
+Kullanıcının dosya çıktısına göre:
+- LOGIN_PORT sabiti 15100.
+- GAME_PORT sabiti 15001.
+- SERVER_LIST_PATH = res://server.cfg.
+- load_server_list() önce server_host değerini boşaltıyor, server.cfg dosyasını okuyor, [Server] Count değerini alıyor ve seçilen IP satırını server_host değişkenine atıyor.
+- Count=1 olduğundan seçilebilecek tek adres IP0=127.0.0.1.
+
+### Önceki login.gd bulgusuyla birlikte sonuç
+
+- login.gd _ready() içinde Settings.load_server_list() çağrısından sonra Settings.server_host değerini kullanarak Net.connect_to_login(Settings.server_host) çağırıyor.
+- Bu nedenle yerel istemcinin 127.0.0.1:15100 hedefine bağlanması yapılandırma ve kod akışıyla tamamen açıklanıyor; rastgele seçilmiş veya ağdan keşfedilmiş bir uzak sunucu adresi değil.
+- Yerel makinede 15100 portunda login servisi dinlemiyorsa bağlantı başarısızlığı beklenir.
+- server.cfg içinde gerçek uzak login sunucu IP/hostname değeri görünmüyor. Tarayıcı bridge açıklaması da tek başına uzak sunucunun adresini vermez.
+
+### Proxy açısından karar ve eksikler
+
+1. İstemci tarafında 127.0.0.1:15100 adresini koruyup yerel proxy'nin bu portu dinlemesi mimari olarak mümkün.
+2. Proxy'nin uzak hedefe aktarım yapabilmesi için gerçek login sunucu adresi ve bağlantı protokolü doğrulanmalı; mevcut iki dosya bu bilgiyi sağlamıyor.
+3. GAME_PORT 15001 olarak tanımlı. Login yanıtında oyun sunucusu adresi/portu verilmesi halinde oyun bağlantısının proxy üzerinden nasıl yönlendirileceği ayrıca ele alınmalı.
+4. Uzak IP/hostname tahmin edilmemeli; tarayıcı istemcisinin normal ve yetkili bağlantı yapılandırması veya sunucu sahibinin verdiği adres üzerinden doğrulanmalı.
+5. Bu aşamada proxy kurulmadı, port dinleyicisi başlatılmadı ve proje dosyaları değiştirilmedi.
+
+### Sonraki adım
+
+Gerçek login sunucu adresini, kullanıcının yetkili tarayıcı istemcisinin bağlantı yapılandırması veya sunucu yönetiminden doğrula. Sonra yerel TCP proxy'yi 127.0.0.1:15100 üzerinde yalnızca şeffaf aktarım ve gözlem yapacak şekilde kur; login bağlantısı doğrulandıktan sonra oyun sunucusu portu 15001 için aynı akışı değerlendir.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli server.cfg ve autoload/settings.gd PowerShell içerik çıktısı; v2.9 bölümündeki login.gd satır 95–130 ve 425–432 çıktısı.
