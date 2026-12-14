@@ -881,3 +881,68 @@ Kaynak: `C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\platform.gd`, kulla
 
 Proxy veya WASM araştırmasına dönmeden, native masaüstü istemcide açılış paketlerinin hangi güvenilir kaynaktan ve hangi mevcut proje biçiminde sağlanacağını belirle. Değişiklik yapmadan önce kaynak klasörün yedeğini al; önce yalnızca kaynak ve dosya envanteriyle doğrula.
 
+
+
+## v2.5 — Temiz çıkarımda başlangıç probe'ları ve proje yapılandırması (14.12.2026)
+
+### Başlangıç probe envanteri
+
+Kaynak klasör: `C:\Users\LENOVO\Desktop\ko1_original_clean`.
+
+Kullanıcının PowerShell 5.1 çıktısında `boot_packs.json` içindeki sekiz probe yolunun tamamı `Test-Path -PathType Leaf` kontrolünde bulunamadı:
+
+| Paket | Probe yolu | Sonuç |
+|---|---|---|
+| audio | `converted\sounds\2head_attack.wav.import` | YOK |
+| chars | `converted\models\chrselect_11_upc_el_ba_wa.n3model` | YOK |
+| fx | `converted\fx_textures\fx_arrow_item_arrow_part0.n3tex` | YOK |
+| gear | `converted\models\part_01_2_0101_10_0.n3part` | YOK |
+| items | `converted\textures\item\11.n3tex` | YOK |
+| pre | `converted\objects\chairbottom.n3mesh` | YOK |
+| shapes | `converted\objects\co_targetsymbol.json` | YOK |
+| ui | `converted\textures\intro\arms.png.import` | YOK |
+
+Bu sonuç yalnızca belirtilen sekiz dosyanın bu kökte bulunmadığını kanıtlar. Paketlerin başka bir dizinde bulunup bulunmadığı veya web istemcisinin bunları hangi sunucu adresinden indirdiği bu kontrolde belirlenmedi.
+
+### project.godot yapılandırması
+
+Kaynak: `C:\Users\LENOVO\Desktop\ko1_original_clean\project.godot`, kullanıcının PowerShell `Get-Content -TotalCount 80` çıktısı.
+
+- Proje adı: `KnightOnline-Godot`.
+- Açıklama: `Knight Online 1.298 istemcisinin birebir Godot portu`.
+- Ana sahne: `res://scenes/login/login.tscn`.
+- Godot feature tanımı: `4.7`, renderer etiketi: `GL Compatibility`.
+- Autoload kayıtları:
+  - `Platform` → `res://autoload/platform.gd`
+  - `Packs` → `res://autoload/packs.gd`
+  - `Settings` → `res://autoload/settings.gd`
+  - `SoundMgr` → `res://world/sound.gd`
+  - `Session` → `res://autoload/session.gd`
+  - `Cursor` → `res://autoload/cursor.gd`
+  - `GameData` → `res://autoload/game_data.gd`
+  - `Net` → `res://autoload/net.gd`
+- Masaüstü varsayılan viewport: 1280×720.
+- Web viewport override: 1024×768.
+- Stretch mode: `canvas_items`; masaüstü aspect: `expand`; web aspect override: `ignore`.
+- `run/print_header.web=false) ve web'e özel audio/rendering ayarları da proje yapılandırmasında bulunuyor.
+- Rendering yöntemi `gl_compatibility`; mobil renderer override da `gl_compatibility`.
+
+### Bu kanıtlardan çıkan sonuç
+
+1. Temiz çıkarım, ana sahne ve autoload tanımlarıyla bir Godot projesi içeriyor; giriş noktası login sahnesi.
+2. `Platform` ve `Packs` autoload'ları başlangıçtan itibaren etkin. Bu, önceki bölümde doğrulanan paket yönetimi ve platform adaptörünün proje başlangıcına bağlı olduğunu gösterir.
+3. Sekiz boot probe'un tamamının yokluğu, mevcut çıkarım klasöründe `packs.gd` tarafından beklenen başlangıç kaynaklarının hazır olmadığını doğrular.
+4. Proje ayarları web için ayrı viewport/audio/rendering override'ları içeriyor; ancak bunlar tek başına native çalışmayı engelleyen bir ayar olduğunu kanıtlamaz.
+5. `platform.gd` içindeki `is_web()` tanımının tam gövdesi ve temiz kökteki dosya varlığı bu son kullanıcı çıktısında gösterilmedi. Bu nedenle bu güncelleme, önceki v2.4 bölümündeki web bağımlılığı bulgularını değiştirmez ve `is_web()` uygulaması hakkında yeni iddia eklemez.
+
+### Durum ve sonraki doğrulama
+
+- Sekiz başlangıç probe dosyasının temiz kökte bulunmaması: KULLANICI ÇIKTISIYLA DOĞRULANDI.
+- Ana sahne ve autoload yapılandırması: `project.godot` çıktısıyla DOĞRULANDI.
+- Probe dosyalarının alternatif dizinlerde bulunup bulunmaması: HENÜZ ARAŞTIRILMADI.
+- Web istemcisinin paket indirme URL'leri / JavaScript `Module.ko.packs` uygulamasının kaynağı: YEREL MASAÜSTÜ DOSYA TARAMASINDA BULUNMADI; web istemcisinin yüklediği kaynaklar incelenmedi.
+- Native istemcide paketleri sağlama yöntemi: HENÜZ TASARLANMADI / TEST EDİLMEDİ.
+
+Sıradaki adım, temiz çıkarımda probe dosyalarının alternatif konumlarda veya farklı uzantılarla bulunup bulunmadığını envanterlemek; ardından web istemcisinin paket indirme isteklerini ve yanıtlarını yetkili, normal istemci oturumu üzerinden gözlemleyerek paketlerin gerçek kaynağını belirlemektir. Bu aşamada proxy veya oyun protokolü değişikliği yapılmayacaktır.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 probe kontrolü ve `project.godot` ilk 80 satır çıktısı.
