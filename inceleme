@@ -1094,3 +1094,42 @@ Kullanıcının PowerShell çıktısına göre:
 Godot 4.7.1 ile `ko1_original_clean` projesini başlat. Çıktıda özellikle `Packs` / `pre` mount hatası, kalan diğer paket hataları ve login ekranının açılıp açılmadığı kaydedilmeli. Test sonucu gelmeden proje açılışının başarılı olduğu veya diğer eksik paketlerin önemsiz olduğu sonucuna varma.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 çıkarım sınıflandırması, dosya kopyalama ve SHA-256 karşılaştırma çıktıları.
+
+
+## v2.9 — Yerel login UI görünürlük koşulu ve bağlantı testi (14.12.2026)
+
+### Yerel Godot başlatma
+
+Kullanıcı, Godot_v4.7.1-stable_win64_console.exe ile ko1_original_clean projesini başlattı ve Godot oyun penceresinin açıldığını bildirdi. Ancak kullanıcı adı/şifre giriş alanları görünmedi.
+
+Kullanıcı daha sonra şu iki satırı önceki çalıştırmalardan kalan log olarak paylaştığını belirtti:
+- Login sunucusuna baglaniliyor: 127.0.0.1:15100
+- Failed logging into the LogIn Server server. (24)
+
+Bu kayıtlar yeni ve temiz bir test oturumunun logu olarak kabul edilmemelidir. Kaynak kodla birlikte değerlendirildiğinde 127.0.0.1 adresi yerel loopback, 15100 ise Settings.LOGIN_PORT değeridir. Yerel makinede bu portta login servisi yoksa bağlantı başarısızlığı beklenebilir. (24) kodunun sunucu tarafındaki kesin anlamı ayrıca doğrulanmadı.
+
+### login.gd kaynak koduyla UI akışının doğrulanması
+
+Kullanıcının C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\login\login.gd dosyasından paylaştığı satırlar:
+- Satır 95–107: _ready() çalışıyor; Settings.load_server_list() ardından _build_ui() çağrılıyor.
+- Satır 109–113: Net bağlantı ve paket sinyalleri bağlanıyor.
+- Satır 122–130: Settings.server_host boş değilse login sunucusuna bağlantı başlatılıyor; log mesajı Settings.server_host ve Settings.LOGIN_PORT değerlerinden oluşturuluyor.
+- Satır 425–432: _on_login_connected() içinde _login_ui.set_login_group_visible(true) ve focus_account() çağrılıyor; ardından Op.LS_SERVERLIST isteği gönderiliyor.
+
+### Kesin sonuç
+
+1. Login UI nesnesi _build_ui() ile bağlantı kurulmadan önce oluşturuluyor.
+2. Kullanıcı adı/şifre grubunun görünürlüğü, paylaşılan kod akışında yalnızca _on_login_connected() içinde true yapılıyor.
+3. Dolayısıyla login sunucusuna bağlantı kurulamazsa giriş grubunun gizli kalması mevcut kod akışıyla tutarlıdır.
+4. Bu bulgu, pre.pck kopyasının başarısız olduğunu göstermez. pre.pck kopyası SHA-256 ile ayrıca doğrulanmıştır.
+5. Yerel oyunun pencere açması, login sunucusuna bağlantının veya tam login akışının çalıştığı anlamına gelmez.
+6. Kullanıcının paylaştığı bağlantı hatası eski loglardan geldiği için, yeni bir çalıştırmada aynı hatanın oluştuğu henüz bağımsız olarak kaydedilmedi.
+
+### Değişiklik durumu ve sonraki adım
+
+- login.gd, settings.gd, server.cfg veya başka proje dosyaları bu inceleme sırasında değiştirilmedi.
+- Kullanıcı aramasında server.cfg içindeki IP0=127.0.0.1 satırı ve settings.gd içindeki LOGIN_PORT=15100 satırı bulundu. Ancak Settings.load_server_list() tarafından host değerinin nasıl seçildiği ve server_host alanına nasıl aktarıldığı henüz incelenmedi.
+- Sonraki adım: server.cfg ve autoload/settings.gd içindeki sunucu listesi yükleme/host seçme akışını incele; ardından orijinal istemcinin gerçek login sunucu adresinin kaynağını kanıtla. UI'yi zorla görünür yapmak veya sunucu adresini tahmin ederek değiştirmek yerine yapılandırmanın gerçek kaynağını doğrula.
+- Yeni, temiz bir Godot çalıştırmasının konsol çıktısı ayrıca kaydedilmeli; eski loglar yeni test sonucu gibi kullanılmamalı.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell arama çıktısı ve login.gd satır 95–130 ile 425–432 içerik dökümü.
