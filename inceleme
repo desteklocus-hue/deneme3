@@ -629,3 +629,44 @@ Bu, yalnızca istemci kaynak kodunun gösterdiği katman ayrımına dayalı mima
 - `SERVER_PREFIX_SIZE` ve `SERVER_SIGNATURE` değerlerinin tanımı ve gerçek değerleri bu çıktıdan tek başına belirlenmiyor.
 - Şifreleme anahtarının/oturum durumunun nasıl kurulduğu bu bölümde incelenmedi.
 - Gateway'in sunucu tarafındaki davranışı ve proxy üzerinden başarılı oturum henüz doğrulanmadı.
+
+
+## v1.9 — İlk WebSocket oturumu, WELCOME doğrulaması ve resume tetikleme
+
+Kaynak: `net/resume_link.gd`, kullanıcı tarafından paylaşılan PowerShell çıktısı, satır 91–180 ve 251–330.
+
+### İlk bağlantı
+
+- Başlangıç durumunda `_welcomed = false`, `_sent_resume = false`; upstream/downstream offset ve tampon sayaçları sıfır başlangıç değerlerindedir.
+- `open_url(url)` boş URL veya transport yoksa `ERR_UNCONFIGURED` döndürür. Aksi halde URL'yi saklar, durumu `CONNECTING` yapar, başlangıç/zaman sayaçlarını kurar ve `_open_socket(false)` çağırır.
+- Socket `OPEN` olduğunda ilk bağlantıda ayrıca RESUME gönderilmez. `RESUMING` durumunda ise `_sent_resume` false ise `_send_resume()` çağrılır.
+- İlk WELCOME gelmeden önce gelen mesajın türü WELCOME değilse protokol hatası oluşur. WELCOME işlenmeden DOWN_DATA veya DOWN_ACK kabul edilmez.
+
+### WELCOME doğrulama ve oturum alanları
+
+`_on_welcome(message)` şu kontrolleri yapar:
+
+1. Mesaj uzunluğu `WELCOME_SIZE` (önceki kaynak incelemesinde 46 bayt) ve sürüm alanı `VERSION` ile eşleşmelidir.
+2. Mesajdaki 16 baytlık ID, daha önce saklanmış bir ID varsa onunla eşleşmelidir.
+3. Upstream ACK offset'i `_up_base` ile `_up_total` aralığında olmalıdır.
+4. ID ve 16 baytlık secret saklanır; grace ve heartbeat değerleri mesajdan okunur.
+5. `_trim_up(up)` ile sunucunun onayladığı upstream bölüm düşürülür.
+6. Bağlantı `ATTACHED` durumuna geçirilir ve retry süresi başlangıç değerine döndürülür.
+7. Farewell mesajı tek baytlık `MSG_BYE` olarak ayarlanır.
+8. `_up_total > up` ise onaylanmamış upstream verisi `_data(up, ...)` ile yeniden gönderilir.
+
+### Gelen mesaj türleri
+
+WELCOME sonrasında `_read_messages()` yalnızca:
+- `MSG_DOWN_DATA` (131): en az tür + 8 bayt offset içermeli ve `_on_data()` kontrollerinden geçmelidir.
+- `MSG_DOWN_ACK` (132): tam 9 bayt olmalı ve offset `_on_ack()` tarafından kabul edilmelidir.
+
+Bunların dışındaki türler protokol hatasıdır. `_on_data()`, beklenenden ilerideki offset'i reddeder; tekrar gelen örtüşen veriyi ayıklayıp yalnızca yeni kısmı inbox'a ekler.
+
+### Mimari çıkarım ve sınır
+
+İlk bağlantı akışı: WebSocket aç → WELCOME bekle/doğrula → ID/secret/offset ve zamanlama değerlerini sakla → ATTACHED ol → gerekiyorsa bekleyen upstream verisini gönder.
+
+Yeniden bağlanma akışı: WebSocket aç → RESUME gönder → WELCOME doğrula → sunucu ACK offset'ine göre upstream tamponunu düzelt → kalan veriyi tekrar gönder.
+
+Bu kaynak, istemcinin beklediği mesaj sırasını ve alanları doğrular. Gateway'in sunucu tarafı davranışını, ID/secret üretimini veya bağımsız bir proxy'nin kabul edilmesini kanıtlamaz. Proxy uygulaması ve gerçek bağlantı testi hâlâ yapılmadı.
