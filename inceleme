@@ -177,8 +177,7 @@ Aşağı yönlü ACK:
 Bunlar ters yönlü iki ayrı onay mekanizmasıdır.
 
 3.9. Yeniden bağlanma / resume
-Satır 245–251:
-_send_resume() mesajı:
+Satır 245–251:_send_resume() mesajı:
 - 1 bayt MSG_RESUME (2)
 - 16 bayt bağlantı ID'si
 - 16 bayt secret
@@ -357,8 +356,7 @@ Bir sonraki inceleme, platform.gd dökümünde drain() fonksiyonunun devamını 
 
 12. RAPOR SÜRÜM GEÇMİŞİ
 v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağrı sırası.
-v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
-v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
+v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
 v1.3 — platform.gd Godot-JavaScript WebSocket adaptörü, binary mesaj kuyruğu, 4 bayt köprü uzunluk öneki, Base64 köprü dönüşümü ve kapanış tanılama alanları.
 
 
@@ -538,7 +536,6 @@ Dolayısıyla çıkarılmış kaynakta native istemci için doğrudan TCP yolu z
 Kaynak: `net/connection.gd`; kullanıcının PowerShell çıktısında satırlar 185–199 ve 216–280.
 
 ## 1. Native TCP'ye giden veri
-
 `send_payload(payload)` akışı kaynakta doğrulandı:
 
 1. Bağlantı açık değilse hata basılır ve fonksiyon gönderim yapmadan döner.
@@ -718,7 +715,6 @@ Toplam: 9 bayt. ACK, aşağı akışta veri alındığında işaretlenir; en az 
 - Geçerli offset için `_trim_up(offset)`, onaylanmış baytları tamponun başından çıkarır ve `_up_base` değerini ilerletir.
 
 ### Bağlantı kaybı ve yeniden deneme
-
 - Sunucu close kodu 4000 ise LOST; 4001 ise FINAL olarak ele alınır.
 - Normal close, WELCOME alınmışsa FINAL kabul edilir.
 - İlk bağlantı CONNECTING durumundayken kapanırsa REFUSED olur.
@@ -897,8 +893,7 @@ Kullanıcının PowerShell 5.1 çıktısında `boot_packs.json` içindeki sekiz 
 | chars | `converted\models\chrselect_11_upc_el_ba_wa.n3model` | YOK |
 | fx | `converted\fx_textures\fx_arrow_item_arrow_part0.n3tex` | YOK |
 | gear | `converted\models\part_01_2_0101_10_0.n3part` | YOK |
-| items | `converted\textures\item\11.n3tex` | YOK |
-| pre | `converted\objects\chairbottom.n3mesh` | YOK |
+| items | `converted\textures\item\11.n3tex` | YOK || pre | `converted\objects\chairbottom.n3mesh` | YOK |
 | shapes | `converted\objects\co_targetsymbol.json` | YOK |
 | ui | `converted\textures\intro\arms.png.import` | YOK |
 
@@ -946,3 +941,63 @@ Kaynak: `C:\Users\LENOVO\Desktop\ko1_original_clean\project.godot`, kullanıcın
 Sıradaki adım, temiz çıkarımda probe dosyalarının alternatif konumlarda veya farklı uzantılarla bulunup bulunmadığını envanterlemek; ardından web istemcisinin paket indirme isteklerini ve yanıtlarını yetkili, normal istemci oturumu üzerinden gözlemleyerek paketlerin gerçek kaynağını belirlemektir. Bu aşamada proxy veya oyun protokolü değişikliği yapılmayacaktır.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 probe kontrolü ve `project.godot` ilk 80 satır çıktısı.
+
+## v2.6 — Tarayıcıdan alınan pre.pck içeriği ve doğrulanmış çıkarım (14.12.2026)
+
+### Paket dosyası
+
+Kullanıcının PowerShell 5.1 çıktısına göre:
+- İndirilen dosya: `C:\Users\LENOVO\Desktop\pre.pck`
+- Boyut: 2.921.316 bayt.
+- Son değiştirilme: 14.12.2026 16:21:29.
+- GDRE sürümü: 2.7.4; kullandığı Godot sürüm bilgisi: 4.8.dev.gh.8a459f517.
+- Dosya listeleme işlemi, daha önce doğrulanmış AES-256 anahtarıyla çalıştırıldı.
+- GDRE, PCK sürümünü 4.7.1 olarak tanımladı.
+- Listeleme sonucu: toplam 86 dosya.
+
+### Kesinleşen içerik
+
+GDRE `--list-files` çıktısında aşağıdaki dosyalar açıkça yer aldı:
+- `res://converted/objects/chairbottom.n3mesh` — `boot_packs.json` içindeki `pre` paketinin probe dosyası.
+- `res://converted/objects/el_chairs.json` ve sandalye modellerine ait diğer mesh dosyaları.
+- Yedi imleç kaynağının import kayıtları:
+  - `res://converted/textures/cursor/cursor_attack.png.import`
+  - `res://converted/textures/cursor/cursor_el_click.png.import`
+  - `res://converted/textures/cursor/cursor_el_normal.png.import`
+  - `res://converted/textures/cursor/cursor_ka_click.png.import`
+  - `res://converted/textures/cursor/cursor_ka_normal.png.import`
+  - `res://converted/textures/cursor/cursor_now_repair.png.import`
+  - `res://converted/textures/cursor/cursor_pre_repair.png.import`
+
+Bu liste, temiz çıkarım kökünde daha önce bulunmadığı doğrulanan `chairbottom.n3mesh` ve imleç import kayıtlarının `pre.pck` içinde bulunduğunu kanıtlar. Bu dosyaların tüm kaynak/bağımlılık dosyalarının da aynı PCK'de bulunduğu sonucu çıkarılmamalıdır.
+
+### Çıkarma sonucu
+
+Kullanıcı GDRE komutunu şu hedefe çalıştırdı:
+`C:\Users\LENOVO\Desktop\pre_pck_extracted`
+
+GDRE'nin tamamlanma çıktısı:
+- `Successfully loaded PCK!`
+- `Verified 86 files, no errors detected!`
+- `Extracted 86 files, no errors detected!`
+- `Extraction operation complete in 00m00s`
+- Log: `C:\Users\LENOVO\Desktop\pre_pck_extracted\gdre_export.log`
+
+Önemli not: Kullanıcının ilk PowerShell sayım komutu, GDRE işlemi tamamlanmadan devam ettiği için `0` gösterdi ve kullanıcı daha sonra `Ctrl+C` bastı. Ancak ardından gelen GDRE konsol çıktısı işlemin 86 dosyayı hatasız çıkardığını açıkça bildiriyor. Bu nedenle ilk `0` sayımı çıkarımın boş veya başarısız olduğuna kanıt değildir. Çıkarma klasöründeki gerçek dosya sayısı ayrıca yeniden ölçülmelidir.
+
+### Güncellenen durum
+
+- Tarayıcı Network'te ayrı PCK olarak görülen dosyalar: kullanıcı bildirimiyle `index.pck` ve `pre.pck`.
+- `pre.pck` boyutu ve yerel dosya yolu: KULLANICI ÇIKTISIYLA DOĞRULANDI.
+- `pre.pck` içindeki dosya sayısı: GDRE listesiyle 86.
+- `chairbottom.n3mesh` ve yedi cursor `.import` kaydının pakette bulunması: GDRE dosya listesiyle DOĞRULANDI.
+- `pre.pck` içindeki 86 dosyanın GDRE tarafından doğrulanıp çıkarılması: GDRE konsol çıktısıyla DOĞRULANDI.
+- Çıkarılan dosyaların `ko1_original_clean` içine aktarılması: HENÜZ YAPILMADI.
+- `index.pck` içeriğinin diğer yedi boot paketinin probe dosyalarını içerip içermediği: HENÜZ İNCELENMEDİ.
+- Diğer yedi paketin ayrı PCK olarak mı, yoksa farklı kaynak/istek biçimiyle mi sağlandığı: HENÜZ DOĞRULANMADI.
+
+### Sonraki adım
+
+Önce `pre_pck_extracted` klasöründeki dosya sayısını ve beklenen yolları doğrula. Ardından dosyaları doğrudan proje köküne gelişigüzel kopyalamadan, Godot PCK içindeki `res://` yollarını koruyarak ayrı bir birleştirme planı oluştur. `index.pck` için de aynı dosya-listesi incelemesini yap; kalan yedi probe'un hangi pakette olduğunu kanıtla. Bu aşamada kaynak GDScript dosyaları değiştirilmedi ve proxy çalışmasına dönülmedi.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 ve GDRE 2.7.4 listeleme/çıkarma çıktıları.
