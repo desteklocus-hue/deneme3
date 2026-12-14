@@ -265,3 +265,98 @@ Aşama 5 — Kontrollü bağlantı testi:
 v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağrı sırası.
 v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
 v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
+
+
+9. PLATFORM.GD — GODOT/JAVASCRIPT WEBSOCKET ADAPTÖRÜ
+Kaynak: C:\\Users\\LENOVO\\Desktop\\ko1\\autoload\\platform.gd
+Kanıt: Kullanıcının 14 Aralık 2026 tarihli PowerShell Select-String dökümü; kaynak satır numaraları aşağıda belirtilmiştir.
+
+9.1. Godot tarafındaki API
+platform.gd satır 1613–1650 ve 1660–1672:
+- SOCKET_CONNECTING = 0, SOCKET_OPEN = 1, SOCKET_CLOSING = 2, SOCKET_CLOSED = 3 sabitleri tanımlı.
+- socket_open(url), önce _web_js_install() çağırır, sonra Module.ko.socket.open(url) çağrısının döndürdüğü handle değerini alır.
+- socket_state(handle), JavaScript tarafındaki readyState değerini döndürür.
+- socket_close_code(handle) kapanış kodunu alır.
+- socket_close_info(handle), JavaScript'ten JSON metni alır ve Dictionary olarak ayrıştırır; geçerli Dictionary değilse boş Dictionary döndürür.
+- socket_close(handle), Module.ko.socket.close(handle) çağırır.
+Bu API, Godot tarafında WebSocket nesnesinin kendisini değil, JavaScript tarafındaki socket kaydını temsil eden sayısal handle'ı kullanır.
+
+9.2. Gelen mesajların Godot'a aktarılması
+platform.gd satır 1626–1648:
+- socket_messages(handle), JavaScript tarafındaki Module.ko.socket.drain(handle) fonksiyonunu çağırır.
+- drain() boş metin döndürürse boş Array[PackedByteArray] döner.
+- Dolu sonuç Base64'ten PackedByteArray'e çevrilir.
+- Ortaya çıkan bayt akışı art arda şu kayıtlar halinde ayrıştırılır: 4 bayt uzunluk + o uzunlukta mesaj içeriği.
+- Her içerik ayrı PackedByteArray olarak messages dizisine eklenir.
+Sonuç: JavaScript kuyruğundaki WebSocket mesajları Godot'a tek bir birleştirilmiş byte stream olarak değil, 4 bayt uzunluk önekleriyle sınırları korunmuş ayrı mesajlar halinde teslim edilir. Bu 4 baytlık uzunluk öneki, burada gözlenen Godot-JavaScript kuyruk aktarım biçimidir; KoResumeLink'in MSG_DATA/MSG_DOWN_DATA dış protokol başlığıyla aynı şey değildir.
+
+9.3. Gelen WebSocket mesajlarının JavaScript tarafında kuyruğa alınması
+platform.gd satır 1898 ve devamındaki ko.socket kurulum kodu:
+- socket.open(url), new WebSocket(url) ile WebSocket nesnesi oluşturur.
+- Her bağlantı için queue, closeCode, farewell, rxAt, txAt ve info alanları içeren bir entry oluşturur.
+- ws.binaryType = 'arraybuffer' olarak ayarlanır.
+- onmessage olayı, alınan veriyi Uint8Array'e dönüştürerek entry.queue dizisine ekler ve rxAt zamanını günceller.
+- onclose olayı closeCode ve closeInfo bilgisini kaydeder.
+- state(id), WebSocket readyState değerini; kayıt yoksa SOCKET_CLOSED (3) değerini döndürür.
+- closeCode(id) ve closeInfo(id), kapanış bilgilerini sağlar.
+- drain(id), kuyruk boşsa boş metin döndürür; aksi halde kuyruktaki mesajları 4 bayt uzunluk + mesaj baytları düzeninde birleştirip Godot tarafına aktarır.
+Böylece WebSocket'in her binary mesaj sınırı kuyrukta ayrı bir öğe olarak korunur; Godot'a aktarım sırasında geçici uzunluk çerçevesiyle seri hale getirilir.
+
+9.4. Godot'tan JavaScript WebSocket katmanına gönderim
+platform.gd satır 1660–1672:
+- socket_send(handle, bytes), ilk kullanımda _web_js_install() çağırır.
+- _web_hidden_interface("socket") ile Module.ko.socket nesnesine gizli window özelliği üzerinden erişim alır.
+- Erişim nesnesi _web_socket içinde önbelleğe alınır.
+- Gönderilecek PackedByteArray, Marshalls.raw_to_base64(bytes) ile Base64 metnine çevrilir.
+- Ardından _web_socket.send(handle, base64) çağrılır.
+- Performans ölçümü açıksa çağrı süresi KoPerfMonitor üzerinden sayılır.
+Bu katman Base64'ü yalnızca Godot-JavaScript köprüsünde kullanır; Base64'ün WebSocket üzerinden metin olarak gönderildiği sonucu çıkarılmamalıdır. Önceki kaynak incelemesinde JavaScript send uygulamasının Base64'ü tekrar baytlara çevirdiği ve WebSocket'e binary veri gönderdiği görülmüştü.
+
+9.5. Farewell / kapanış verisi
+platform.gd satır 1649–1655:
+- socket_set_farewell(handle, bytes), byte dizisini Base64'e çevirir ve Module.ko.socket.farewell(handle, base64) çağırır.
+- JavaScript socket kaydında farewell alanı tutulur.
+Bu bulgu kapanış verisinin taşıma adaptörüne iletildiğini gösterir. Farewell'in hangi kapanış senaryosunda ve hangi protokol mesajıyla gönderildiği, bu dökümdeki görünen bölümden tek başına kesinleştirilemez.
+
+9.6. Gizli JavaScript arayüzü
+platform.gd satır 1680–1697:
+- HIDDEN_INTERFACE_JS, Module.ko içindeki istenen üyeyi window üzerinde rastgele isimli, configurable bir özellik olarak geçici biçimde tanımlar.
+- _web_hidden_interface(member), bu özelliği JavaScriptBridge.get_interface() ile alır ve ardından window özelliğini siler.
+Bu mekanizma, socket nesnesine JavaScriptBridge üzerinden erişim sağlamak için kullanılır. Bunun güvenlik/anti-cheat amacı taşıdığına dair bu kod parçasında kanıt yoktur; rapor yalnızca erişim mekanizmasını kaydeder.
+
+9.7. Bağlantı kapanış tanılama alanları
+Görünen closeInfo() uygulaması şu alanları üretir:
+- c: kapanış kodu
+- w: kapanışın temiz olup olmadığı
+- rx: son alınan mesajdan beri geçen süre (ms)
+- tx: son gönderimden beri geçen süre (ms)
+- vis: sayfa görünür mü
+- on: navigator.onLine false değilse çevrimiçi kabul edilen bayrak
+- net: navigator.connection.effectiveType varsa ağ türü
+Bunlar bağlantı kapanış anındaki tanılama verileridir; tek başlarına sunucu hata nedenini kanıtlamaz.
+
+10. GÜNCELLENEN MİMARİ SONUÇ
+WebSocket adaptörünün iki ayrı serileştirme/çerçeveleme seviyesi vardır:
+1. Godot ↔ JavaScript köprüsü: Godot gönderiminde Base64 metni; alımda drain() çıktısında 4 bayt uzunluk + mesaj biçimi. Bu, köprü içi aktarım biçimidir.
+2. WebSocket/KoResumeLink protokolü: Her WebSocket binary mesajının kendi içeriği MSG_DATA, MSG_DOWN_DATA veya kontrol mesajlarından biridir. WebSocket mesaj sınırları JavaScript kuyruğunda korunur.
+3. Oyun uygulama protokolü: KoResumeLink veri mesajlarının payload'ı içinde AA 55 ... 55 AA oyun çerçevesi bayt akışı taşınır.
+Bu katmanları birbirine karıştırmamak gerekir. Özellikle drain() içindeki 4 bayt uzunluk alanı, KoResumeLink offset alanı veya AA 55 oyun çerçevesinin 2 baytlık uzunluk alanı değildir.
+
+11. GÜNCEL DURUM VE SONRAKİ ADIM
+- Godot-JavaScript WebSocket API'si: KAYNAK DÖKÜMÜYLE DOĞRULANDI
+- Gelen WebSocket mesajlarının ayrı kuyruk öğeleri olarak korunması: DOĞRULANDI
+- Godot'a aktarımda 4 bayt uzunluk önekli kuyruk serileştirmesi: DOĞRULANDI
+- Godot gönderiminde Base64 köprü dönüşümü: DOĞRULANDI
+- WebSocket'in binaryType=arraybuffer kullanması: DOĞRULANDI
+- Kapanış kodu ve bağlantı tanılama alanlarının aktarılması: DOĞRULANDI
+- Farewell verisinin API üzerinden iletilmesi: DOĞRULANDI; gerçek kapanıştaki kullanım ayrıntısı henüz doğrulanmadı
+- Sunucu tarafı /tcp geçişinin iç davranışı: HÂLÂ İNCELENMEDİ
+- Gerçek trafikle tüm alanların karşılaştırılması ve proxy oturum testi: HÂLÂ YAPILMADI
+
+Bir sonraki inceleme, platform.gd dökümünde drain() fonksiyonunun devamını ve ko.socket.send / farewell / close uygulamalarının tamamını satır aralığıyla almak olmalıdır. Özellikle send() fonksiyonunun readyState kontrolü, Base64'ten byte dönüşümü ve WebSocket.send() çağrısı; farewell'in close sırasında nasıl kullanıldığı tam kaynak aralığıyla kaydedilmelidir. Ardından mevcut ko_websocket_decoded.jsonl ve ko_websocket_sends.jsonl kayıtlarıyla mesaj sınırları karşılaştırılmalıdır.
+
+12. RAPOR SÜRÜM GEÇMİŞİ
+v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağrı sırası.
+v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
+v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
+v1.3 — platform.gd Godot-JavaScript WebSocket adaptörü, binary mesaj kuyruğu, 4 bayt köprü uzunluk öneki, Base64 köprü dönüşümü ve kapanış tanılama alanları.
