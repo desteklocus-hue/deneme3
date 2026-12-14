@@ -1,5 +1,5 @@
 KO_Tracker — TCP → WebSocket Proxy Araştırma Raporu
-Rapor v1.2
+Rapor v1.4
 14 Aralık 2026
 
 ANA RAPOR
@@ -360,3 +360,88 @@ v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağr�
 v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
 v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
 v1.3 — platform.gd Godot-JavaScript WebSocket adaptörü, binary mesaj kuyruğu, 4 bayt köprü uzunluk öneki, Base64 köprü dönüşümü ve kapanış tanılama alanları.
+
+
+13. PLATFORM.GD — JAVASCRIPT WEBSOCKET SEND / DRAIN / CLOSE TAM DAVRANIŞI
+Kaynak: C:\\Users\\LENOVO\\Desktop\\ko1\\autoload\\platform.gd, satır 1875–1950.
+Kanıt: Kullanıcının 14 Aralık 2026 tarihli PowerShell satır numaralı kaynak dökümü.
+
+13.1. Binary dönüşüm yardımcıları
+Satır 1878–1888:
+- toBase64(bytes), Uint8Array verisini 0x8000 baytlık parçalarla binary string'e dönüştürür ve btoa() ile Base64 üretir.
+- fromBase64(text), atob() ile Base64 metnini çözer ve karakter kodlarını Uint8Array baytlarına aktarır.
+Bu yardımcılar Godot-JavaScript köprüsündeki Base64 temsili ile binary bayt dizileri arasındaki dönüşümü yapar.
+
+13.2. drain() — mesaj sınırları ve kuyruk boşaltma
+Satır 1912–1925:
+- Kayıt yoksa veya queue boşsa boş string döner.
+- Kuyruktaki her WebSocket mesajı için toplam boyuta 4 + mesaj uzunluğu eklenir.
+- Yeni Uint8Array ve DataView oluşturulur.
+- Her mesajın uzunluğu view.setUint32(at, queue[i].length, true) ile yazılır. Son parametre true olduğundan uzunluk little-endian 32 bit biçimindedir.
+- Mesaj baytları uzunluk alanından sonraki konuma kopyalanır.
+- Tüm mesajlar birleştirildikten sonra entry.queue = [] ile kuyruk temizlenir.
+- Sonuç toBase64(all) ile Base64 olarak Godot'a döndürülür.
+Sonuç: Her WebSocket mesajının sınırı 4 bayt little-endian uzunluk önekiyle korunur. Bu, WebSocket protokolünün kendi çerçevesi değil, Godot-JavaScript köprüsünün toplu aktarım formatıdır.
+
+13.3. send() — gerçek WebSocket gönderim davranışı
+Satır 1927–1934:
+- Verilen handle için socket kaydı aranır.
+- Yalnızca entry mevcutsa ve entry.ws.readyState === 1 ise gönderim yapılır.
+- Gönderim öncesi txAt = performance.now() ile güncellenir.
+- Base64 metni fromBase64(text) ile Uint8Array'e çevrilir.
+- entry.ws.send(...) çağrısı bu Uint8Array ile yapılır; WebSocket üzerinden binary veri gönderilir, Base64 metni gönderilmez.
+- Gönderimden sonra ws.bufferedAmount okunur. Değer global buffered yüksek-su işaretini aşarsa buffered güncellenir.
+- Soket hazır değilse fonksiyon gönderim yapmadan sessizce çıkar; görünen kodda hata veya yeniden kuyruklama davranışı yoktur.
+Dolayısıyla Platform.socket_send() çağrısının yapılmış olması, soket hazır değilken verinin saklandığını veya sonradan otomatik gönderileceğini kanıtlamaz.
+
+13.4. takeBuffered() — gönderim tamponu gözlemi
+Satır 1935:
+- takeBuffered(), global buffered değerini alır, global değeri sıfırlar ve önceki değeri döndürür.
+Bu, WebSocket gönderim tamponu için yüksek-su işareti ölçümüdür; ACK veya sunucu onayı değildir.
+
+13.5. farewell ve pagehide
+Satır 1926 ve 1945–1950:
+- farewell(id, text), kayıt varsa farewell alanına Base64'ten çözülmüş Uint8Array atar; boş metin null olarak saklanır.
+- window pagehide olayında soket kayıtları dolaşılır.
+- Soket readyState === 1 ve farewell mevcutsa farewell binary verisi ws.send() ile gönderilir.
+Sonuç: farewell verisinin görünen gönderim noktası pagehide olayıdır ve yalnızca açık WebSocket için çalışır. Bu döküm, farewell'in normal socket.close() çağrısında gönderildiğini göstermiyor.
+
+13.6. close() — açıkça kapatma
+Satır 1936–1943:
+- Handle bulunamazsa işlem yapılmaz.
+- entry.ws.onmessage ve entry.ws.onclose handler'ları null yapılır.
+- entry.ws.close() çağrılır.
+- Ardından sockets[id] kaydı silinir.
+Bu explicit close yolunda onclose handler önceden kaldırıldığı için closeCode/closeInfo kaydeden callback çalışmaz. Soket kaydı da silindiğinden aynı handle üzerinden daha sonra durum/kapanış bilgisi alınamaz. Bu sonuç explicit close() yoluna aittir; uzak tarafın başlattığı kapanışta onclose handler kayıtlı kaldığı sürece kapanış bilgisi kaydedilir.
+
+13.7. Kanıt sınırları
+DOĞRULANAN:
+- Godot köprüsündeki Base64, WebSocket gönderiminden önce Uint8Array'e çevrilir.
+- WebSocket.send() binary Uint8Array alır.
+- Gelen mesajlar ayrı kuyruk öğeleri olarak tutulur; drain() bunları little-endian 4 bayt uzunluk önekleriyle birleştirir.
+- drain() kuyruğu tüketir ve temizler.
+- send() yalnızca readyState 1 iken gönderir.
+- bufferedAmount için gözlenen yüksek değer takeBuffered() ile alınır ve sıfırlanır.
+- farewell yalnızca pagehide sırasında, soket açıksa gönderilir.
+- explicit close() onmessage/onclose handler'larını kaldırır, WebSocket'i kapatır ve kaydı siler.
+
+BU DÖKÜMDEN TEK BAŞINA KANITLANMAYAN:
+- WebSocket send() çağrısının sunucuya ulaştığı veya sunucu tarafından işlendiği.
+- bufferedAmount değerinin uygulama seviyesinde ACK anlamına geldiği.
+- pagehide olayının her tarayıcı kapanışında kesin çalışacağı.
+- farewell payload'ının KoResumeLink MSG_BYE (5) ile aynı olduğu. Bunun için farewell'in çağrıldığı yer ve payload oluşturma noktası ayrıca izlenmelidir.
+- explicit close() yolunda uygulama seviyesinde MSG_BYE gönderildiği.
+
+14. PROXY ARAŞTIRMASINDA SONRAKİ SOMUT ADIM
+Platform katmanının send/drain/close uygulaması artık kaynak dökümüyle incelendi. Aynı kodu yeniden taramak yerine:
+1. resume_link.gd içinde socket_set_farewell() çağrısının yapıldığı yeri ve gönderilen baytların nasıl oluşturulduğunu bul.
+2. ko_websocket_sends.jsonl ve ko_websocket_decoded.jsonl kayıtlarında mesajları ilk bayt türüne göre sınıflandır; WELCOME=129, DOWN_DATA=131, DOWN_ACK=132 ve istemci yönünde RESUME=2, DATA=3, ACK=4, BYE=5 ile karşılaştır.
+3. Her kayıt için WebSocket mesaj uzunluğu ile içteki offset/payload uzunluğunu ayır. Kaynak kodun beklediği yapıyla eşleşmeyen alanları bilinmiyor olarak bırak.
+4. Bu karşılaştırmadan sonra proxy için gerekli minimum durum makinesini çıkar. Gerçek login/game bağlantısı başarıyla kurulmadığından proxy uyumluluğu tamamlandı sayılmaz.
+
+15. RAPOR SÜRÜM GEÇMİŞİ
+v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağrı sırası.
+v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
+v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
+v1.3 — platform.gd Godot-JavaScript WebSocket adaptörü, binary mesaj kuyruğu, 4 bayt köprü uzunluk öneki, Base64 köprü dönüşümü ve kapanış tanılama alanları.
+v1.4 — JavaScript send/drain/farewell/close uygulaması, binary WebSocket gönderimi, little-endian kuyruk uzunluğu, bufferedAmount yüksek-su işareti ve explicit close davranışı.
