@@ -670,3 +670,78 @@ Bunların dışındaki türler protokol hatasıdır. `_on_data()`, beklenenden i
 Yeniden bağlanma akışı: WebSocket aç → RESUME gönder → WELCOME doğrula → sunucu ACK offset'ine göre upstream tamponunu düzelt → kalan veriyi tekrar gönder.
 
 Bu kaynak, istemcinin beklediği mesaj sırasını ve alanları doğrular. Gateway'in sunucu tarafı davranışını, ID/secret üretimini veya bağımsız bir proxy'nin kabul edilmesini kanıtlamaz. Proxy uygulaması ve gerçek bağlantı testi hâlâ yapılmadı.
+
+
+## v2.0 — WebSocket URL, RESUME/DATA/ACK biçimleri ve offset yönetimi
+
+Kaynak: `net/resume_link.gd`, kullanıcı tarafından paylaşılan PowerShell çıktısı, satır 186–255 ve 323–375.
+
+### Bağlantı URL'si
+
+- İlk bağlantıda `_open_socket(false)` şu son eki kullanır: `?v=1`.
+- Yeniden bağlanmada `_open_socket(true)` şu son eki kullanır: `?v=1&attach=1`.
+- Bu, istemcinin URL oluşturma davranışını kanıtlar; gateway'in sunucu tarafındaki kabul koşullarını kanıtlamaz.
+
+### RESUME mesajı
+
+`_send_resume()` mesajı şu sırayla oluşturur:
+
+- 1 bayt `MSG_RESUME = 2`
+- 16 bayt oturum ID
+- 16 bayt secret
+- 8 bayt `_down_received` offset'i
+
+Toplam: 41 bayt. Bu mesaj yalnızca yeniden bağlanma sırasında, WebSocket OPEN olduktan sonra ve henüz RESUME gönderilmemişse gönderilir.
+
+### DATA mesajı ve upstream offset
+
+- `write(bytes)`, yalnızca `ATTACHED` veya `RESUMING` durumlarında çalışır.
+- Başlangıç offset'i mevcut `_up_total` değeridir.
+- Baytlar `_up` tamponuna eklenir ve `_up_total` artırılır.
+- ATTACHED durumunda `_data(offset, bytes)` hemen transport'a gönderilir.
+- RESUMING durumunda yeni baytlar tamponlanır; WELCOME sonrası sunucu ACK offset'inden itibaren kalan verinin gönderilmesi önceki v1.9 bölümünde doğrulanmıştır.
+- Onaylanmamış upstream tamponu `UNACKED_UP_LIMIT` sınırını aşarsa bağlantı LOST olarak sonlandırılır.
+
+### ACK mesajı ve downstream offset
+
+`_send_ack(now)` mesajı:
+
+- 1 bayt `MSG_ACK = 4`
+- 8 bayt `_down_received`
+
+Toplam: 9 bayt. ACK, aşağı akışta veri alındığında işaretlenir; en az 1 saniye geçtiğinde veya onaylanmamış aşağı akış miktarı 32 KiB'ye ulaştığında gönderilir. Gönderimden sonra `_down_acked` güncellenir ve ACK bekleme bayrağı temizlenir.
+
+### Upstream ACK doğrulaması
+
+- `MSG_DOWN_ACK = 132` tam 9 bayt olmalıdır.
+- Offset, `_up_base` ile `_up_total` aralığında değilse reddedilir.
+- Geçerli offset için `_trim_up(offset)`, onaylanmış baytları tamponun başından çıkarır ve `_up_base` değerini ilerletir.
+
+### Bağlantı kaybı ve yeniden deneme
+
+- Sunucu close kodu 4000 ise LOST; 4001 ise FINAL olarak ele alınır.
+- Normal close, WELCOME alınmışsa FINAL kabul edilir.
+- İlk bağlantı CONNECTING durumundayken kapanırsa REFUSED olur.
+- Diğer kapanışlar RESUMING sürecine geçebilir.
+- İlk retry gecikmesi 300 ms tabanlı rastgele bir aralıkla başlar; sonraki denemelerde gecikme iki katına çıkar ve 2000 ms üst sınırını aşmaz; jitter uygulanır.
+- Grace süresi sıfırsa bağlantı LOST olarak sonlandırılır.
+
+### Proxy uygulaması için doğrulanan dış protokol özeti
+
+| Mesaj | Tür | Biçim |
+|---|---:|---|
+| RESUME | 2 | type + ID(16) + secret(16) + downstream offset(8) |
+| DATA | 3 | type + upstream offset(8) + payload |
+| ACK | 4 | type + downstream received offset(8) |
+| BYE | 5 | yalnızca type |
+| WELCOME | 129 | type + version + ID(16) + secret(16) + upstream ACK offset(8) + grace(2) + heartbeat(2) |
+| DOWN_DATA | 131 | type + downstream offset(8) + payload |
+| DOWN_ACK | 132 | type + upstream ACK offset(8) |
+
+Offset alanlarının kaynakta `_u64` / `decode_s64` kullanımıyla işlendiği görülüyor; wire byte order ve işaret yorumunu uygulamadan önce yardımcı fonksiyonların tanımından ayrıca doğrula. Tablo mesaj alanı boylarını gösterir; gateway'in uygulama detayları hakkında varsayım içermez.
+
+### Aşama kararı
+
+Kaynak kodundan çıkarılacak temel dış taşıma mesajları ve offset kuralları artık yeterince tanımlandı. Yeni kaynak taramasını durdurup proxy prototipine geçilebilir. İlk prototipin kapsamı: yerel TCP listener, tek istemci bağlantısı, WebSocket açılışı, WELCOME okuma/doğrulama, iki yönlü DATA/ACK aktarımı ve kontrollü kapanış. Oturum ID/secret sunucu WELCOME mesajından edinilmelidir; uydurulmamalı veya sabitlenmemelidir.
+
+Bu rapor kaynak incelemesi düzeyindedir. Proxy'nin gerçek gateway ile çalıştığı henüz test edilmemiştir.
