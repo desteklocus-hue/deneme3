@@ -770,3 +770,23 @@ Kullanıcının PowerShell 5.1 çıktısıyla doğrulanan yerel kök:
 - Yerel istemci açılışı doğrulanmadan WebSocket proxy geliştirmesine devam edilmemeli.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 envanter çıktısı.
+
+## v2.2 — Godot çalıştırılabilir dosyaları bulundu (14.12.2026)
+
+Kullanıcının PowerShell 5.1 çıktısında şu dosyalar bulundu:
+- `C:\Users\LENOVO\Desktop\Godot_v4.7.1-stable_win64.exe`
+- `C:\Users\LENOVO\Desktop\Godot_v4.7.1-stable_win64_console.exe`
+- `C:\Users\LENOVO\Desktop\Godot_v4.7.2-stable_win64.exe`
+
+### Kesinleşenler
+1. Godot 4.7.1 ve 4.7.2 çalıştırılabilir dosyaları masaüstünde mevcut.
+2. Önceki PATH aramasının boş dönmesi Godot'un kurulu olmadığı anlamına gelmiyor; yalnızca komutun PATH'te olmadığını gösteriyordu.
+3. Çıkarılmış projenin önceki envanterinde Godot 4.7.1 proje formatı / feature bilgisi görüldüğü için ilk doğrulama 4.7.1 ile yapılmalı; 4.7.2 şimdilik alternatif olarak tutulmalı.
+4. Henüz exe sürüm çıktısı, headless import sonucu veya editörde proje açılışı denenmedi.
+
+### Sıradaki doğrulama
+- 4.7.1 console exe ile sürümü doğrula.
+- Aynı exe ile `--headless --editor --path <proje> --quit` çalıştırarak import/proje yükleme hatalarını kaydet.
+- Kaynak dosyalarını değiştirmeden önce mevcut proje klasörünün yedeğini al; ilk açılışın oluşturacağı `.godot` önbelleğini ayrı değerlendir.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 exe arama çıktısı.
