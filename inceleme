@@ -1432,3 +1432,64 @@ Bu envanter tek başına index.pck'nin diğer yedi PCK'yi içerdiğini veya bunl
 5. Paket indirme veya mount mekanizmasını değiştirmeden önce, mevcut web istemcisinin aynı kaynak için hangi dosya/URL isteğini yaptığına dair kanıtı eşleştir.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli proxy.log, Godot 4.7.1 konsol çıktısı, boot_packs.json içeriği, packs.gd satır 31–50, 119–141, 179–193 ve 201–247 dökümleri ile PCK dosya envanteri.
+
+
+## v3.4 — Native platformda lazy-pack desteğinin kapalı olduğu kesinleşti (14.12.2026)
+
+### 1. platform.gd kaynak kodu bulguları
+
+Kullanıcının `autoload/platform.gd` dosyasından aldığı satır dökümü:
+
+- 513–521: `launcher_packs(stage)` yalnızca `is_web()` doğruysa `Module.ko.packs.state(stage)` çağırıyor. Web dışı durumda geçerli bir state oluşmadığından fonksiyon `{"ready": [], "failed": true, "received": 0, "total": 0}` döndürüyor.
+- 524–526: `launcher_packs_retry()` yalnızca Web ortamında `Module.ko.packs.retry()` çağırıyor.
+- 536–537: `has_lazy_packs()` doğrudan `return is_web()` döndürüyor.
+- 549–552: `lazy_pack_start(file)` yalnızca `is_web()` doğruysa JavaScript tarafındaki `Module.ko.packs.load(file, cache)` fonksiyonunu çağırıyor.
+- 555–562: `lazy_pack_state(file)` yalnızca Web ortamında `Module.ko.packs.lazy(file)` sorguluyor; geçerli state yoksa `{"phase": "broken"}` döndürüyor.
+- 565–569: `lazy_pack_take(file)` Web dışı durumda boş `PackedByteArray` döndürüyor; Web'de `Module.ko.packs.take(file)` çağrılıyor.
+- 573–576: `lazy_pack_release(file, mounted)` yalnızca Web ortamında `Module.ko.packs.release()` çağrısı yapıyor.
+- 579–582: `content_sha(file)` Web dışı durumda boş string döndürüyor.
+
+### 2. Kesin teknik sonuç
+
+Native Windows'ta `is_web()` false olduğundan:
+- `has_lazy_packs()` false döner.
+- `packs.gd` içindeki `ensure()`, 205–206 satırları gereği lazy indirme başlatmadan false döner.
+- `lazy_pack_start()` hiçbir indirme başlatmaz.
+- `lazy_pack_state()` geçerli indirme durumu sağlayamaz.
+- `lazy_pack_take()` boş veri döndürür.
+- `lazy_pack_release()` JavaScript paket yöneticisine bildirim yapmaz.
+- `launcher_packs()` web paket yöneticisinin durumunu okuyamaz ve başarısız/boş durum döndürür.
+
+Bu nedenle mevcut native Windows çalıştırması, Web istemcisinin JavaScript tabanlı lazy-pack altyapısını kullanamaz. Bu artık varsayım değil, doğrudan kaynak kodu koşullarından çıkan sonuçtur.
+
+### 3. Önceki konsol hatalarıyla bağlantı
+
+Bu bulgu, önceki gözlemlerle tutarlıdır:
+- `boot_packs.json` audio, chars, fx, gear, items, pre, shapes ve ui paketlerini tanımlar.
+- `packs.gd` Web'de stage 1/2 paketlerini erteleyebilir; native'de bu erteleme koşulu sağlanmaz.
+- Native başlangıçta yerel `packs/<name>.pck` dosyalarını mount etmeye çalışır.
+- Yerel proje klasöründe yalnızca `pre.pck` bulunması, diğer boot paketleri için mount hatalarını açıklar.
+- Karakter seçiminin ardından bölge paketinin alınamaması da ayrı bir lazy/dinamik paket indirme yolunun native eşdeğerinin bulunmadığını düşündürür; ancak `zone_moradon_xmas` için talep edilen gerçek dosya adı/URL henüz doğrulanmadı.
+
+### 4. Ne henüz kanıtlanmadı?
+
+- Web istemcisinin paketleri hangi kesin URL/endpoint üzerinden indirdiği.
+- Native istemcinin bu dosyaları aynı kaynaktan indirebilmesi için gereken HTTP istek başlıkları, imza/token veya manifest bilgileri.
+- `zone_moradon_xmas` paketinin gerçek dosya adı, kaynağı ve indirme akışı.
+- `index.pck` içinde başka paketlerin gömülü olup olmadığı.
+
+### 5. Sıradaki inceleme
+
+Önce `Platform` sınıfındaki mevcut HTTP indirme/launcher ve dosya yazma yardımcılarını incele; ardından Web tarafındaki `Module.ko.packs.load/state/lazy/take` uygulamasının kaynak dosyasını bul. Amaç native tarafa rastgele bir URL veya protokol uydurmak değil, Web istemcisinin gerçek paket indirme davranışını birebir kanıtla çıkarmaktır. Sonrasında native bir lazy-pack sağlayıcısı tasarlanabilir.
+
+### 6. Güncel durum özeti
+
+- Proxy üzerinden login ve oyun sunucusuna bağlantı: BAŞARILI.
+- Hesap doğrulama, karakter listesi ve karakter seçimi: BAŞARILI.
+- Tam bölge yüklemesi: BAŞARISIZ.
+- Web istemcisinde lazy-pack API yolu: KAYNAKTA DOĞRULANDI.
+- Native Windows'ta mevcut lazy-pack desteği: KAPALI; `is_web()` koşullarıyla DOĞRULANDI.
+- Web paket indirme URL/istek ayrıntıları: HENÜZ BULUNMADI.
+- Native lazy-pack uygulaması: HENÜZ YAPILMADI.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli `autoload/platform.gd` satır 513–582 dökümü ve önceki `autoload/packs.gd` satır 119–141, 201–247 dökümü.
