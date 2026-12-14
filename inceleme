@@ -592,3 +592,40 @@ Kullanıcının çıktısı 280. satırda kesiliyor. Bu nedenle şifre çözme s
 - Proxy bu AA55 çerçevesini tekrar paketlememeli, çözmemeli veya oyun payload'ını yeniden oluşturmamalı; TCP akış baytlarını WebSocket tarafındaki KoResumeLink `MSG_DATA + offset + payload` kapsülüne koyup ters yönde aynı oyun baytlarını TCP'ye aktarmalıdır.
 - TCP tarafında okuma parçaları ve birleştirilmiş veriler mümkündür; proxy akış tamponlaması yapmalı, her `read()` sonucunu ayrı bir oyun paketi varsaymamalıdır.
 - Bu, istemci kaynak kodundan çıkarılan tasarım gereksinimidir; çalışan proxy veya sunucu kabulü henüz test edilmedi.
+
+
+## v1.8 — Gelen oyun çerçevesinin çözülmesi ve payload teslimi
+
+Kaynak: `net/connection.gd`, kullanıcı tarafından paylaşılan PowerShell satır çıktısı, satır 252–297 (özellikle 274–290).
+
+### Kesinleşen akış
+
+`_extract_frame()` içinde:
+
+1. Önce `AA 55` başlığı ve 2 baytlık little-endian BODY uzunluğu kontrol edilir.
+2. Tam çerçeve gelene kadar beklenir; toplam çerçeve uzunluğu `length + 6` olarak hesaplanır.
+3. Son iki baytın `55 AA` olduğu doğrulanır.
+4. BODY, çerçeveden ayrılır.
+5. `_crypt.enabled` ise BODY `_crypt.crypt(body)` ile çözülür.
+6. Çözülmüş BODY en az `SERVER_PREFIX_SIZE` uzunluğunda olmalıdır.
+7. İlk iki bayt `SERVER_SIGNATURE` ile karşılaştırılır. Eşleşmezse bu çerçeve atlanır.
+8. İmza öneki çıkarılır; kalan veri `_next` alanına atanır ve `_next_ready = true` yapılır.
+9. `pop_payload()`, hazır payload'ı üst katmana verir.
+
+### Birlikte doğrulanan giden/gelen akış
+
+- Giden: `send_payload()` payload'ı (şifreleme açıksa sequence + payload + CRC32) şifreler; ardından `AA 55 + U16 body length + BODY + 55 AA` çerçevesini oluşturup `_link.write(frame)` ile taşımaya verir.
+- Gelen: `poll()` linkten alınan baytları tamponlar; `_extract_frame()` tam çerçeveyi ayırır, şifrelemeyi ve sunucu imzasını kontrol eder, oyun payload'ını üst katmana teslim eder.
+- TCP linki `StreamPeerTCP` kullanır. `read()` mevcut baytları okur; `write()` çerçeveyi `put_data()` ile yazar.
+
+### Proxy açısından sonuç
+
+Proxy'nin oyun payload'ını çözmesi veya yeniden oluşturması gerekmiyor. TCP tarafında istemcinin ürettiği oyun çerçevesini değiştirmeden WebSocket gateway'in dış taşıma mesajı içine yerleştirmek ve ters yönde gelen dış taşıma payload'ını TCP akışına aktarmak hedeflenebilir.
+
+Bu, yalnızca istemci kaynak kodunun gösterdiği katman ayrımına dayalı mimari sonuçtur. Proxy henüz uygulanmış veya gerçek sunucuya karşı test edilmiş değildir. TCP akışının parçalı/birleşik okuma davranışı ve WebSocket mesaj sınırlarının doğru ele alınması uygulama sırasında ayrıca doğrulanmalıdır.
+
+### Açık kalanlar
+
+- `SERVER_PREFIX_SIZE` ve `SERVER_SIGNATURE` değerlerinin tanımı ve gerçek değerleri bu çıktıdan tek başına belirlenmiyor.
+- Şifreleme anahtarının/oturum durumunun nasıl kurulduğu bu bölümde incelenmedi.
+- Gateway'in sunucu tarafındaki davranışı ve proxy üzerinden başarılı oturum henüz doğrulanmadı.
