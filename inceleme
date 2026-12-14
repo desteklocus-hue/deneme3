@@ -745,3 +745,28 @@ Offset alanlarının kaynakta `_u64` / `decode_s64` kullanımıyla işlendiği g
 Kaynak kodundan çıkarılacak temel dış taşıma mesajları ve offset kuralları artık yeterince tanımlandı. Yeni kaynak taramasını durdurup proxy prototipine geçilebilir. İlk prototipin kapsamı: yerel TCP listener, tek istemci bağlantısı, WebSocket açılışı, WELCOME okuma/doğrulama, iki yönlü DATA/ACK aktarımı ve kontrollü kapanış. Oturum ID/secret sunucu WELCOME mesajından edinilmelidir; uydurulmamalı veya sabitlenmemelidir.
 
 Bu rapor kaynak incelemesi düzeyindedir. Proxy'nin gerçek gateway ile çalıştığı henüz test edilmemiştir.
+
+
+## v2.1 — Yerel Godot istemcisi başlangıç envanteri (14.12.2026)
+
+Kullanıcının PowerShell 5.1 çıktısıyla doğrulanan yerel kök:
+- `C:\Users\LENOVO\Desktop\ko1`
+- `project.godot` mevcut: `Test-Path = True`.
+- Ana sahne `scenes\login\login.tscn` mevcut: `Test-Path = True`.
+- Proje kökünde görülen klasörler: `.autoconverted`, `.godot`, `autoload`, `chars`, `converted`, `fonts`, `mobile`, `modules`, `net`, `scenes`, `ui`, `world`.
+- Proje kökünde ayrıca `gdre_export.log`, `icon.png`, `icon.png.import`, `server.cfg` mevcut.
+- `autoload` altında doğrulanan GDScript dosyaları: `cursor.gd`, `game_data.gd`, `net.gd`, `packs.gd`, `platform.gd`, `session.gd`, `settings.gd`, `table_file.gd`.
+- `Get-Command godot, godot4` herhangi bir sonuç döndürmedi. Bu, Godot komutunun mevcut PowerShell PATH'inde bulunmadığını gösterir; Godot'un makinede hiç kurulu olmadığını tek başına kanıtlamaz.
+
+### Bu aşamada kesinleşenler
+1. Çıkarılmış kaynak klasörü proje tanımı ve giriş sahnesi içeriyor.
+2. Yerel istemciyi açma çalışmasına geçmek için ilk dosya envanteri mevcut.
+3. Henüz Godot editörü/çalıştırılabilir dosyasıyla proje açılışı veya oyun başlatma testi yapılmadı.
+4. Henüz proje açılış hataları, eksik import kaynakları veya native platform uyumluluğu hakkında sonuç yok.
+
+### Sıradaki doğrulama
+- Godot 4.x çalıştırılabilir dosyasının kurulum konumunu bulmak veya kurulu değilse uygun Godot 4.x sürümünü edinmek.
+- Ardından `project.godot` içindeki `config/features`, `run/main_scene`, `autoload` ve renderer ayarlarını okumak; açılış/import hatalarını gerçek editör veya headless çalıştırma çıktısıyla kaydetmek.
+- Yerel istemci açılışı doğrulanmadan WebSocket proxy geliştirmesine devam edilmemeli.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 envanter çıktısı.
