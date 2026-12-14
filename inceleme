@@ -1173,3 +1173,70 @@ Kullanıcının dosya çıktısına göre:
 Gerçek login sunucu adresini, kullanıcının yetkili tarayıcı istemcisinin bağlantı yapılandırması veya sunucu yönetiminden doğrula. Sonra yerel TCP proxy'yi 127.0.0.1:15100 üzerinde yalnızca şeffaf aktarım ve gözlem yapacak şekilde kur; login bağlantısı doğrulandıktan sonra oyun sunucusu portu 15001 için aynı akışı değerlendir.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli server.cfg ve autoload/settings.gd PowerShell içerik çıktısı; v2.9 bölümündeki login.gd satır 95–130 ve 425–432 çıktısı.
+
+## v3.1 — Login (15100) ve oyun (15001) WebSocket ilk mesajlarının karşılaştırılması (14.12.2026)
+
+### Kayıt koşulu
+
+Kullanıcı, Chrome DevTools Network > WS > Messages görünümünden hem 15100 hem 15001 bağlantılarının ilk mesajlarını Base64 olarak paylaştı ve her mesajın yönünü ayrıca belirtti. Aşağıdaki yön ve uzunluklar bu kullanıcı kayıtlarına dayanır. Mesaj içerikleri değiştirilmedi.
+
+### 15100 — login bağlantısı
+
+Kullanıcının belirttiği yön sırası: Gelen, Giden, Gelen, Gelen, Giden.
+
+| Sıra | Yön | Uzunluk | İlk byte / eşleşen taşıma türü |
+|---:|---|---:|---|
+| 1 | Gelen | 46 | 0x81 / önceki haritada WELCOME (129) |
+| 2 | Giden | 16 | 0x03 / MSG_DATA (3) |
+| 3 | Gelen | 9 | 0x84 / önceki haritada DOWN_ACK (132) |
+| 4 | Gelen | 39 | 0x83 / önceki haritada DOWN_DATA (131) |
+| 5 | Giden | 9 | 0x04 / kontrol mesajı; kesin semantik henüz doğrulanmadı |
+
+Mesaj 4 HEX:
+81? Hayır. Mesaj 4'ün gerçek dökümü:
+83-00-00-00-00-00-00-00-00-AA-55-18-00-F5-01-09-00-31-32-37-2E-30-2E-30-2E-31-07-00-52-65-74-72-6F-20-31-DA-05-55-AA
+
+Bu DOWN_DATA gövdesinin içinde ASCII olarak "127.0.0.1" ve "Retro 1" dizeleri yer alır. Bu metinlerin alan anlamı henüz kaynak kodu veya protokol parser'ı ile doğrulanmadı; gerçek uzak login sunucu adresi oldukları sonucuna varılamaz.
+
+### 15001 — oyun bağlantısı
+
+Kullanıcının belirttiği yön sırası: Gelen, Giden, Gelen, Gelen, Giden.
+
+| Sıra | Yön | Uzunluk | İlk byte / eşleşen taşıma türü |
+|---:|---|---:|---|
+| 1 | Gelen | 46 | 0x81 / önceki haritada WELCOME (129) |
+| 2 | Giden | 16 | 0x03 / MSG_DATA (3) |
+| 3 | Gelen | 9 | 0x84 / önceki haritada DOWN_ACK (132) |
+| 4 | Gelen | 26 | 0x83 / önceki haritada DOWN_DATA (131) |
+| 5 | Giden | 48 | 0x03 / MSG_DATA (3) |
+
+15001 mesaj 5 HEX:
+03-07-00-00-00-00-00-00-00-AA-55-21-00-02-D3-E6-3B-81-D2-8C-36-B8-74-82-15-D7-4A-50-A7-B0-41-2E-11-AA-0C-30-51-D4-EE-8A-5F-3A-2A-8F-86-32-55-AA
+
+### Karşılaştırmadan çıkanlar
+
+1. İki WebSocket bağlantısında da gözlenen ilk beş mesajın ilk üç aşaması aynı uzunluk/yön desenini gösteriyor: 46 byte gelen 0x81, 16 byte giden 0x03, 9 byte gelen 0x84.
+2. Her iki bağlantıda da daha sonra 0x83 ile başlayan gelen DOWN_DATA gözleniyor; login örneği 39 byte, oyun örneği 26 byte.
+3. Login kaydının beşinci mesajı 9 byte ve 0x04 ile başlıyor. Oyun kaydının beşinci mesajı 48 byte ve 0x03 ile başlıyor. Bunların uygulama seviyesindeki anlamı henüz belirlenmedi.
+4. Oyun bağlantısındaki 48 byte mesajın içindeki AA 55 21 00 dizisi gözlenmiştir. Bu, tek başına iç paket opcode'unun veya mesaj amacının kanıtı değildir.
+5. 15100 DOWN_DATA gövdesindeki "127.0.0.1" ve "Retro 1" metinleri gözlenmiştir. Alan semantiği doğrulanmadan bunlar uzak hedef adresi olarak kullanılmamalıdır.
+
+### Proxy ve bağlantı mimarisi kararı
+
+- Tarayıcıda 15100 ve 15001 için ayrı WSS bağlantıları 101 Switching Protocols ile açılmıştır.
+- Gözlenen payload'lar içinde 0x81/0x83/0x84 gibi daha önce kaydedilmiş taşıma türleri ve AA 55 ... 55 AA biçimindeki iç veri parçaları bulunmaktadır. Bu, WebSocket taşıyıcısı ile uygulamanın ikili taşıma katmanının ayrıştırılması gerektiğini destekler.
+- server.cfg ve settings.gd bulguları hâlâ geçerlidir: yerel Godot yapılandırması 127.0.0.1:15100 ve 15001 portlarını kullanır; gerçek uzak TCP hedefi bu dosyalarda yer almaz.
+- Cloudflare üzerinden görülen play.mykoretro.com IP'si veya WebSocket URL'sindeki /tcp/127.0.0.1/... parçası gerçek arka uç IP'si olarak kabul edilmemelidir.
+- Bu verilerle doğrudan internete TCP proxy kurmak için yeterli hedef bilgisi yoktur. Tarayıcı WSS tünelini taklit eden veya istemci trafiğini değiştiren bir proxy henüz kurulmadı.
+- Bu aşamada istemci kaynak dosyaları değiştirilmedi, trafik enjekte edilmedi ve paket içerikleri değiştirilmedi.
+
+### Devam işi — kaynakta mevcut kanıtı eşleme
+
+Yeni trafik istemek yerine, mevcut kaynak/WASM araştırmasında şu noktalar eşleştirilecek:
+1. 0x81/0x83/0x84 dış taşıma başlıklarının oluşturulduğu/ayrıştırıldığı fonksiyonlar ve alan ofsetleri.
+2. 0x03 ve 0x04 ile başlayan 9/16/48 byte'lık giden mesajların kuyruk/ACK anlamları.
+3. 48 byte'lık 15001 giden verinin istemci kaynak kodunda hangi PacketWriter veya bağlantı aşamasından üretildiği.
+4. 15100 DOWN_DATA içindeki "127.0.0.1" ve "Retro 1" alanlarının hangi login-server-list yapısına karşılık geldiği.
+5. İstemcinin gerçek transport hedefinin nereden alındığı. Mevcut server.cfg tek başına uzak hedefi açıklamıyor.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihinde paylaştığı Chrome DevTools WebSocket Base64 payload'ları, HEX çözümleme çıktıları ve açıkça belirttiği mesaj yönleri; v3.0 bölümündeki server.cfg/settings.gd çıktıları.
