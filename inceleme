@@ -1240,3 +1240,86 @@ Yeni trafik istemek yerine, mevcut kaynak/WASM araştırmasında şu noktalar e�
 5. İstemcinin gerçek transport hedefinin nereden alındığı. Mevcut server.cfg tek başına uzak hedefi açıklamıyor.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihinde paylaştığı Chrome DevTools WebSocket Base64 payload'ları, HEX çözümleme çıktıları ve açıkça belirttiği mesaj yönleri; v3.0 bölümündeki server.cfg/settings.gd çıktıları.
+
+## v3.2 — 15100/15001 mesajlarında dış taşıma başlığı, offset ve iç AA55 çerçevesi eşlemesi (14.12.2026)
+
+### İnceleme kapsamı
+
+Bu aşamada kullanıcı tarafından bu konuşmada paylaşılan on mesajın Base64/HEX dökümleri yeniden sınıflandırıldı. Yeni trafik istenmedi. Ayrıca deneme2/WASM_INCELEME_NOTLARI.md içindeki önceki offset/çerçeve bulguları ile karşılaştırma yapıldı. Aşağıdaki ayrıştırma, mevcut örneklerde byte uzunlukları ve alan sınırlarıyla doğrulanır; iç payload'ların uygulama semantiği ayrıca kanıtlanmış değildir.
+
+### Dış taşıma biçimi
+
+Paylaşılan örnekler aşağıdaki dış katmanla uyumludur:
+
+| Tip | Yön | Yapı | Gözlenen uzunluk |
+|---|---|---|---:|
+| 0x03 | İstemci → sunucu | 1 byte tip + 8 byte little-endian offset + iç veri | Değişken |
+| 0x04 | İstemci → sunucu | 1 byte ACK tipi + 8 byte little-endian offset | 9 byte |
+| 0x83 | Sunucu → istemci | 1 byte tip + 8 byte little-endian offset + iç veri | Değişken |
+| 0x84 | Sunucu → istemci | 1 byte ACK tipi + 8 byte little-endian offset | 9 byte |
+
+DATA örneklerinde dış başlıktan sonra gelen iç çerçeve şu biçimdedir:
+
+`AA 55` + 2 byte little-endian uzunluk + payload + `55 AA`
+
+Mevcut örneklerde iç çerçevenin toplam uzunluğu, uzunluk alanı + 6 byte olarak doğrulanır. Dış DATA başlığının 9 byte'ı offset artışına dahil değildir. Bu, WASM notlarındaki daha önceki ardışık 28-byte DATA kayıtlarında bulunan offset artışıyla da uyumludur.
+
+### 15100 — login örneklerinin yeniden ayrıştırılması
+
+| Mesaj | Yön | Dış tip | Offset | İç uzunluk alanı | İç çerçeve toplamı |
+|---:|---|---:|---:|---:|---:|
+| 2 | Giden | 0x03 | 0 | 1 | 7 |
+| 3 | Gelen | 0x84 | 7 | — | 9 byte ACK |
+| 4 | Gelen | 0x83 | 0 | 24 | 30 |
+| 5 | Giden | 0x04 | 30 | — | 9 byte ACK |
+
+Mesaj 2'nin iç payload'ı tek byte `F5`'tir:
+`AA 55 01 00 F5 55 AA`
+
+Mesaj 4'ün iç payload uzunluğu 24 byte'tır ve gövde içinde ASCII `127.0.0.1` ile `Retro 1` dizeleri yer alır. Bu, login bağlantısında sunucu listesini/oturum seçimini andıran bir yanıt olduğunu düşündürür; ancak alan semantiği henüz GDScript parser'ı veya opcode tanımıyla doğrulanmadı.
+
+### 15001 — oyun örneklerinin yeniden ayrıştırılması
+
+| Mesaj | Yön | Dış tip | Offset | İç uzunluk alanı | İç çerçeve toplamı |
+|---:|---|---:|---:|---:|---:|
+| 2 | Giden | 0x03 | 0 | 1 | 7 |
+| 3 | Gelen | 0x84 | 7 | — | 9 byte ACK |
+| 4 | Gelen | 0x83 | 0 | 11 | 17 |
+| 5 | Giden | 0x03 | 7 | 33 | 39 |
+
+Mesaj 2'nin iç payload'ı yine tek byte `F5`'tir:
+`AA 55 01 00 F5 55 AA`
+
+Mesaj 4'ün 11 byte iç payload'ı:
+`2B 13 05 60 AE 28 04 45 C7 A4 85`
+
+Mesaj 5'in 33 byte iç payload'ı:
+`02 D3 E6 3B 81 D2 8C 36 B8 74 82 15 D7 4A 50 A7 B0 41 2E 11 AA 0C 30 51 D4 EE 8A 5F 3A 2A 8F 86 32`
+
+Mesaj 5, dış 9-byte DATA başlığı + 39-byte AA55 iç çerçevesi = 48 byte toplam uzunluğuyla tam olarak açıklanır. Dış DATA offset'i 7'dir; bu, ilk istemci DATA çerçevesinin toplam 7 byte uzunluğuyla uyumludur.
+
+### Akış eşleşmesi ve sonuç
+
+1. İki bağlantıda da ilk istemci DATA mesajı aynı 7-byte iç çerçeveyi taşır: `AA 55 01 00 F5 55 AA`.
+2. İki bağlantıda da sunucunun `0x84` ACK değeri 7'dir. Bu, istemcinin offset 0'dan başlayan 7 byte'lık ilk DATA çerçevesinin onaylanmasıyla uyumludur.
+3. Login bağlantısında sunucu `0x83` DATA offset 0'da 30 byte'lık iç çerçeve gönderir; istemcinin sonraki `0x04` ACK değeri 30'dur. Bu, sunucudan gelen çerçevenin toplam uzunluğuyla eşleşir.
+4. Oyun bağlantısında sunucu `0x83` DATA offset 0'da 17 byte'lık iç çerçeve gönderir. İstemcinin sonraki DATA mesajı offset 7'den başlar; bu da istemcinin kendi gönderim akışındaki ilk 7 byte'lık çerçeve sonrasına karşılık gelir.
+5. Bu değerler, dış katmanda iki yön için ayrı byte-offset sayaçları bulunduğu modelini destekler. Offset'lerin hangi WASM alanlarında tutulduğu önceki runtime notlarında incelenmiştir; bu mesaj örnekleri tek başına sayaç değişkenlerinin adresini göstermez.
+6. `F5` iç payload'ının işlevi ve oyun bağlantısındaki 33-byte payload'ın uygulama opcode'u henüz bilinmiyor. İç payload'lar şifreli/obfuscated olabilir; yalnızca yüksek entropili görünmelerinden kripto algoritması sonucu çıkarılmayacak.
+
+### WASM ve kaynak araştırmasıyla bağlantı
+
+- Önceki WASM runtime notlarında `$f56560 → _godot_js_wrapper_object_call → WebSocket.send` gerçek gönderim sınırı olarak doğrulanmıştır.
+- Önceki gönderim örneklerinde `0x03 + 8-byte little-endian offset + AA55...` biçimi ve offset'in iç çerçeve toplam uzunluğu kadar artması ayrıca gözlenmiştir.
+- Bu konuşmadaki 15001 mesaj 5 de aynı biçime uyar: dış tip 0x03, offset 7, iç uzunluk 33, iç toplam 39, WebSocket mesaj toplamı 48.
+- Bu eşleşme, mevcut 48-byte oyun mesajının aynı taşıma katmanından geçtiğini destekler; ancak bu özel mesajın aynı runtime çağrı stack'inde yakalandığına dair yeni breakpoint kaydı değildir.
+
+### Kesinlik sınırı ve sonraki hedef
+
+**Kesinleşen:** dış DATA/ACK tipleri, 8-byte offset alanının little-endian okunması, AA55 iç çerçeve uzunluk hesabı, iki bağlantıdaki ilk F5 iç mesajı ve verilen örneklerde offset/çerçeve uzunluğu tutarlılığı.
+
+**Henüz bilinmeyen:** F5'nin protokol semantiği; login DATA içindeki tüm alanların anlamı; oyun bağlantısındaki 11-byte ve 33-byte payload'ların opcode/işlevi; iç payload dönüşümünün/şifrelemenin nerede yapıldığı; bu yeni 48-byte örneğin belirli bir kaynak fonksiyonla birebir eşleşmesi.
+
+**Sonraki dar inceleme:** mevcut `ko1_original_clean` kaynaklarında login server-list yanıtının ve oyun bağlantısının ilk istemci paketinin PacketWriter/enum karşılığını bul; aynı anda WAT notlarında kayıtlı `$f56560` callback 458 argüman akışını gerçek gönderim frame'indeki Variant türü ve pointer değerleriyle eşleştir. Yeni paket/traffic capture istemeden önce mevcut kaynak ve kayıtlı kanıt kullanılmalı.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli Chrome DevTools mesajları (15100 ve 15001, her biri 5 mesaj; HEX dökümleri ve yön sırası); deneme2/WASM_INCELEME_NOTLARI.md içindeki dış DATA/ACK offset biçimi ve önceki WebSocket gönderim kayıtları.
