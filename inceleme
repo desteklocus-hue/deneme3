@@ -530,3 +530,65 @@ Dolayısıyla çıkarılmış kaynakta native istemci için doğrudan TCP yolu z
 ## Açık kalan inceleme
 
 `send_payload()` fonksiyonunun tamamı ve `poll()` içindeki çerçeve ayrıştırma bölümü alınmalı. Özellikle AA55 çerçevesinin TCP link'e hangi noktada yazıldığı ve gelen TCP akışından nasıl ayrıştırıldığı tam satırlarıyla doğrulanmalı.
+
+---
+
+# v1.7 — TCP'ye yazılan gerçek oyun çerçevesi ve gelen çerçeve ayrıştırıcısı
+
+Kaynak: `net/connection.gd`; kullanıcının PowerShell çıktısında satırlar 185–199 ve 216–280.
+
+## 1. Native TCP'ye giden veri
+
+`send_payload(payload)` akışı kaynakta doğrulandı:
+
+1. Bağlantı açık değilse hata basılır ve fonksiyon gönderim yapmadan döner.
+2. Başlangıçta `body = payload`.
+3. Şifreleme etkinse:
+   - `_send_sequence` bir artırılır.
+   - `inner` dizisi `payload.size() + 8` bayt olarak ayrılır.
+   - İlk 4 bayta sıra numarası `encode_u32(0, _send_sequence)` ile yazılır.
+   - Oyun payload'ı 4. bayttan itibaren kopyalanır.
+   - CRC32, sıra numarası + payload alanı üzerinde hesaplanır ve payload sonrasındaki 4 bayta yazılır.
+   - `body = _crypt.crypt(inner)` olur.
+4. Dış oyun çerçevesi oluşturulur:
+   - 0. ve 1. bayt: `HEADER_0`, `HEADER_1` (önceki kaynak incelemesinde AA 55 olarak belirlenmişti).
+   - 2–3. bayt: şifreli/şifresiz body uzunluğu, `encode_u16(2, body.size())`.
+   - Devamında body.
+   - Son iki bayt: `TAIL_0`, `TAIL_1` (önceki kaynak incelemesinde 55 AA olarak belirlenmişti).
+5. Çerçeve sayaçları güncellenir ve tam çerçeve `_link.write(frame)` ile seçili taşıma katmanına verilir.
+
+Sonuç: Native TCP link'ine yazılan veri, yalnızca ham oyun payload'ı değildir; KoConnection tarafından oluşturulmuş AA55 / uzunluk / body / 55AA çerçevesidir. Şifreleme etkinse body, sıra numarası ve CRC eklenip şifrelenmiş içeriği taşır.
+
+## 2. Gelen TCP akışı
+
+`poll()`:
+
+- Önce `_link.poll()` çağırır.
+- Link durumu `CONNECTED` değilse döner.
+- `_link.read()` ile o an hazır baytları alır ve `_buffer` tamponuna ekler.
+- Okuma konumuna göre daha önce tüketilmiş tampon alanını temizler veya öne kaydırır.
+
+Bu, TCP okumasının uygulama çerçevesiyle birebir eşleşmesinin beklenmediğini doğrular: gelen veri tamponlanır, çerçeve daha sonra ayrıştırılır.
+
+## 3. Gelen çerçeve sınırlarının bulunması
+
+`_extract_frame()` görünen bölümünde:
+
+- En az 6 bayt yoksa başlık/uzunluk/kuyruk tamamlanamayacağı için bekler.
+- Başlık baytları `HEADER_0` ve `HEADER_1` ile uyuşmazsa hata basar, tamponu atar ve false döndürür.
+- İki baytlık body uzunluğunu `decode_u16(at + 2)` ile okur; toplam çerçeve uzunluğu `length + 6` olur.
+- Tam çerçeve henüz gelmemişse bekler.
+- Kuyruk baytları `TAIL_0` ve `TAIL_1` ile uyuşmazsa hata basar, tamponu atar ve false döndürür.
+- Body'yi çerçeveden ayırır, okuma konumunu toplam çerçeve kadar ilerletir ve gelen çerçeve sayacını artırır.
+- Şifreleme etkinse body üzerinde `_crypt.crypt(body)` çağrılır.
+
+## 4. Bu kesitte henüz görünmeyenler
+
+Kullanıcının çıktısı 280. satırda kesiliyor. Bu nedenle şifre çözme sonrasında sunucu sıra numarası / CRC doğrulaması, payload'ın `_next` alanına atanması ve `_extract_frame()` fonksiyonunun tamamlanma koşulları bu eklemede kesin bulgu olarak yazılmadı. Bunlar için 278. satırdan dosya sonrasına kadar olan devamı incelemek gerekiyor.
+
+## 5. Proxy tasarımına etkisi
+
+- Proxy'nin TCP tarafında Godot'tan alacağı akış, KoConnection tarafından zaten çerçevelenmiş oyun verisidir.
+- Proxy bu AA55 çerçevesini tekrar paketlememeli, çözmemeli veya oyun payload'ını yeniden oluşturmamalı; TCP akış baytlarını WebSocket tarafındaki KoResumeLink `MSG_DATA + offset + payload` kapsülüne koyup ters yönde aynı oyun baytlarını TCP'ye aktarmalıdır.
+- TCP tarafında okuma parçaları ve birleştirilmiş veriler mümkündür; proxy akış tamponlaması yapmalı, her `read()` sonucunu ayrı bir oyun paketi varsaymamalıdır.
+- Bu, istemci kaynak kodundan çıkarılan tasarım gereksinimidir; çalışan proxy veya sunucu kabulü henüz test edilmedi.
