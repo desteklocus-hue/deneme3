@@ -247,8 +247,7 @@ Ancak henüz sunucuya özel WebSocket protokolünün bütün uç durumları ve s
 Aşama 1 — Platform WebSocket kuyruğu:
 autoload/platform.gd içindeki socket_open, socket_messages, socket_send, socket_state ve socket_close fonksiyonlarının tam davranışını incele. Özellikle mesajların tek tek binary WebSocket mesajları olarak korunup korunmadığını ve hata/close kodlarının nasıl aktarıldığını belirle.
 
-Aşama 2 — Gerçek trafikle karşılaştırma:
-Daha önce alınmış WebSocket kayıtlarındaki WELCOME (129), DOWN_DATA (131), DOWN_ACK (132) mesajlarını KoResumeLink'in alan düzenleriyle karşılaştır. Bilinmeyen alanları tahminle doldurma.
+Aşama 2 — Gerçek trafikle karşılaştırma:Daha önce alınmış WebSocket kayıtlarındaki WELCOME (129), DOWN_DATA (131), DOWN_ACK (132) mesajlarını KoResumeLink'in alan düzenleriyle karşılaştır. Bilinmeyen alanları tahminle doldurma.
 
 Aşama 3 — Sunucu geçiş noktası:
 Site tarafındaki /tcp/{host}/{port} WebSocket geçişinin erişilebilir dokümantasyonu veya yetkili test imkânı varsa, dış protokolün sunucu tarafı davranışını doğrula.
@@ -498,7 +497,6 @@ Durum enum'u: `NONE`, `CONNECTING`, `CONNECTED`, `ERROR`.
 - `close()` → `_peer.disconnect_from_host()`.
 
 Bu okuma yöntemi TCP'de uygulama mesaj sınırlarının korunduğu anlamına gelmez; o anda hazır olan baytları okur. Üst katman çerçevelemeyi kendi tamponunda yapar.
-
 ## 3. WebSocketTransport arayüzü
 
 WebSocket tarafındaki sarmalayıcı `Platform.socket_open/state/messages/send/close_code/close_info/close/set_farewell` fonksiyonlarını çağırır. `send(bytes)` doğrudan `Platform.socket_send` çağrısına gider; `messages()` WebSocket mesajlarını dizi olarak alır. Bu sınıf tek başına KoResumeLink protokolünü uygulamaz; KoResumeLink bunun üzerinde çalışır.
@@ -747,8 +745,7 @@ Bu rapor kaynak incelemesi düzeyindedir. Proxy'nin gerçek gateway ile çalış
 
 Kullanıcının PowerShell 5.1 çıktısıyla doğrulanan yerel kök:
 - `C:\Users\LENOVO\Desktop\ko1`
-- `project.godot` mevcut: `Test-Path = True`.
-- Ana sahne `scenes\login\login.tscn` mevcut: `Test-Path = True`.
+- `project.godot` mevcut: `Test-Path = True`.- Ana sahne `scenes\login\login.tscn` mevcut: `Test-Path = True`.
 - Proje kökünde görülen klasörler: `.autoconverted`, `.godot`, `autoload`, `chars`, `converted`, `fonts`, `mobile`, `modules`, `net`, `scenes`, `ui`, `world`.
 - Proje kökünde ayrıca `gdre_export.log`, `icon.png`, `icon.png.import`, `server.cfg` mevcut.
 - `autoload` altında doğrulanan GDScript dosyaları: `cursor.gd`, `game_data.gd`, `net.gd`, `packs.gd`, `platform.gd`, `session.gd`, `settings.gd`, `table_file.gd`.
@@ -1001,3 +998,62 @@ GDRE'nin tamamlanma çıktısı:
 Önce `pre_pck_extracted` klasöründeki dosya sayısını ve beklenen yolları doğrula. Ardından dosyaları doğrudan proje köküne gelişigüzel kopyalamadan, Godot PCK içindeki `res://` yollarını koruyarak ayrı bir birleştirme planı oluştur. `index.pck` için de aynı dosya-listesi incelemesini yap; kalan yedi probe'un hangi pakette olduğunu kanıtla. Bu aşamada kaynak GDScript dosyaları değiştirilmedi ve proxy çalışmasına dönülmedi.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 ve GDRE 2.7.4 listeleme/çıkarma çıktıları.
+
+## v2.7 — index.pck ve pre.pck probe karşılaştırması (14.12.2026)
+
+### index.pck listeleme doğrulaması
+
+Kullanıcının PowerShell 5.1 çıktısına göre:
+- Girdi: `C:\Users\LENOVO\Desktop\index.pck`.
+- GDRE Tools 2.7.4, Godot 4.8.dev.gh.8a459f517 başlığıyla çalıştı.
+- PCK sürümü bu çıktıda ayrıca yazdırılmadı; önceki proje/PCK tespitleriyle karıştırılmamalıdır.
+- Komut çıkış kodu: `0`.
+- Liste dosyası: `C:\Users\LENOVO\Desktop\index_pck_files.txt`.
+- Liste boyutu: 80.628 bayt.
+- GDRE toplam dosya sayısı: 991.
+- Liste çıktısı `Contents:` altında `res://` yollarını içeriyor; dolayısıyla önceki boş dosya çıktısı yönlendirme/PowerShell yakalama biçiminden kaynaklanmış, PCK'nin boş olması anlamına gelmiyor.
+
+### Sekiz boot probe'un iki PCK listesinde karşılaştırması
+
+Kullanıcı, `index_pck_files.txt` ve `pre_pck_files.txt` üzerinde `Select-String -SimpleMatch` ile aşağıdaki kontrolleri yaptı:
+
+| Probe dosyası | index.pck | pre.pck |
+|---|---|---|
+| `2head_attack.wav.import` | YOK | YOK |
+| `chrselect_11_upc_el_ba_wa.n3model` | YOK | YOK |
+| `fx_arrow_item_arrow_part0.n3tex` | YOK | YOK |
+| `part_01_2_0101_10_0.n3part` | YOK | YOK |
+| `11.n3tex` (tam yol ayrımı aşağıda) | EŞLEŞME VAR: `converted/textures/misc/river/caust11.n3tex` | YOK |
+| `chairbottom.n3mesh` | YOK | VAR: `converted/objects/chairbottom.n3mesh` |
+| `co_targetsymbol.json` | YOK | YOK |
+| `arms.png.import` | YOK | YOK |
+
+Önemli eşleşme ayrıntısı:
+- Arama deseni `11.n3tex` olduğu için index listesindeki `converted/textures/misc/river/caust11.n3tex` satırı eşleşti.
+- Bu dosya, `boot_packs.json` probe yolu olan `converted/textures/item/11.n3tex` değildir.
+- Bu nedenle `items` probe'u index.pck içinde bulundu olarak işaretlenemez. Tam yol bazında probe hâlâ YOK durumundadır.
+
+### Kesinleşen sonuçlar
+
+1. `index.pck` listesi GDRE tarafından başarıyla okundu; 991 kayıt listelendi.
+2. `pre.pck`, `pre` paketinin `chairbottom.n3mesh` probe dosyasını içeriyor.
+3. `index.pck`, sekiz boot probe'dan hiçbirini tam yoluyla doğrulamıyor.
+4. Önceki tabloda görünen `11.n3tex` benzer adlı fakat farklı dizindeki `caust11.n3tex` dosyasıdır; `items` paketinin probe'u değildir.
+5. Diğer yedi probe'un hiçbiri iki PCK listesindeki basit ad eşleşmesinde görünmüyor; `chairbottom.n3mesh` yalnızca pre.pck listesinde görünüyor.
+6. Bu bulgular, tarayıcı Network'te kullanıcı tarafından görülen iki PCK'nin (`index.pck` ve `pre.pck`) tüm sekiz boot paketini tek başlarına sağlamadığını gösterir.
+7. Diğer altı/yedi paketin nasıl ve hangi URL/yanıtlarla sağlandığı henüz kanıtlanmadı. Kullanıcının Network'te yalnızca iki PCK gördüğüne ilişkin bildirimi, diğer kaynakların kesinlikle hiç bulunmadığını tek başına kanıtlamaz.
+
+### Değişiklik ve sonraki adım
+
+- `pre_pck_extracted` klasörünün bağımsız disk kontrolü: 87 dosya; bunun 86'sı PCK girdisi, bir tanesi GDRE log dosyasıdır.
+- Çıkarılmış `chairbottom.n3mesh`: `C:\Users\LENOVO\Desktop\pre_pck_extracted\converted\objects\chairbottom.n3mesh`, 8.736 bayt.
+- Yedi `cursor_*.png.import` kaydı çıkarım klasöründe bulundu; PowerShell çıktısında ad sütunu boş görünse de yedi kayıt için boyut değerleri döndü. İsimlerin PCK listesinde tek tek doğrulanmış olması v2.6 bölümünde kayıtlıdır.
+- Hiçbir dosya `ko1_original_clean` içine kopyalanmadı.
+- GDScript, proje ayarları veya PCK dosyaları değiştirilmedi.
+- Proxy/WASM çalışmasına dönülmedi.
+
+### Sıradaki adım
+
+Paketlerin indirilme/sağlanma yolunu belirlemek için web istemcisinin normal başlangıç akışında Network kayıtlarında `packs/{name}.pck` isteklerini ve yanıtlarını incele. Özellikle audio, chars, fx, gear, items, shapes ve ui paketlerinin kaynaklarını, URL'lerini, durum kodlarını ve boyutlarını kaydet. Sonrasında yalnızca doğrulanmış dosyaları `res://` yollarını koruyarak yerel proje için birleştirme planına al. Bu aşamada kopyalama veya kaynak değişikliği yapma.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 çıktısı ve GDRE Tools 2.7.4 dosya listeleri.
