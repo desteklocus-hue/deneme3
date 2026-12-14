@@ -1057,3 +1057,40 @@ Kullanıcı, `index_pck_files.txt` ve `pre_pck_files.txt` üzerinde `Select-Stri
 Paketlerin indirilme/sağlanma yolunu belirlemek için web istemcisinin normal başlangıç akışında Network kayıtlarında `packs/{name}.pck` isteklerini ve yanıtlarını incele. Özellikle audio, chars, fx, gear, items, shapes ve ui paketlerinin kaynaklarını, URL'lerini, durum kodlarını ve boyutlarını kaydet. Sonrasında yalnızca doğrulanmış dosyaları `res://` yollarını koruyarak yerel proje için birleştirme planına al. Bu aşamada kopyalama veya kaynak değişikliği yapma.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 çıktısı ve GDRE Tools 2.7.4 dosya listeleri.
+
+
+## v2.8 — pre.pck yerel projeye yerleştirme (14.12.2026)
+
+### Çıkarım içeriğinin sınıflandırılması
+
+Kullanıcının PowerShell 5.1 çıktısına göre `C:\\Users\\LENOVO\\Desktop\\pre_pck_extracted` altında GDRE logu hariç 86 PCK girdisi bulunuyor:
+- 32 dosya `.godot\\imported` altında Godot import önbelleği.
+- 54 dosya `converted` altında kaynak/import girdileri.
+- `converted` içeriği; `chairbottom.n3mesh` ve diğer sandalye modelleri/JSON'ları, ayrıca cursor ve UI görsellerine ait `.png.import` kayıtları ile `char_select_turn.wav.import` kaydını içeriyor.
+- Bu çıkarım dosyaları tek tek proje köküne kopyalanmadı. Özellikle `.godot\\imported` önbelleğinin elle taşınması tercih edilmedi.
+
+### PCK'nin doğru konuma kopyalanması
+
+Kullanıcının PowerShell çıktısına göre:
+- Kaynak: `C:\\Users\\LENOVO\\Desktop\\pre.pck`
+- Kaynak boyutu: 2.921.316 bayt.
+- Hedef: `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\packs\\pre.pck`
+- Hedefte önceden `packs` klasörü ve `pre.pck` dosyası yoktu.
+- `packs` klasörü oluşturuldu ve kaynak PCK hedefe kopyalandı.
+- Kaynak SHA-256: `05191B9B56A51911A1BE099AF30B7CDECC69CFD9C70A1D62391C6ACEE7E9171E`.
+- Hedef SHA-256: `05191B9B56A51911A1BE099AF30B7CDECC69CFD9C70A1D62391C6ACEE7E9171E`.
+- Hash karşılaştırması: `True`; hedef dosya kaynakla bayt düzeyinde aynı SHA-256 özetine sahip.
+
+### Mevcut durum ve sınırlar
+
+1. `pre.pck`, `packs/pre.pck` konumuna yerleştirildi; bu yol `packs.gd` içindeki `BOOT_DIR = "packs"` ve paket mount mantığıyla uyumludur.
+2. Bu işlem yalnızca PCK dosyasını kopyaladı. GDScript, `project.godot`, oyun mantığı veya diğer paketler değiştirilmedi.
+3. `index.pck` ve diğer yedi boot paketinin durumu değiştirilmedi.
+4. Yerel Godot açılış testi henüz bu bölümün yazıldığı anda yapılmadı. Dolayısıyla `pre` paketinin mount edildiği veya eksik paket hatalarının giderildiği henüz iddia edilemez.
+5. `pre.pck` içindeki 54 kaynak/import girdisi ve 32 önbellek girdisi ayrı ayrı çıkarılmıştı; bunların hiçbiri hedef proje içine toplu halde kopyalanmadı.
+
+### Sonraki doğrulama
+
+Godot 4.7.1 ile `ko1_original_clean` projesini başlat. Çıktıda özellikle `Packs` / `pre` mount hatası, kalan diğer paket hataları ve login ekranının açılıp açılmadığı kaydedilmeli. Test sonucu gelmeden proje açılışının başarılı olduğu veya diğer eksik paketlerin önemsiz olduğu sonucuna varma.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 çıkarım sınıflandırması, dosya kopyalama ve SHA-256 karşılaştırma çıktıları.
