@@ -445,3 +445,24 @@ v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLi
 v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
 v1.3 — platform.gd Godot-JavaScript WebSocket adaptörü, binary mesaj kuyruğu, 4 bayt köprü uzunluk öneki, Base64 köprü dönüşümü ve kapanış tanılama alanları.
 v1.4 — JavaScript send/drain/farewell/close uygulaması, binary WebSocket gönderimi, little-endian kuyruk uzunluğu, bufferedAmount yüksek-su işareti ve explicit close davranışı.
+
+---
+
+# v1.5 — MSG_BYE gönderimi ve farewell yaşam döngüsü
+
+Kaynak: `net/resume_link.gd`; kullanıcının PowerShell çıktısında görülen satırlar 28, 218–219, 304 ve 388.
+
+## Kesinleşen bulgular
+
+- Sabitler arasında `MSG_BYE = 5` tanımlı.
+- `close()` içinde yalnızca `transport != null`, durum `IDLE/CLOSED` değil, `state == State.ATTACHED` ve `transport.state() == Platform.SOCKET_OPEN` koşulları birlikte sağlanırsa `transport.send(PackedByteArray([MSG_BYE]))` çağrılır. Gönderilen içerik tek bayttır: `05`.
+- Aynı `close()` akışında BYE gönderiminin hemen ardından `transport.set_farewell(PackedByteArray())` ile farewell temizlenir ve `transport.close()` çağrılır.
+- WELCOME işlenip durum `ATTACHED` yapıldıktan sonra `transport.set_farewell(PackedByteArray([MSG_BYE]))` ayarlanır. Böylece açık bağlantı varken sayfa kapanışı için JS transport katmanına tek baytlık BYE içeriği bırakılır. Önceki v1.4 bulgusundaki `pagehide` işleyicisi, varsa bu farewell baytlarını WebSocket'e gönderir.
+- `_finish(how)` akışında farewell boşaltılır ve transport kapatılır; gösterilen kaynakta bu akış ayrıca `MSG_BYE` göndermez.
+
+## Sonuç ve sınırlar
+
+- Normal ve uygun koşullardaki `close()` yolunda BYE gönderimi kaynak koduyla doğrulandı.
+- Sayfa kapanışı için BYE'nin farewell olarak kaydedilmesi ve JS `pagehide` mekanizmasıyla gönderilmesinin yolu doğrulandı.
+- BYE gönderimi her kapanışta garanti değildir: `close()` içindeki gönderim yalnızca `ATTACHED` ve WebSocket `OPEN` iken yapılır.
+- Bu kaynak incelemesi, sunucunun BYE'yi aldığına veya nasıl işlediğine dair kanıt değildir.
