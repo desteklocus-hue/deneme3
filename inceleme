@@ -817,3 +817,67 @@ Kullanıcı çıktısına göre:
 - Oyun ağı bağlantısını henüz proxy'ye yönlendirme.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli Godot 4.7.1 sürüm ve headless editör yükleme çıktısı.
+
+## v2.4 — Temiz PCK çıkarımı ve web'e bağlı lazy-pack mekanizması (14.12.2026)
+
+### Çıkarım envanteri
+
+Kullanıcının PowerShell 5.1 çıktısına göre:
+- Girdi PCK: `C:\Users\LENOVO\Desktop\index.pck`.
+- Önceden doğrulanmış AES-256 anahtarı kullanıldı: `06dac2b19d6ddd8901de0ff6a7f8e3f43ebb09da20d730bcf63ff081aebf2e47`.
+- Çıktı klasörü: `C:\Users\LENOVO\Desktop\ko1_original_clean`.
+- Çıkarılan dosya sayısı: 1.456.
+- `converted\boot_packs.json` mevcut; uzunluğu 688 bayt.
+- JSON sekiz paketi tanımlıyor: audio, chars, fx, gear, items, pre, shapes, ui.
+- Her paket için probe yolu ve stage değeri tanımlı.
+- Bu çıkarım klasöründe `.pck` dosyası ve `cursor_*` dosyası bulunmadığı kullanıcı tarafından kontrol edildi.
+- Aynı kontroller eski `ko1` klasöründe de `.pck` ve `cursor_*` dosyası göstermedi.
+
+Not: Paketlerin oyun başlatılırken indirildiği kullanıcı tarafından belirtildi. Dolayısıyla çıkarım klasöründe paket PCK dosyalarının bulunmaması, tek başına başarısız çıkarım veya eksik indirme kanıtı değildir. Bu paketler web istemcisinin çalışma anındaki paket indirme akışına aittir.
+
+### boot_packs.json ve packs.gd
+
+Kaynak: `C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\packs.gd`.
+
+- `BOOT_LIST = res://converted/boot_packs.json`.
+- `BOOT_DIR = packs`.
+- Her kayıt için beklenen paket dosyası `packs/{name}.pck`.
+- `_mount_boot_pack()`, `ProjectSettings.load_resource_pack(...)` ile PCK'yi bağlamayı ve ardından ilgili probe dosyasının varlığını doğrulamayı dener.
+- `mount_boot_packs()`, probe zaten varsa paketi bağlamadan geçer.
+- Web ortamında stage değeri 0'dan büyük paketler `_deferred` listesine alınır; sonraki aşamada `wait_stage()` ve `Platform.launcher_packs(stage)` üzerinden tamamlanır.
+- `_ready()`, `boot_error` boş değilse “Game files are missing or damaged” uyarısını gösterir.
+
+### platform.gd — lazy-pack işlevlerinin web bağımlılığı
+
+Kaynak: `C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\platform.gd`, kullanıcının PowerShell Select-String çıktısı, satır 513–582.
+
+- `launcher_packs(stage)`, yalnızca `is_web()` olduğunda JavaScript `Module.ko.packs.state(stage)` çağrısını yapar. Geçerli state alınamazsa `failed: true` döndürür.
+- `launcher_packs_retry()`, web ortamında `Module.ko.packs.retry()` çağırır.
+- `has_lazy_packs()` doğrudan `is_web()` döndürür.
+- `lazy_pack_start(file)`, yalnızca web ortamında `Module.ko.packs.load(...)` çağrısının sonucuna göre başarılı olabilir.
+- `lazy_pack_state(file)`, web ortamında `Module.ko.packs.lazy(file)` sonucunu JSON olarak okur; geçerli state yoksa `phase: broken` döndürür.
+- `lazy_pack_take(file)`, web dışındaysa boş `PackedByteArray` döndürür; web ortamında `Module.ko.packs.take(file)` çağırır.
+- `lazy_pack_release(file, mounted)`, yalnızca web ortamında `Module.ko.packs.release(...)` çağırır.
+- `content_sha(file)`, web dışındaysa boş metin döndürür; web ortamında `Module.ko.packs.sha(file)` çağırır.
+
+### Kesin mimari sonucu
+
+1. Çıkarılmış GDScript projesindeki lazy-pack indirme ve aktarım API'si tarayıcı kabuğundaki `Module.ko.packs` JavaScript nesnesine bağlıdır.
+2. `is_web() = false` olan native masaüstü çalıştırmada bu API aynı indirme işlemini yapmaz. Özellikle `has_lazy_packs()` false olur ve `lazy_pack_take()` boş bayt dizisi döndürür.
+3. Bu nedenle tarayıcıda oyun başlarken gelen paketlerin native Godot çalıştırmasında kendiliğinden indirileceği varsayılamaz.
+4. Bu bulgu yalnızca mevcut lazy-pack indirme adaptörünün native ortamda etkin olmadığını kanıtlar. Oyun mantığının veya TCP bağlantı katmanının native ortamda çalışamayacağını kanıtlamaz.
+5. Yerel istemci hedefi için paketlerin edinilmesi/sağlanması ve yüklenmesi ayrı bir native uyumluluk işi olarak ele alınmalıdır. Henüz yeni indirme mekanizması veya paket kopyalama/değiştirme işlemi yapılmadı.
+
+### Durum
+
+- AES anahtarı: ÖNCEKİ ARAŞTIRMADA DOĞRULANMIŞ; bu çıkarımda kullanıldı.
+- `ko1_original_clean` klasörünün oluşması ve 1.456 dosya içermesi: KULLANICI ÇIKTISIYLA DOĞRULANDI.
+- Tüm şifreli dosyaların hatasız çözüldüğü: GDRE kurtarma konsolunun tam çıktısı bu güncellemede bulunmadığından HENÜZ DOĞRULANMADI.
+- Boot paketlerinin web kabuğundan edinilmesi: GDScript kaynak koduyla DOĞRULANDI.
+- Native masaüstü ortamında mevcut lazy-pack API'sinin çalışmaması: GDScript kaynak koduyla DOĞRULANDI.
+- Native istemciye paket sağlama yöntemi: HENÜZ TASARLANMADI / TEST EDİLMEDİ.
+
+### Sıradaki adım
+
+Proxy veya WASM araştırmasına dönmeden, native masaüstü istemcide açılış paketlerinin hangi güvenilir kaynaktan ve hangi mevcut proje biçiminde sağlanacağını belirle. Değişiklik yapmadan önce kaynak klasörün yedeğini al; önce yalnızca kaynak ve dosya envanteriyle doğrula.
+
