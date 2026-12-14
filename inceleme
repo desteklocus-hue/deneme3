@@ -1,174 +1,267 @@
 KO_Tracker — TCP → WebSocket Proxy Araştırma Raporu
-Güncellendi
-Rapor v1.1
+Rapor v1.2
 14 Aralık 2026
 
-Önceki v1.0 raporunu koruyarak yeni bulguları ekledim. Bu aşamada özellikle bağlantı adresinin nasıl oluşturulduğu, login/game portları ve KoResumeLink sınıfının rolü netleşti.
-1. Önceki aşamadan korunan bulgular
-- Godot kaynaklarında hem TCP hem WebSocket taşıma sınıfı bulunuyor.
-- Web dışı ortamda TcpLink, web ortamında KoResumeLink kullanılıyor.
-- TCP paket çerçevesi AA 55 + uzunluk + body + 55 AA biçiminde.
-- Şifreleme ve paket doğrulama KoConnection içerisinde yapılıyor.
-- Net.send(writer) oyun paketini KoConnection.send_payload() fonksiyonuna aktarıyor.
-2. Yeni kesinleşmiş bulgular
-2.1. WebSocket adresi dinamik oluşturuluyor
-Dosya: C:\Users\LENOVO\Desktop\ko1\autoload\platform.gd
+ANA RAPOR
+Bu dosya araştırmanın tek ana kayıt noktasıdır. Yeni bulgular mevcut raporun üzerine eklenir. Önceki kesin bulgular korunur; doğrulanmamış noktalar kesin sonuç gibi yazılmaz.
 
-Satır 491–496:
-func socket_url(host: String, port: int) -> String:
-    var location = JavaScriptBridge.get_interface("location")
-    if location == null:
-        return ""
-    var scheme: = "wss" if String(location.protocol) == "https:" else "ws"
-    return "%s://%s/tcp/%s/%d" % [scheme, String(location.host), host, port]
+PROJE HEDEFİ
+Mevcut Godot oyun mantığını mümkün olduğunca koruyarak Windows masaüstü istemcisi oluşturmak ve KO_Tracker ile entegre etmek. Godot istemcisi normal oyun paketlerini, sıralamayı ve oturum akışını yönetmeye devam eder. KO_Tracker dışarıdan kontrol/otomasyon katmanıdır.
 
+1. ÖNCEKİ AŞAMALARDAN KORUNAN BULGULAR
 
-Kesin bulgular:
-1. WebSocket adresi tarayıcının mevcut sayfa adresinden oluşturuluyor.
-2. HTTPS sayfasında wss, HTTP sayfasında ws kullanılıyor.
-3. WebSocket bağlantısı aynı site host'una açılıyor.
-4. Hedef oyun sunucusunun adresi ve portu URL yoluna ekleniyor.
-Oluşan adres biçimi:
+1.1. Net ve bağlantı katmanı
+Dosyalar:
+- C:\Users\LENOVO\Desktop\ko1\autoload\net.gd
+- C:\Users\LENOVO\Desktop\ko1\net\connection.gd
+
+- Net, KoConnection nesnesini kullanır.
+- Net.send(writer), writer.data verisini _conn.send_payload() fonksiyonuna aktarır.
+- KoConnection.connect_to_host() web ortamında KoResumeLink + WebSocketTransport, web dışı ortamda TcpLink seçer.
+- TcpLink, StreamPeerTCP kullanır; read() ile mevcut baytları alır, write() ile put_data() çağırır.
+- WebSocketTransport, Platform.socket_open/state/messages/send/close fonksiyonlarını kullanır.
+
+1.2. TCP uygulama çerçevesi
+connection.gd satır 21–24 ve 237–248:
+- Başlık: AA 55
+- Uzunluk: encode_u16 ile yazılan 2 bayt
+- Gövde: body
+- Kuyruk: 55 AA
+- Toplam çerçeve uzunluğu: body uzunluğu + 6 bayt.
+Alıcı _extract_frame() başlığı, uzunluğu ve kuyruğu doğrular; tam çerçeve gelmeden payload üretmez.
+
+1.3. Şifreleme çağrı sırası
+connection.gd satır 216–248 ve 278–286:
+- Şifreleme etkinse gönderim sıra numarası artırılır.
+- Payload önüne 4 bayt sıra numarası eklenir.
+- CRC32 hesaplanıp eklenir.
+- JvCryption.crypt() uygulanır.
+- Sonuç AA 55 çerçevesinin body alanına konur.
+Alımda body çözülür, 5 baytlık sunucu ön eki ve SERVER_SIGNATURE kontrol edilir, ardından ön ek çıkarılır.
+Bu rapor şifreleme algoritmasının iç matematiğinin çözüldüğünü iddia etmez; yalnızca çağrı sırası doğrulanmıştır.
+
+2. WEB SOCKET ADRESİ VE PORTLAR
+
+2.1. URL oluşturma
+Dosya: autoload/platform.gd, satır 491–496.
+socket_url(host, port):
+- Tarayıcı location nesnesini okur.
+- HTTPS ise wss, değilse ws seçer.
+- WebSocket URL'sini aynı site host'u altında /tcp/{host}/{port} biçiminde oluşturur.
+Örnek biçim:
 wss://SITE_HOST/tcp/GAME_SERVER_HOST/PORT
+Bu, daha önce gözlemlenen /tcp/127.0.0.1/15001?v=1 ve /tcp/127.0.0.1/15100?v=1 adresleriyle uyumludur.
+Bu kaynak kodu, tarayıcının doğrudan hedef IP'ye WebSocket açmadığını; site host'undaki WebSocket geçiş noktasına bağlandığını gösterir. Sunucu tarafındaki geçiş uygulamasının içi henüz incelenmedi.
 
-
-Bu, daha önce gözlemlediğimiz şu adreslerle uyumlu:
-wss://play.mykoretro.com/tcp/127.0.0.1/15001?v=1
-wss://play.mykoretro.com/tcp/127.0.0.1/15100?v=1
-
-
-Önemli sonuç: Tarayıcı doğrudan 127.0.0.1:15001 adresine WebSocket açmıyor. WebSocket bağlantısını Myko Retro'nun site host'una açıyor ve hedef adresi /tcp/... yoluyla bildiriyor.
-
-Bu, site tarafında TCP hedeflerine yönlendirme yapan bir WebSocket geçiş noktası bulunduğuna dair güçlü kaynak kodu kanıtıdır. Ancak sunucu tarafındaki yönlendirme uygulamasının ayrıntıları henüz elimizde değil.
-2.2. Login ve Game portları kesinleşti
+2.2. Portlar
 Dosya: autoload/settings.gd, satır 10–11.
-const LOGIN_PORT: int = 15100
-const GAME_PORT: int = 15001
+- LOGIN_PORT = 15100
+- GAME_PORT = 15001
 
+2.3. Login/Game IP akışı
+- Login: Net.connect_to_login(Settings.server_host)
+- Game: Net.connect_to_game(Session.server_ip)
+Login ve game aşamalarında farklı IP değişkenleri kullanılabilir. Proxy tasarımı iki bağlantı aşamasını da ele almalıdır.
 
-Login sunucusu
-15100
+3. KoResumeLink — WEBSOCKET TAŞIMA PROTOKOLÜ
+Kaynak: C:\Users\LENOVO\Desktop\ko1\net\resume_link.gd
+İncelenen çıktı: kullanıcının 14 Aralık 2026 tarihli PowerShell dosya dökümü, 429 satır.
 
+3.1. KoResumeLink doğrudan TCP açmaz
+Satır 1–2: KoResumeLink, KoConnection.Link sınıfından türetilir.
+Satır 123–124: open(host, port) doğrudan ERR_UNAVAILABLE döndürür.
+Satır 127–139: open_url(url), URL ve transport kontrolünden sonra bağlantı durumunu başlatır ve _open_socket(false) çağırır.
+Sonuç: KoResumeLink, host/port TCP bağlantısı için değil URL üzerinden WebSocket taşıması için tasarlanmıştır.
 
-Game sunucusu
-15001
+3.2. Taşıma mesaj türleri
+Satır 24–35:
+- VERSION = 1
+- MSG_RESUME = 2
+- MSG_DATA = 3
+- MSG_ACK = 4
+- MSG_BYE = 5
+- MSG_WELCOME = 129
+- MSG_DOWN_DATA = 131
+- MSG_DOWN_ACK = 132
 
+Bu değerler WebSocket mesajının ilk baytındaki tür kodlarıdır.
 
-İlgili bağlantı noktaları:
-Dosya	Satır	İşlev
-autoload/net.gd	32–34	Login bağlantısı
-autoload/net.gd	36–37	Game bağlantısı
-scenes/login/login.gd	128–130	Login bağlantısını başlatma
-scenes/login/login.gd	417–419	Game sunucusuna geçiş
-autoload/settings.gd	10–11	Port sabitleri
+3.3. Sabit alan uzunlukları
+Satır 32–35:
+- ID_BYTES = 16
+- SECRET_BYTES = 16
+- OFFSET_BYTES = 8
+- WELCOME_SIZE = 1 + 1 + 16 + 16 + 8 + 2 + 2 = 46 bayt
 
-2.3. Sunucu adresi iki aşamada kullanılıyor
-Dosya: autoload/settings.gd, satır 214–227.
+Satır 37–65:
+- ACK gecikme hedefi: 1 saniye
+- ACK bayt eşiği: 32 KiB
+- Onaysız yukarı yönlü veri üst sınırı: 1 MiB
+- İlk yeniden deneme aralığı: 300 ms
+- Azami yeniden deneme aralığı: 2000 ms
+- Attach zaman aşımı: 5000 ms
+- Varsayılan heartbeat: 5000 ms
+- Sessizlik toleransı: 2000 ms
+- Poll aralığı sıfırlama eşiği: 2000 ms
 
-load_server_list() fonksiyonu sunucu listesini okuyor ve seçilen sunucunun IP adresini server_host değişkenine atıyor.
+3.4. İlk WebSocket bağlantısı ve attach URL'si
+Satır 235–244:
+_open_socket(attach) URL sonuna şu sorguyu ekler:
+- İlk bağlantı: ?v=1
+- Yeniden attach: ?v=1&attach=1
+Bu, önceki tarayıcı gözlemlerindeki attach=1 URL'siyle uyumludur.
+Not: Bu kod, attach sorgu parametresinin istemci tarafından ne zaman eklendiğini kanıtlar; sunucunun iç uygulamasını tek başına açıklamaz.
 
-Login bağlantısı:
-Net.connect_to_login(Settings.server_host)
+3.5. İlk bağlantı / WELCOME mesajı
+Satır 282–305:
+WELCOME mesajı tam 46 bayt olmalı ve ikinci bayt VERSION değerine eşit olmalıdır.
+Alan düzeni:
+- 1 bayt: MSG_WELCOME (129)
+- 1 bayt: VERSION
+- 16 bayt: bağlantı ID'si
+- 16 bayt: secret
+- 8 bayt: yukarı yönlü onay/offset değeri
+- 2 bayt: grace süresi (saniye olarak okunup ms'ye çevriliyor)
+- 2 bayt: heartbeat süresi (saniye olarak okunup ms'ye çevriliyor)
 
+İstemci WELCOME içindeki ID, secret, grace ve heartbeat değerlerini saklar. WELCOME içindeki up offset, daha önce gönderilmiş yukarı yönlü verinin sunucu tarafından hangi konuma kadar kabul edildiğini belirlemek için kullanılır.
+Bu alanların bayt sırası ve signed/unsigned yorumu için kodda kullanılan encode/decode fonksiyonları ayrıca dikkate alınmalıdır; offsetler burada 8 baytlık alan olarak tanımlanmıştır.
 
-Game bağlantısı:
-Net.connect_to_game(Session.server_ip)
+3.6. Yukarı yönlü veri gönderimi
+Satır 202–213 ve 406–410:
+KoResumeLink.write(bytes):
+- Gönderilecek baytların başlangıç offset'ini _up_total olarak alır.
+- Baytları _up tamponuna ekler.
+- _up_total değerini bayt sayısı kadar artırır.
+- _up_total - _up_base > 1 MiB olursa bağlantıyı kayıp olarak bitirir.
+- Durum ATTACHED ise WebSocket üzerinden _data(offset, bytes) gönderir.
 
+_data(offset, bytes) mesaj düzeni:
+- 1 bayt MSG_DATA (3)
+- 8 bayt offset
+- kalan baytlar veri
 
-Kesin sonuç: Login ve Game bağlantılarında aynı IP değişkeni kullanılmak zorunda değil. Login sunucusundan alınan oturum bilgileri sonrasında Session.server_ip üzerinden oyun sunucusuna geçiliyor.
+Önemli: KoConnection.send_payload() tarafından oluşturulan AA 55 ... 55 AA uygulama çerçevesi, KoResumeLink.write() fonksiyonuna bayt dizisi olarak ulaşır. KoResumeLink bu diziyi MSG_DATA + 8 bayt offset zarfının içine koyar. Dolayısıyla WebSocket mesajının tamamı ham TCP uygulama çerçevesi değildir.
 
-Bu ayrım proxy tasarımında önemli: yalnızca login bağlantısını değil, oyun sunucusuna geçişi de ele almamız gerekiyor.
-2.4. KoResumeLink'in doğrudan TCP açma fonksiyonu kullanılamıyor
-Dosya: net/resume_link.gd
+3.7. Aşağı yönlü veri alma
+Satır 311–321:
+MSG_DOWN_DATA düzeni:
+- 1 bayt MSG_DOWN_DATA (131)
+- 8 bayt offset
+- kalan baytlar payload
 
-Satır 1–2:
-class_name KoResumeLink
-extends KoConnection.Link
+_on_data():
+- Gelen offset _down_received değerinden büyükse mesajı reddeder.
+- Gelen veri daha önce alınmış baytlarla örtüşüyorsa tekrar eden kısmı atar.
+- Yalnızca yeni gelen baytları _inbox içine ekler.
+- _down_received değerini yeni bayt sayısı kadar ilerletir.
+- ACK gerektiğini işaretler.
 
+KoResumeLink.read(), _inbox içeriğini döndürür ve tamponu temizler. Böylece KoConnection, WebSocket mesaj sınırlarından bağımsız olarak bir bayt akışı okur ve kendi AA 55 çerçevelerini ayrıştırır.
 
-Satır 123–124:
-func open(_host: String, _port: int) -> Error:
-    return ERR_UNAVAILABLE
+3.8. ACK ve offset takibi
+Satır 323–344:
+Yukarı yönlü ACK:
+- MSG_DOWN_ACK (132) tam 9 bayt olmalıdır: tür + 8 bayt offset.
+- _on_ack(offset), offset'in _up_base ile _up_total arasında olmasını şart koşar.
+- _trim_up(offset), onaylanmış eski baytları _up tamponundan atar ve _up_base değerini ilerletir.
 
+Aşağı yönlü ACK:
+- İstemci MSG_ACK (4) + 8 bayt _down_received offset gönderir.
+- ACK, en az 1 saniye geçmişse veya bekleyen veri 32 KiB'ye ulaşmışsa gönderilir.
+- Gönderimden sonra _down_acked güncellenir ve _ack_due temizlenir.
 
-Satır 127–139:
-func open_url(url: String) -> Error:
-    if url == "" or transport == null:
-        return ERR_UNCONFIGURED
+Önemli ayrım:
+- Sunucudan gelen MSG_DOWN_ACK, istemcinin yukarı gönderdiği veriyi onaylar.
+- İstemcinin gönderdiği MSG_ACK, sunucudan aşağı aldığı veriyi onaylar.
+Bunlar ters yönlü iki ayrı onay mekanizmasıdır.
 
-    _url = url
-    state = State.CONNECTING
-    end = End.NONE
-    _drop = {}
-    _started_ms = clock.call()
-    _last_rx_ms = clock.call()
-    _last_poll_ms = _last_rx_ms
-    _last_ack_ms = _last_rx_ms
-    _open_socket(false)
-    return OK
+3.9. Yeniden bağlanma / resume
+Satır 245–251:
+_send_resume() mesajı:
+- 1 bayt MSG_RESUME (2)
+- 16 bayt bağlantı ID'si
+- 16 bayt secret
+- 8 bayt _down_received offset
 
+Satır 306–320:
+WELCOME tekrar geldiğinde:
+- Sunucunun bildirdiği yukarı offset doğrulanır.
+- Onaylanmış yukarı veri tamponu kırpılır.
+- ATTACHED durumuna geçilir.
+- Sunucunun henüz almadığı kalan yukarı veri varsa tekrar gönderilir.
+- Alınmış fakat ACK edilmemiş aşağı veri için ACK durumu yeniden kurulur.
 
-Kesin sonuç:
-- KoResumeLink.open(host, port) kullanılamaz; ERR_UNAVAILABLE döndürür.
-- WebSocket bağlantısı open_url(url) üzerinden açılır.
-- Bağlantı kurulurken zaman ve ACK takip değişkenleri başlatılır.
-- Gerçek WebSocket açma işlemi _open_socket(false) fonksiyonuna bırakılmıştır.
-Bu sınıfın ACK, offset ve yeniden bağlanma davranışlarını henüz tamamen çözmüş değiliz.
+Satır 359–377:
+Bağlantı kaybında istemci RESUMING durumuna geçer. İlk yeniden deneme 300 ms tabanlıdır; sonraki denemelerde aralık iki katına çıkar ve 2000 ms ile sınırlandırılır. Jitter uygulanır. Grace süresi dolarsa bağlantı LOST olarak sonlandırılır.
 
-3. Mimari açısından güncellenen sonuç
-Önceki rapordaki proxy mimarisine bir ayrıntı ekleniyor:
-Windows Godot istemcisi
+3.10. Heartbeat ve bağlantı sağlığı
+Satır 141–185:
+- poll() WebSocket durumunu izler.
+- WELCOME sonrası ACK gönderimini değerlendirir.
+- Son alınan mesajdan beri 2 * heartbeat + 2 saniye sessizlik olursa bağlantı kayıp kabul edilir.
+- Attach bağlantısı 5 saniyede açılmazsa kayıp akışına girer.
+Bu kod, uygulama seviyesinde bağlantı canlılığı ve yeniden bağlanma yönetimi olduğunu doğrular.
 
-TcpLink → KoConnection
+4. EN ÖNEMLİ MİMARİ SONUÇ
 
+WebSocket taşıma mesajı ile oyun protokol çerçevesi iki ayrı katmandır:
 
-KO_Tracker Proxy
+İç katman — KoConnection:
+AA 55 + u16 uzunluk + şifreli body + 55 AA
 
-TCP bağlantısı → WebSocket geçişi
+Dış katman — KoResumeLink:
+MSG_DATA (3) + u64 offset + iç katmandan gelen baytlar
+MSG_DOWN_DATA (131) + u64 offset + iç katmana döndürülen baytlar
+ACK / RESUME / WELCOME / DOWN_ACK gibi kontrol mesajları da aynı WebSocket taşıma protokolünde bulunur.
 
+Bu nedenle WebSocket'e yalnızca AA 55 oyun çerçevesi göndermek yeterli değildir. WebSocket tarafında KoResumeLink'in dış zarfı, offset takibi, ACK ve resume davranışı da uygulanmalıdır.
 
-Myko Retro WebSocket geçiş noktası
+5. GÜNCEL BULGU TABLOSU
 
-/tcp/<hedef sunucu>/<port>
+- Godot TCP sınıfı: DOĞRULANDI
+- Godot WebSocket sınıfı: DOĞRULANDI
+- TCP uygulama çerçevesi: DOĞRULANDI
+- Şifreleme çağrı sırası: DOĞRULANDI
+- WebSocket URL formatı: DOĞRULANDI
+- Login/Game portları: DOĞRULANDI
+- Login/Game IP geçişi: DOĞRULANDI
+- KoResumeLink dış mesaj türleri: DOĞRULANDI
+- MSG_DATA / MSG_DOWN_DATA zarfı: DOĞRULANDI
+- ACK ve offset yönleri: DOĞRULANDI
+- Resume mesajı ve attach URL'si: DOĞRULANDI
+- Heartbeat / retry parametreleri: KAYNAK KODUNDA DOĞRULANDI
+- WebSocket sunucu tarafı iç uygulaması: İNCELENMEDİ
+- TCP'nin Myko Retro sunucusunda doğrudan kabulü: TEST EDİLMEDİ
+- Proxy ile başarılı login/game oturumu: TEST EDİLMEDİ
 
+6. PROXY TASARIMINA ETKİSİ
 
-Login / Game sunucusu
+Proxy'nin iki ayrı katmanı ele alması gerekiyor:
+1. Godot TCP istemcisinden gelen AA 55 oyun çerçevesi akışını yerel TCP tarafında doğru okumak.
+2. WebSocket tarafında KoResumeLink dış protokolünü uygulamak: ilk WELCOME, MSG_DATA, MSG_ACK, MSG_RESUME, MSG_DOWN_DATA, MSG_DOWN_ACK, offsetler, bağlantı kimliği/secret ve yeniden bağlanma.
 
-Login: 15100 • Game: 15001
+Ancak henüz sunucuya özel WebSocket protokolünün bütün uç durumları ve sunucu tarafı davranışı doğrulanmadı. Önce protokolün mevcut gerçek WebSocket trafiğiyle karşılaştırılması gerekir. Bu doğrulama olmadan proxy'nin uyumlu olduğu iddia edilmemelidir.
 
+7. SIRADAKİ ARAŞTIRMA ADIMLARI
 
-Burada henüz cevaplanmamış kritik soru şu:
+Aşama 1 — Platform WebSocket kuyruğu:
+autoload/platform.gd içindeki socket_open, socket_messages, socket_send, socket_state ve socket_close fonksiyonlarının tam davranışını incele. Özellikle mesajların tek tek binary WebSocket mesajları olarak korunup korunmadığını ve hata/close kodlarının nasıl aktarıldığını belirle.
 
-WebSocket geçiş noktası, TCP tarafındaki AA 55 ... 55 AA çerçevelerini aynen mi taşıyor, yoksa KoResumeLink bunları başka bir taşıma protokolüne mi dönüştürüyor?
+Aşama 2 — Gerçek trafikle karşılaştırma:
+Daha önce alınmış WebSocket kayıtlarındaki WELCOME (129), DOWN_DATA (131), DOWN_ACK (132) mesajlarını KoResumeLink'in alan düzenleriyle karşılaştır. Bilinmeyen alanları tahminle doldurma.
 
-Bunu çözmeden proxy kodunu yazmak erken olur.
-4. Güncel bulgu ve belirsizlik tablosu
-Araştırma konusu	Durum
-Godot TCP sınıfı	Doğrulandı
-Godot WebSocket sınıfı	Doğrulandı
-TCP çerçeve yapısı	Doğrulandı
-Şifreleme çağrı sırası	Doğrulandı
-WebSocket URL formatı	Doğrulandı
-Login/Game portları	Doğrulandı
-Login/Game IP geçişi	Doğrulandı
-Resume ACK/offset mekanizması	İnceleniyor
-WebSocket veri zarfı	İnceleniyor
-TCP'nin sunucuda doğrudan kabulü	Test edilmedi
-Proxy ile başarılı oyun oturumu	Test edilmedi
+Aşama 3 — Sunucu geçiş noktası:
+Site tarafındaki /tcp/{host}/{port} WebSocket geçişinin erişilebilir dokümantasyonu veya yetkili test imkânı varsa, dış protokolün sunucu tarafı davranışını doğrula.
 
-5. Sıradaki işlem: KoResumeLink'in tamamını incelemek
-Şu anda aynı dosyayı tekrar aratmamıza gerek yok. Aradığımız sınıfı bulduk. Şimdi ACK, gönderim, gelen veri ve yeniden bağlanma fonksiyonlarını tek seferde okuyalım.
+Aşama 4 — Proxy tasarımı:
+Yukarıdaki bulgular doğrulandıktan sonra TCP stream ↔ WebSocket mesaj/oturum protokolü adaptörünü tasarla.
 
-PowerShell 5.1'de şu komutu çalıştır:
-$file = "C:\Users\LENOVO\Desktop\ko1\net\resume_link.gd"
+Aşama 5 — Kontrollü bağlantı testi:
+Önce login bağlantısını, sonra game bağlantısını ayrı ayrı doğrula. Başarılı oyun oturumu görülmeden entegrasyon tamamlandı sayılmayacak.
 
-$i = 0
-Get-Content $file | ForEach-Object {
-    $i++
-    "{0,4}: {1}" -f $i, $_
-}
+8. RAPOR SÜRÜM GEÇMİŞİ
 
-
-Çıktıyı gönder. Özellikle poll, read, write, _open_socket, ACK, offset ve mesaj türleriyle ilgili kodları inceleyip raporun v1.2 sürümünü hazırlayacağım.
-
-Not: Bu aşamada hiçbir kaynak dosyasını değiştirmiyoruz. Önce mevcut protokolü kesinleştiriyoruz.
+v1.0 — Godot TCP/WebSocket sınıfları, TCP çerçevesi ve şifreleme çağrı sırası.
+v1.1 — WebSocket URL üretimi, login/game portları, IP akışı ve KoResumeLink giriş noktası.
+v1.2 — KoResumeLink dış taşıma protokolü, mesaj türleri, WELCOME, DATA, ACK, offset, resume ve heartbeat/retry davranışı.
