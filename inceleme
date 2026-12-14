@@ -790,3 +790,30 @@ Kullanıcının PowerShell 5.1 çıktısında şu dosyalar bulundu:
 - Kaynak dosyalarını değiştirmeden önce mevcut proje klasörünün yedeğini al; ilk açılışın oluşturacağı `.godot` önbelleğini ayrı değerlendir.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell 5.1 exe arama çıktısı.
+
+## v2.3 — Godot 4.7.1 headless proje yükleme testi (14.12.2026)
+
+Kullanıcı çıktısına göre:
+- Çalıştırılan dosya: `C:\Users\LENOVO\Desktop\Godot_v4.7.1-stable_win64_console.exe`
+- `--version` sonucu: `4.7.1.stable.official.a13da4feb`.
+- Komut: `godot --headless --editor --path C:\Users\LENOVO\Desktop\ko1 --quit`.
+- Godot ilk dosya sistemi taramasını tamamladı: `[ DONE ] first_scan_filesystem`.
+- Editör yerleşim yüklemesi tamamlandı: `[ DONE ] loading_editor_layout`.
+- GDExtension doğrulama adımı yürütüldü; bu çıktıda GDExtension hatası görünmedi.
+- Tek uyarı: `Addon 'res://addons/ko_export/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.`
+
+### Kesinleşenler
+1. Godot 4.7.1, çıkarılmış `ko1` klasörünü proje olarak açabiliyor ve ilk filesystem/editor yüklemesini tamamlıyor.
+2. Çıktıda GDScript parse hatası, eksik ana sahne hatası veya kaynak yükleme hatası görünmüyor.
+3. `ko_export` eklentisinin etkin eklenti kaydı var, fakat `res://addons/ko_export/plugin.cfg` yolu bulunamadığı için Godot onu etkin eklentilerden çıkarıyor.
+4. Bu uyarı tek başına oyun istemcisinin çalışmasını engellediğini göstermez; eklentinin oyun çalışma zamanı için gerekli olup olmadığı henüz belirlenmedi.
+5. Headless editör/import testi, oyunun ana sahnesinin başarıyla çalıştırıldığını veya sunucuya bağlandığını kanıtlamaz.
+6. İlk tarama `.godot` önbelleğini güncellemiş olabilir; kullanıcı kaynak GDScript dosyalarında değişiklik yapıldığına dair bir işlem bildirmedi.
+
+### Sıradaki doğrulama
+- `project.godot` içindeki ana sahne, feature sürümü, renderer ve autoload tanımlarını oku.
+- `ko_export` eklentisinin yalnızca editör aracı mı olduğunu ve proje açılışına etkisini belirle.
+- Sonra login sahnesini Godot ile normal pencerede çalıştır; açılış ve runtime hatalarını ayrı kaydet.
+- Oyun ağı bağlantısını henüz proxy'ye yönlendirme.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli Godot 4.7.1 sürüm ve headless editör yükleme çıktısı.
