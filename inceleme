@@ -1323,3 +1323,112 @@ Mesaj 5, dış 9-byte DATA başlığı + 39-byte AA55 iç çerçevesi = 48 byte 
 **Sonraki dar inceleme:** mevcut `ko1_original_clean` kaynaklarında login server-list yanıtının ve oyun bağlantısının ilk istemci paketinin PacketWriter/enum karşılığını bul; aynı anda WAT notlarında kayıtlı `$f56560` callback 458 argüman akışını gerçek gönderim frame'indeki Variant türü ve pointer değerleriyle eşleştir. Yeni paket/traffic capture istemeden önce mevcut kaynak ve kayıtlı kanıt kullanılmalı.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli Chrome DevTools mesajları (15100 ve 15001, her biri 5 mesaj; HEX dökümleri ve yön sırası); deneme2/WASM_INCELEME_NOTLARI.md içindeki dış DATA/ACK offset biçimi ve önceki WebSocket gönderim kayıtları.
+
+
+## v3.3 — Native Godot proxy bağlantı testi ve paketlerin lazy-load ayrımı (14.12.2026)
+
+### 1. Proxy üzerinden gerçek bağlantı testi
+
+Kullanıcının 14.12.2026 tarihli yerel Godot konsol çıktısı ve proxy.log dökümü incelendi.
+
+Proxy logunda:
+- Yerel TCP dinleyicileri 127.0.0.1:15100 ve 127.0.0.1:15001 üzerinde başlatıldı.
+- Godot istemcisi 15100 TCP portuna bağlandı.
+- Proxy, `wss://play.mykoretro.com/tcp/127.0.0.1/15100?v=1` adresine WSS bağlantısı açtı.
+- 46 baytlık WELCOME (0x81) alındı; okunan değerler upstream_offset=0, grace=45, heartbeat=5.
+- Godot'tan 7 baytlık ilk TCP verisi alındı ve MSG_DATA (0x03) olarak WSS'ye gönderildi.
+- Sunucudan DOWN_ACK (0x84), offset=7 alındı.
+- Sunucudan DOWN_DATA (0x83), offset=0, 30 bayt alındı ve yerel TCP istemcisine aktarıldı.
+- Proxy, aşağı yönlü veri için ACK=30 gönderdi.
+
+Godot konsolunda sonraki akış:
+- Login sunucusuna bağlanıldı ve sunucu listesi istendi.
+- Sunucu listesinde Retro 1 (127.0.0.1), port 1501 ve 1501 oyuncu bilgisi gösterildi.
+- Hesap doğrulandı ve duyuru istendi.
+- Oyun sunucusuna geçildi; sürüm 1299 ile bağlantı kuruldu ve şifre açıldı.
+- Ulus bilgisi alındı.
+- 2 karakter yuvası listelendi.
+- Ugur karakteri seçildi.
+- Bölge 21 ve konum (323.7, 8.7, 338.4) bilgisi alındı.
+
+**Sonuç:** Proxy üzerinden login, hesap doğrulama, oyun sunucusuna geçiş, karakter listesini alma ve karakter seçimi akışı gerçek istemci çıktısıyla doğrulandı. Bu, proxy'nin temel ilk bağlantı/taşıma akışının çalıştığını kanıtlar. Tam oyun alanına girişin başarılı olduğu henüz kanıtlanmadı; karakter seçimi sonrasında bölge yüklemesi başarısız oldu.
+
+### 2. Bölge yüklemesinde görülen kaynak hataları
+
+Godot konsolunda:
+- Açılış paketleri için mount hataları: audio, chars, fx, gear, items, shapes, ui.
+- `res://converted/textures/ui_us/ui_event_schedule_us.png` bulunamadı.
+- `res://converted/objects/co_targetsymbol.json` bulunamadı.
+- `zone_moradon_xmas` bölge paketi alınamadı; bölge yüklemesi bırakıldı ve karakter seçimine dönüldü.
+
+Bunlar oyun kaynağı/paket yükleme aşamasındaki hatalardır; login veya WSS proxy bağlantı hatası değildir.
+
+### 3. boot_packs.json ve packs.gd kaynak kodu bulguları
+
+Kullanıcının `ko1_original_clean/converted/boot_packs.json` çıktısı şu paketleri tanımlar:
+- audio — stage 2
+- chars — stage 1
+- fx — stage 2
+- gear — stage 1
+- items — stage 1
+- pre — stage 0
+- shapes — stage 2
+- ui — stage 2
+
+Her kayıt bir `probe` dosyası içerir. Paket mount edilmeden önce bu probe dosyasının mevcut olup olmadığı kontrol edilir.
+
+Kullanıcının `autoload/packs.gd` satır 31, 48–50, 119–141 ve 201–247 dökümüne göre:
+- `LEGACY_PACK_DIR = "user://packs"`.
+- `BOOT_LIST = "res://converted/boot_packs.json"`.
+- `BOOT_DIR = "packs"`.
+- `mount_boot_packs()`, boot listesindeki her kayıt için probe dosyasını kontrol eder.
+- Probe zaten varsa ilgili paket için mount adımı atlanır.
+- `int(entry["stage"]) > 0 and Platform.is_web()` koşulu yalnızca Web platformunda stage 1/2 paketlerini erteleyerek `_deferred` listesine ekler.
+- Bu koşul sağlanmıyorsa `_mount_boot_pack(pack, probe)` doğrudan çağrılır.
+- `_mount_boot_pack()`, `packs/<name>.pck` dosyasını `ProjectSettings.load_resource_pack()` ile mount etmeyi ve probe dosyasının görünür olmasını şart koşar.
+- Daha sonra ihtiyaç anında çağrılan `ensure()`, probe mevcutsa başarılı döner. Probe yoksa önce `Platform.has_lazy_packs()` kontrol edilir; false ise indirme başlatmadan false döner.
+- Lazy indirme yolu açık ise `Platform.lazy_pack_start("packs/<name>.pck")` çağrılır; transfer tamamlandıktan sonra indirilen PCK mount edilir ve probe tekrar kontrol edilir.
+
+### 4. Lazy-load davranışının doğru yorumu
+
+Önemli ayrım:
+- Kaynak kodda ihtiyaç anında paket indirme mekanizması vardır.
+- Ancak `mount_boot_packs()` içindeki erteleme koşulu açıkça `Platform.is_web()` şartına bağlıdır.
+- Dolayısıyla Web istemcisindeki stage 1/2 lazy/deferred davranışının native Windows istemcide aynen çalıştığı varsayılamaz.
+- Native çalıştırmada stage 1/2 kayıtları, probe dosyaları mevcut değilse başlangıçta doğrudan `packs/<name>.pck` konumundan mount edilmeye çalışılır.
+- Native platformda `Platform.has_lazy_packs()` değerinin ne döndürdüğü ve `Platform.lazy_pack_start()` işlevlerinin native uygulaması bu kanıt setinde henüz incelenmedi. Bu nedenle native ortamda indirme desteğinin kesinlikle kapalı olduğu henüz hükme bağlanmamalıdır.
+
+Bu bulgu, kullanıcının “paketler ihtiyaç duyulunca indiriliyor” bilgisini tamamen reddetmez; kaynakta lazy indirme yolu gerçekten vardır. Fakat bunun hangi platformlarda etkin olduğu ayrıca ayrıştırılmalıdır.
+
+### 5. Yerel dosya envanteri
+
+Kullanıcının PowerShell çıktısına göre:
+- `ko1_original_clean/packs` içinde yalnızca `pre.pck` (2,921,316 byte) bulunuyor.
+- Masaüstünde `index.pck` (9,477,628 byte) ve `pre.pck` (2,921,316 byte) bulunuyor.
+- `ko1_original_clean` altında bulunan tek PCK, `packs/pre.pck`.
+- `converted/boot_packs.json` sekiz boot paketini tanımlıyor; bunlardan yalnızca pre.pck proje paket klasöründe mevcut.
+
+Bu envanter tek başına index.pck'nin diğer yedi PCK'yi içerdiğini veya bunların doğrudan çıkarılabileceğini kanıtlamaz.
+
+### 6. Güncel kesin sonuç
+
+- Proxy'nin 15100 login WSS bağlantısı: GERÇEK TESTTE BAŞARILI.
+- Login sunucusu listesi ve hesap doğrulama: BAŞARILI.
+- 15001 oyun WSS bağlantısı: Godot konsolunda BAŞARILI olarak bildirildi.
+- Karakter listesi ve karakter seçimi: BAŞARILI.
+- Bölge 21 kaynak/paket yüklemesi: BAŞARISIZ; karakter seçimine geri dönüldü.
+- Web platformunda stage 1/2 boot paketlerinin ertelenmesi: KAYNAK KODUNDA DOĞRULANDI.
+- İhtiyaç anında lazy pack indirme API yolu: KAYNAK KODUNDA DOĞRULANDI.
+- Native Windows'ta lazy pack desteğinin etkinliği: HENÜZ DOĞRULANMADI.
+- Eksik yedi PCK'nin index.pck içinde bulunup bulunmadığı: HENÜZ DOĞRULANMADI.
+- Tam oyun alanına başarılı giriş: HENÜZ DOĞRULANMADI.
+
+### 7. Sıradaki dar inceleme
+
+1. `autoload/platform.gd` içinde `has_lazy_packs()`, `lazy_pack_start()`, `lazy_pack_state()`, `lazy_pack_release()` ve `launcher_packs()` fonksiyonlarını incele; native platformda hangi dalların çalıştığını belirle.
+2. `packs.gd` içinde `mount_boot_packs()` ve `ensure()` çağrılarını oyun akışında kimin ve hangi aşamada yaptığını eşleştir.
+3. `index.pck` ve `pre.pck` içeriğini ayrı ayrı envanterle; index.pck'nin boot paketlerini içerdiği varsayımını yapma.
+4. `zone_moradon_xmas` paketinin nereden talep edildiğini ve `Platform.launcher_packs()` yanıtının native istemcide ne döndürdüğünü incele.
+5. Paket indirme veya mount mekanizmasını değiştirmeden önce, mevcut web istemcisinin aynı kaynak için hangi dosya/URL isteğini yaptığına dair kanıtı eşleştir.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli proxy.log, Godot 4.7.1 konsol çıktısı, boot_packs.json içeriği, packs.gd satır 31–50, 119–141, 179–193 ve 201–247 dökümleri ile PCK dosya envanteri.
