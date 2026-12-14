@@ -466,3 +466,67 @@ Kaynak: `net/resume_link.gd`; kullanıcının PowerShell çıktısında görüle
 - Sayfa kapanışı için BYE'nin farewell olarak kaydedilmesi ve JS `pagehide` mekanizmasıyla gönderilmesinin yolu doğrulandı.
 - BYE gönderimi her kapanışta garanti değildir: `close()` içindeki gönderim yalnızca `ATTACHED` ve WebSocket `OPEN` iken yapılır.
 - Bu kaynak incelemesi, sunucunun BYE'yi aldığına veya nasıl işlediğine dair kanıt değildir.
+
+---
+
+# v1.6 — Native TCP bağlantı arayüzü ve KoConnection taşıma seçimi
+
+Kaynak: `net/connection.gd`; kullanıcının PowerShell çıktısında görülen satırlar 1, 37–88, 90–116, 145–159, 185–186 ve 216 sonrası.
+
+## 1. Link ortak arayüzü
+
+`KoConnection.Link` soyut temel sınıfı şu metotları tanımlar:
+
+- `open(host, port) -> Error`
+- `poll() -> void`
+- `status() -> Status`
+- `read() -> PackedByteArray`
+- `write(bytes) -> void`
+- `close() -> void`
+- `stall_ms() -> int`
+- `lost() -> bool`
+
+Durum enum'u: `NONE`, `CONNECTING`, `CONNECTED`, `ERROR`.
+
+## 2. Native TcpLink davranışı
+
+`TcpLink`, `StreamPeerTCP` kullanır:
+
+- `open(host, port)` → `connect_to_host(host, port)`.
+- `poll()` → `_peer.poll()`.
+- `status()`, StreamPeerTCP durumunu KoConnection durum enum'una eşler.
+- `read()`, `get_available_bytes()` ile o anda hazır bayt sayısını alır. Sıfır veya altındaysa boş dizi döndürür; aksi durumda `get_data(available)` çağırır. Sonuç kodu `OK` değilse boş dizi döndürür; başarılıysa alınan baytları döndürür.
+- `write(bytes)` → `_peer.put_data(bytes)`.
+- `close()` → `_peer.disconnect_from_host()`.
+
+Bu okuma yöntemi TCP'de uygulama mesaj sınırlarının korunduğu anlamına gelmez; o anda hazır olan baytları okur. Üst katman çerçevelemeyi kendi tamponunda yapar.
+
+## 3. WebSocketTransport arayüzü
+
+WebSocket tarafındaki sarmalayıcı `Platform.socket_open/state/messages/send/close_code/close_info/close/set_farewell` fonksiyonlarını çağırır. `send(bytes)` doğrudan `Platform.socket_send` çağrısına gider; `messages()` WebSocket mesajlarını dizi olarak alır. Bu sınıf tek başına KoResumeLink protokolünü uygulamaz; KoResumeLink bunun üzerinde çalışır.
+
+## 4. Taşıma seçimi
+
+`KoConnection.connect_to_host(host, port)` önce mevcut link'i kapatır, okuma tamponunu temizler, gönderim sıra sayacını sıfırlar ve şifreleme nesnesini başlangıç anahtarıyla başlatır.
+
+- `Platform.is_web()` doğruysa `KoResumeLink(WebSocketTransport.new())` oluşturulur ve `open_url(Platform.socket_url(host, port))` çağrılır.
+- Web platformu değilse `TcpLink.new()` oluşturulur ve `open(host, port)` çağrılır.
+
+Dolayısıyla çıkarılmış kaynakta native istemci için doğrudan TCP yolu zaten vardır. Yerel proxy yaklaşımında native Godot istemcisinin TCP hedefini proxy'nin localhost adresine yönlendirmek, bu mevcut `TcpLink` yoluyla uyumludur; ancak hedefin hangi ayar/çağrı noktasından verildiği ve proxy ile gerçek bağlantı henüz bu çıktı üzerinden doğrulanmış değildir.
+
+## 5. Üst katman çerçeveleme ve henüz eksik kanıt
+
+`poll()`, önce link'i poll eder; link durumu `CONNECTED` değilse devam etmez. Bağlıysa `read()` ile gelen baytları alıp `bytes_in` sayacına ekler ve bunları KoConnection'ın kendi okuma tamponuna işler.
+
+`send_payload(payload)` için bu çıktıda yalnızca başlangıcı görülüyor: bağlantı açık değilse hata basıp gönderimi bırakıyor; ardından `body = payload` ile başlıyor ve şifreleme etkinse gönderim sıra sayacını artırıyor. Şifreleme/çerçeve oluşturma ve son `write()` çağrısının tam ayrıntıları bu kesitte görünmüyor; bu nedenle bu bölümün tamamlandığı iddia edilmez.
+
+## Proxy açısından doğrulanmış gereksinimler
+
+- Yerel proxy, Godot'un TCP istemcisi tarafından erişilebilir bir TCP dinleyicisi sunmalı.
+- TCP akışını mesaj sınırları varmış gibi ele almamalı; parçalı veya birleştirilmiş okumalar mümkün olduğundan üst katman akış/çerçeve mantığına uygun tamponlama yapmalı.
+- Godot'un TCP tarafında gönderdiği baytları ve proxy'den dönen baytları değiştirmeden taşımalı; WebSocket tarafında ise daha önce raporlanan KoResumeLink kontrol mesajı ve offset kurallarını uygulamalı.
+- Bu kaynak incelemesi proxy'nin çalıştığını kanıtlamaz. Henüz gerçek bağlantı testi yapılmadı.
+
+## Açık kalan inceleme
+
+`send_payload()` fonksiyonunun tamamı ve `poll()` içindeki çerçeve ayrıştırma bölümü alınmalı. Özellikle AA55 çerçevesinin TCP link'e hangi noktada yazıldığı ve gelen TCP akışından nasıl ayrıştırıldığı tam satırlarıyla doğrulanmalı.
