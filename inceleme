@@ -1,0 +1,174 @@
+KO_Tracker — TCP → WebSocket Proxy Araştırma Raporu
+Güncellendi
+Rapor v1.1
+14 Aralık 2026
+
+Önceki v1.0 raporunu koruyarak yeni bulguları ekledim. Bu aşamada özellikle bağlantı adresinin nasıl oluşturulduğu, login/game portları ve KoResumeLink sınıfının rolü netleşti.
+1. Önceki aşamadan korunan bulgular
+- Godot kaynaklarında hem TCP hem WebSocket taşıma sınıfı bulunuyor.
+- Web dışı ortamda TcpLink, web ortamında KoResumeLink kullanılıyor.
+- TCP paket çerçevesi AA 55 + uzunluk + body + 55 AA biçiminde.
+- Şifreleme ve paket doğrulama KoConnection içerisinde yapılıyor.
+- Net.send(writer) oyun paketini KoConnection.send_payload() fonksiyonuna aktarıyor.
+2. Yeni kesinleşmiş bulgular
+2.1. WebSocket adresi dinamik oluşturuluyor
+Dosya: C:\Users\LENOVO\Desktop\ko1\autoload\platform.gd
+
+Satır 491–496:
+func socket_url(host: String, port: int) -> String:
+    var location = JavaScriptBridge.get_interface("location")
+    if location == null:
+        return ""
+    var scheme: = "wss" if String(location.protocol) == "https:" else "ws"
+    return "%s://%s/tcp/%s/%d" % [scheme, String(location.host), host, port]
+
+
+Kesin bulgular:
+1. WebSocket adresi tarayıcının mevcut sayfa adresinden oluşturuluyor.
+2. HTTPS sayfasında wss, HTTP sayfasında ws kullanılıyor.
+3. WebSocket bağlantısı aynı site host'una açılıyor.
+4. Hedef oyun sunucusunun adresi ve portu URL yoluna ekleniyor.
+Oluşan adres biçimi:
+wss://SITE_HOST/tcp/GAME_SERVER_HOST/PORT
+
+
+Bu, daha önce gözlemlediğimiz şu adreslerle uyumlu:
+wss://play.mykoretro.com/tcp/127.0.0.1/15001?v=1
+wss://play.mykoretro.com/tcp/127.0.0.1/15100?v=1
+
+
+Önemli sonuç: Tarayıcı doğrudan 127.0.0.1:15001 adresine WebSocket açmıyor. WebSocket bağlantısını Myko Retro'nun site host'una açıyor ve hedef adresi /tcp/... yoluyla bildiriyor.
+
+Bu, site tarafında TCP hedeflerine yönlendirme yapan bir WebSocket geçiş noktası bulunduğuna dair güçlü kaynak kodu kanıtıdır. Ancak sunucu tarafındaki yönlendirme uygulamasının ayrıntıları henüz elimizde değil.
+2.2. Login ve Game portları kesinleşti
+Dosya: autoload/settings.gd, satır 10–11.
+const LOGIN_PORT: int = 15100
+const GAME_PORT: int = 15001
+
+
+Login sunucusu
+15100
+
+
+Game sunucusu
+15001
+
+
+İlgili bağlantı noktaları:
+Dosya	Satır	İşlev
+autoload/net.gd	32–34	Login bağlantısı
+autoload/net.gd	36–37	Game bağlantısı
+scenes/login/login.gd	128–130	Login bağlantısını başlatma
+scenes/login/login.gd	417–419	Game sunucusuna geçiş
+autoload/settings.gd	10–11	Port sabitleri
+
+2.3. Sunucu adresi iki aşamada kullanılıyor
+Dosya: autoload/settings.gd, satır 214–227.
+
+load_server_list() fonksiyonu sunucu listesini okuyor ve seçilen sunucunun IP adresini server_host değişkenine atıyor.
+
+Login bağlantısı:
+Net.connect_to_login(Settings.server_host)
+
+
+Game bağlantısı:
+Net.connect_to_game(Session.server_ip)
+
+
+Kesin sonuç: Login ve Game bağlantılarında aynı IP değişkeni kullanılmak zorunda değil. Login sunucusundan alınan oturum bilgileri sonrasında Session.server_ip üzerinden oyun sunucusuna geçiliyor.
+
+Bu ayrım proxy tasarımında önemli: yalnızca login bağlantısını değil, oyun sunucusuna geçişi de ele almamız gerekiyor.
+2.4. KoResumeLink'in doğrudan TCP açma fonksiyonu kullanılamıyor
+Dosya: net/resume_link.gd
+
+Satır 1–2:
+class_name KoResumeLink
+extends KoConnection.Link
+
+
+Satır 123–124:
+func open(_host: String, _port: int) -> Error:
+    return ERR_UNAVAILABLE
+
+
+Satır 127–139:
+func open_url(url: String) -> Error:
+    if url == "" or transport == null:
+        return ERR_UNCONFIGURED
+
+    _url = url
+    state = State.CONNECTING
+    end = End.NONE
+    _drop = {}
+    _started_ms = clock.call()
+    _last_rx_ms = clock.call()
+    _last_poll_ms = _last_rx_ms
+    _last_ack_ms = _last_rx_ms
+    _open_socket(false)
+    return OK
+
+
+Kesin sonuç:
+- KoResumeLink.open(host, port) kullanılamaz; ERR_UNAVAILABLE döndürür.
+- WebSocket bağlantısı open_url(url) üzerinden açılır.
+- Bağlantı kurulurken zaman ve ACK takip değişkenleri başlatılır.
+- Gerçek WebSocket açma işlemi _open_socket(false) fonksiyonuna bırakılmıştır.
+Bu sınıfın ACK, offset ve yeniden bağlanma davranışlarını henüz tamamen çözmüş değiliz.
+
+3. Mimari açısından güncellenen sonuç
+Önceki rapordaki proxy mimarisine bir ayrıntı ekleniyor:
+Windows Godot istemcisi
+
+TcpLink → KoConnection
+
+
+KO_Tracker Proxy
+
+TCP bağlantısı → WebSocket geçişi
+
+
+Myko Retro WebSocket geçiş noktası
+
+/tcp/<hedef sunucu>/<port>
+
+
+Login / Game sunucusu
+
+Login: 15100 • Game: 15001
+
+
+Burada henüz cevaplanmamış kritik soru şu:
+
+WebSocket geçiş noktası, TCP tarafındaki AA 55 ... 55 AA çerçevelerini aynen mi taşıyor, yoksa KoResumeLink bunları başka bir taşıma protokolüne mi dönüştürüyor?
+
+Bunu çözmeden proxy kodunu yazmak erken olur.
+4. Güncel bulgu ve belirsizlik tablosu
+Araştırma konusu	Durum
+Godot TCP sınıfı	Doğrulandı
+Godot WebSocket sınıfı	Doğrulandı
+TCP çerçeve yapısı	Doğrulandı
+Şifreleme çağrı sırası	Doğrulandı
+WebSocket URL formatı	Doğrulandı
+Login/Game portları	Doğrulandı
+Login/Game IP geçişi	Doğrulandı
+Resume ACK/offset mekanizması	İnceleniyor
+WebSocket veri zarfı	İnceleniyor
+TCP'nin sunucuda doğrudan kabulü	Test edilmedi
+Proxy ile başarılı oyun oturumu	Test edilmedi
+
+5. Sıradaki işlem: KoResumeLink'in tamamını incelemek
+Şu anda aynı dosyayı tekrar aratmamıza gerek yok. Aradığımız sınıfı bulduk. Şimdi ACK, gönderim, gelen veri ve yeniden bağlanma fonksiyonlarını tek seferde okuyalım.
+
+PowerShell 5.1'de şu komutu çalıştır:
+$file = "C:\Users\LENOVO\Desktop\ko1\net\resume_link.gd"
+
+$i = 0
+Get-Content $file | ForEach-Object {
+    $i++
+    "{0,4}: {1}" -f $i, $_
+}
+
+
+Çıktıyı gönder. Özellikle poll, read, write, _open_socket, ACK, offset ve mesaj türleriyle ilgili kodları inceleyip raporun v1.2 sürümünü hazırlayacağım.
+
+Not: Bu aşamada hiçbir kaynak dosyasını değiştirmiyoruz. Önce mevcut protokolü kesinleştiriyoruz.
