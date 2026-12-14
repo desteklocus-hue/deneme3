@@ -1493,3 +1493,78 @@ Bu bulgu, önceki gözlemlerle tutarlıdır:
 - Native lazy-pack uygulaması: HENÜZ YAPILMADI.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli `autoload/platform.gd` satır 513–582 dökümü ve önceki `autoload/packs.gd` satır 119–141, 201–247 dökümü.
+
+
+## v3.5 — Bölge paketi talep zinciri ve PCK envanterinin güncellenmesi (14.12.2026)
+
+### 1. Bölge paketinin talep edildiği kaynak kodu
+
+Kullanıcının `scenes/ingame/ingame.gd` satır 2865–2875 dökümü:
+
+```gdscript
+func _fetch_zone_packs(zone_name: String) -> bool:
+    if zone_name == "":
+        _write("Bolge bilinmiyor (%d)" % Session.zone_id)
+        return false
+    if not await Packs.ensure("zone_" + zone_name,
+            "res://converted/zones/%s.terrain" % zone_name):
+        _write("Bolge paketi alinamadi: zone_%s" % zone_name)
+        return false
+    if not await Packs.ensure("npcs", "res://converted/models/100.n3model"):
+        _write("NPC paketi alinamadi: npcs")
+        return false
+    return true
+```
+
+Bunun anlamı:
+- İlk talep, `zone_<zone_name>.pck` paketidir; probe yolu `res://converted/zones/<zone_name>.terrain`.
+- İlk paket başarılı olursa ikinci talep `npcs.pck`; probe yolu `res://converted/models/100.n3model`.
+- Kullanıcının oturumundaki hata metni `zone_moradon_xmas` olduğundan o denemede zone adı `moradon_xmas` olarak kullanılmıştır.
+- Akış, zone paketi başarısız olursa NPC paketini istemeden durur.
+
+### 2. Native paketin neden alınamadığı — doğrulanmış çağrı zinciri
+
+Önceki platform dökümüyle bu kaynak eşleştirildi:
+- `Platform.is_web()` → `OS.has_feature("web")` (platform.gd 8–9).
+- `Platform.has_lazy_packs()` → `is_web()` (536–537).
+- `Packs.ensure()`, probe yoksa `has_lazy_packs()` kontrol eder; false olduğunda doğrudan false döner (packs.gd 201–217).
+- Bu nedenle native Windows'ta `_fetch_and_mount()` ve `lazy_pack_start()` üzerinden indirme aşamasına geçilmez.
+
+Sonuç: Bölge paketi hatası, native platformun web'e özel lazy-pack sağlayıcısına sahip olmamasıyla kaynak kodu düzeyinde açıklanmıştır. Bu hata, proxy'nin login/game taşıma bağlantısının başarısız olduğu anlamına gelmez.
+
+### 3. Dosya envanteri ve eksik probe doğrulaması
+
+Kullanıcının 14.12.2026 tarihli PowerShell çıktısı:
+- Proje içindeki PCK: yalnızca `ko1_original_clean/packs/pre.pck`, 2,921,316 byte.
+- Masaüstündeki PCK'ler: `index.pck`, 9,477,628 byte; `pre.pck`, 2,921,316 byte.
+- Proje içinde `converted/zones/moradon_xmas.terrain`: YOK.
+- Proje içinde `converted/models/100.n3model`: YOK.
+- Proje içinde `converted/objects/co_targetsymbol.json`: YOK.
+
+Bu çıktı, ilgili kaynakların mevcut çıkarılmış proje dizininde bulunmadığını doğrular. Ancak bu dosyaların `index.pck` içinde bulunup bulunmadığını henüz göstermez.
+
+### 4. GDRE araç kabiliyeti
+
+Kullanıcının `gdre_tools.exe --help` çıktısı, GDRE Tools v2.7.4 için şu komutu doğruluyor:
+
+```powershell
+gdre_tools.exe --headless --list-files=<GAME_PCK>
+```
+
+Komut, belirtilen PCK içindeki dosyaları listelemek için tasarlanmıştır; birden fazla PCK için tekrar kullanılabilir. Bu, sıradaki en dar ve salt-okunur incelemedir. Henüz `index.pck` veya `pre.pck` dosyalarının içerik listesi alınmadı; bu nedenle index.pck'nin eksik boot/zone paketlerini içerdiği sonucu çıkarılmayacaktır.
+
+### 5. Güncellenmiş kesinlik tablosu
+
+- Bölge paketini talep eden fonksiyon: `scenes/ingame/ingame.gd:2865–2875` — DOĞRULANDI.
+- Zone paket adı ve probe yolu oluşturma biçimi: DOĞRULANDI.
+- NPC paketinin zone paketinden sonra istendiği: DOĞRULANDI.
+- Native Windows'ta mevcut lazy-pack yolunun kapalı olması: DOĞRULANDI.
+- İlgili üç probe dosyasının çıkarılmış proje klasöründe bulunmaması: DOĞRULANDI.
+- `index.pck` içeriğinde bu dosyaların veya diğer paketlerin bulunması: HENÜZ BİLİNMİYOR.
+- Tam oyun alanına giriş: HENÜZ DOĞRULANMADI.
+
+### 6. Sonraki salt-okunur adım
+
+GDRE'nin `--list-files` seçeneğiyle önce `index.pck`, ardından `pre.pck` içeriğini listele. Paket içi yolları görmeden yeni PCK üretme, patch uygulama veya proje kaynaklarını değiştirme.
+
+Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell çıktıları (`ingame.gd` 2865–2875, `packs.gd` 201–310, PCK dosya envanteri, üç probe için Test-Path sonuçları ve GDRE Tools v2.7.4 --help çıktısı).
