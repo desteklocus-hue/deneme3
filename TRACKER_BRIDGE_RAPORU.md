@@ -231,3 +231,17 @@ Kullanıcı net/connection.gd içindeki _extract_frame() fonksiyonunun tamamın�
 - Paket byte dizileri Base64 olarak taşınabilir; yön, opcode, byte uzunluğu ve monoton zaman damgası gibi alanlar eklenebilir. JSON mesajları makul batch boyutunda gönderilmelidir.
 
 **Değişiklik durumu:** Henüz yerel dosya değişikliği yok. Bir sonraki uygulama adımından önce KO_Tracker.py'nin güncel `handle_bridge_message` ve `LiveAnalyzer` giriş fonksiyonlarının tam ilgili satırları, ayrıca project.godot Autoload ekleme biçimi son kez doğrulanmalı; sonra yedek/hash alınıp değişiklik uygulanmalıdır.
+
+
+## 15. Native payload'ın mevcut LiveAnalyzer'a bağlanma biçimi doğrulandı (GitHub main kaynak incelemesi, 2026-12-15)
+
+KO_Tracker.py içindeki LiveAnalyzer (yaklaşık satır 821+) ve handle_bridge_message (3221+) tekrar incelendi.
+
+- `LiveAnalyzer._dispatch(payload, result, depth=0, direction=None)` zaten opcode'u `payload[0]` üzerinden okuyor; decoded_packets listesine direction/opcode/length/hex kaydı ekliyor ve oyun protokolü dallarını çalıştırıyor.
+- `_dispatch` opcode 66 için LZF açma ve opcode 68 için grup alt paketlerini recursive olarak çözüyor. Bu yapı Godot Net._dispatch'in açılmış/ayrıştırılmış payload akışıyla uyumlu.
+- Mevcut `LiveAnalyzer.process(item)` ise browser formatına bağlı: URL içinde `/tcp/` arıyor, Base64 payload'dan frame çıkarıyor, yön bazlı şifre çözme ve oturum anahtarı mantığı yürütüyor. Native payload bu metoda verilmemeli.
+- Doğru Python değişikliği, LiveAnalyzer'a `process_native_payload(payload_bytes, direction)` gibi ayrı bir giriş eklemek: yeni result sözlüğü kurup `_dispatch(payload_bytes, result, direction=direction)` çağırmak; mevcut karakter/target snapshot ve result dönüş biçimini korumak. Böylece browser `process()` korunabilir ama native-only arayüz bu yolu kullanır.
+- `handle_bridge_message()` şu anda runtime_probe ve websocket batch özel dallarından sonra source/url/socket browser state mantığına devam ediyor. `type=native_telemetry` için en başta ayrı bir handler çağırıp `return` etmek gerekir; aksi halde browser varsayılanlarına düşer.
+- Native batch kayıtları direction ve Base64 payload içermeli. Python tarafı her kaydı base64 decode edip `process_native_payload()` ile analiz edebilir. UI paket tablosu için mevcut `add_packet()` fonksiyonunun browser item formatı varsayımlarını ayrıca ayırmak gerekir; native veri browser item formatına sahte URL ile sokulmamalıdır.
+
+**Sonraki gereken kaynak ayrıntısı:** `add_packet()` metodunun tam gövdesi ve `project.godot` içindeki `[autoload]` bölümü. Bunlar görülünce UI tablo ekleme/analiz işlemleri ayrıştırılıp TrackerBridge Autoload kayıt değişikliği için kesin patch hazırlanabilir. Yerel dosyalarda hâlâ değişiklik yapılmadı.
