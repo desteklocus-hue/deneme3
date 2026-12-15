@@ -491,3 +491,40 @@ Kullanıcının onayıyla GitHub main dalındaki `KO_Tracker.py` doğrudan günc
 - Karakter ve loot ekranında görünür veri oluşması, ilgili opcode'ların ve karakter MYINFO paketinin gerçekten gelmesine bağlıdır.
 
 **Sıradaki doğrulama:** Güncel `KO_Tracker.py` dosyasını GitHub main'den indirip `python -m py_compile .\\KO_Tracker.py` çalıştırmak; sonra Tracker'ı yeniden başlatıp yalnızca mevcut canlı telemetriyi izlemek. Oyun içi komut veya loot gönderimi gerekmiyor.
+
+
+## 25. Native karakter/savaş olayları ve loot gözlemi doğrulandı (2026-12-15)
+
+Kullanıcı oyuna yeniden girdiğini ve KO_Tracker'daki karakter verileri ile savaş ekranındaki bilgilerin doğru olduğunu bildirdi. Ardından `ko_native_packets.jsonl` dosyasının salt-okunur incelemesinden aşağıdaki sayımlar alındı.
+
+**Kullanıcının PowerShell çıktısındaki kesin sayımlar:**
+- Toplam kayıt: 1.005.
+- `GELEN`: 858; `GIDEN`: 147.
+- Toplam çözümlenmiş event: 82.
+- `GIDEN magic_process`: 24.
+- `GELEN movement`: 21.
+- `GELEN target_hp`: 17.
+- `GELEN magic_process`: 16.
+- `GELEN loot_drop`: 2.
+- `GELEN myinfo`: 2.
+- Yetenek olaylarında `skill_id=207540`: 32 kayıt; `skill_id=207705`: 8 kayıt. Her iki ID de mevcut kayıtlarda `Bilinmeyen` adıyla göründü.
+- Kullanıcının yerel `C:\\Users\\LENOVO\\Desktop\\KO_Tracker\\data\\skills.json` dosyası bulunamadı.
+
+**Kaynak kodla doğrulanan çözümleme eşleşmeleri:**
+- Opcode 14: `myinfo`.
+- Opcode 34: `target_hp`.
+- Opcode 6: `movement`.
+- Opcode 49: `magic_process`.
+- Opcode 74: `gold`.
+- Opcode 0x23: gelen `loot_drop`.
+- Opcode 0x24: giden `bundle_open_request` / gelen `bundle_contents`.
+- Opcode 0x26: giden `item_get_request` / gelen `item_get_result`.
+
+**Sonuç ve sınırlar:**
+- Native istemci telemetrisi karakter, hedef HP/hasar, hareket, yetenek aşamaları ve loot düşmesi olaylarına dönüştürülüyor.
+- Kullanıcının canlı UI gözlemi karakter ve savaş ekranındaki bilgilerin doğru olduğunu doğruluyor.
+- Bu oturumda iki `loot_drop` olayı görülmüştür; kutu içeriği veya eşya alma işlemi bu sayımla doğrulanmış değildir.
+- Yetenek ID'leri olay akışında yakalanıyor; isimleri henüz eşleştirilemiyor. Analyzer `data/skills.json` dosyasını bekliyor, fakat kullanıcının yerel dosya kontrolünde bu dosya bulunamadı. Bu nedenle yetenek adları için tahmin yapılmayacaktır.
+- Bu inceleme salt-okunurdur. Oyun paket gönderim/oturum/crypto/frame/TCP akışı değiştirilmemiştir; otomatik loot veya oyun komutu gönderimi etkinleştirilmemiştir.
+
+**Sonraki adım:** Skill ID eşlemesi için mevcut proje dosyaları veya güvenilir oyun veri kaynağındaki beceri tablosunu bulup `skills.json` biçimini doğrulamak; dosya bulunmadan yetenek adlarını elle tahmin ederek eklememek.
