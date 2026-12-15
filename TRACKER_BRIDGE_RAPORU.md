@@ -938,3 +938,34 @@ Kullanıcının 2026-12-15 tarihli yerel kaynak çıktıları, yeni otomasyon ko
 ### Çalıştırma
 
 Native istemciyi `--loot` argümanıyla başlatmak, mevcut otomasyon bayrağını etkinleştirmek için yeterlidir. Önce KO_Tracker başlatılır; ardından Godot istemcisi `--loot` ile açılır ve normal şekilde giriş yapılır. Canlı doğrulama yapılana kadar bu özellik test edilmiş/başarılı olarak değil, kaynak kodunda mevcut ve etkinleştirilebilir olarak değerlendirilmelidir.
+
+
+## 38. Native otomatik loot etkinleştirildi; istemci mesafe sınırı 100 birime çıkarıldı
+
+Kullanıcı 2026-12-15 tarihinde native istemciyi `-- --loot` biçiminde başlatarak otomatik loot akışının kısmen çalıştığını doğruladı. Bu, önceki bölümdeki `OS.get_cmdline_user_args()` bulgusuyla uyumludur: `--loot` Godot motor argümanlarından sonra, `--` ayırıcısından sonra verilmelidir.
+
+### Mesafe kontrolünün kaynak bulgusu
+
+Kullanıcının `world/loot_box_rules.gd` dosyasından aldığı tam içerik şu istemci kontrolünü doğruladı:
+
+- Başlangıç değeri: `const PICKUP_RANGE: = 20.0`
+- `client_may_open_at(dx, dz)`, `dx * dx + dz * dz <= PICKUP_RANGE * PICKUP_RANGE` koşulunu kullanır.
+- Dolayısıyla kontrol X/Z düzleminde Öklid mesafesi uygular; dikey koordinat bu kontrolde yer almaz.
+- `send_bundle_open()` bu kontrol başarısızsa sandık açma isteğini göndermeden döner.
+
+### Yerel değişiklik
+
+Kullanıcı onayıyla yalnızca `world/loot_box_rules.gd` içindeki sabit 20.0'dan 100.0'a çıkarıldı. Kullanıcı PowerShell çıktısıyla son değeri doğruladı:
+
+```gdscript
+const PICKUP_RANGE: = 100.0
+```
+
+Önceki dosya yedeği:
+`world/loot_box_rules.gd.backup_range_20_20261215_153439`
+
+### Doğrulama sınırı
+
+- 100.0 değeri yerel dosyada doğrulanmıştır; bu rapor güncellemesi anında 50–100 birim mesafeden canlı test sonucu henüz alınmamıştır.
+- Bu değişiklik yalnızca istemcinin sandık açma isteği öncesi yerel mesafe filtresini genişletir. Sunucunun kendi mesafe/erişim kontrolünü değiştirmez veya atlatmaz; sunucu isteği reddedebilir.
+- Oyun paketleri hâlâ native Godot istemcisinin mevcut `send_bundle_open()`, `Net.send()` ve normal bağlantı yolu üzerinden oluşturulup gönderilir. KO_Tracker tarafından paket üretilmez veya gönderilmez.
