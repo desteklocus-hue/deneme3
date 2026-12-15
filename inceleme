@@ -2148,3 +2148,24 @@ Kod değiştirmeden önce PowerShell/.NET veya Godot HTTP istemcisiyle aynı URL
 Bu test başarılı olursa native indirme adaptörü packs.gd içindeki mevcut yerel PCK mount akışına bağlanabilir. Web Module.ko.packs lazy-pack yolu korunmalı; native HTTP yolu ayrı ele alınmalıdır.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Chrome DevTools Network çıktısı; GET /packs/zone_elmo2004.pck?launcher → 200 OK.
+
+## v3.19 — Launcher endpoint'inden indirilen zone paketi PCK başlığıyla doğrulandı (15.12.2026)
+
+Kullanıcının PowerShell 5.1 çıktısına göre:
+- `curl.exe` sürümü 8.13.0; `--compressed` ile GET isteği başarılı (`HTTP/1.1 200 OK`).
+- İndirilen dosya: `%TEMP%\zone_elmo2004_test.pck`.
+- Boyut: 51.526.596 bayt (curl ilerleme çıktısı yaklaşık 49,1 MiB).
+- İlk 16 bayt: `47 44 50 43 04 00 00 00 04 00 00 00 07 00 00 00`.
+- İlk dört bayt `47 44 50 43`, ASCII `GDPC`; Godot PCK başlığıyla uyumlu.
+- SHA256: `69C99B74244E7CB1AA89D74A122893FE0BF550928C1DAB35CE8834CBB52F3DA3`.
+- Bu curl yanıtında `Transfer-Encoding: chunked` görüldü; `Content-Encoding` başlığı görünmedi. Chrome'daki önceki yanıt `Content-Encoding: br` ve `Content-Length: 25637051` bildirmişti. `curl --compressed` çıktısındaki 51.526.596 bayt açılmış gövde boyutuyla uyumludur; farklı transfer başlıkları tek başına kaynak PCK'nin farklı olduğu anlamına gelmez.
+
+### Kesin sonuç
+
+`https://play.mykoretro.com/packs/zone_elmo2004.pck?launcher` adresinden alınan yanıt, GDPC başlıklı ve SHA256'sı kaydedilmiş bir Godot PCK dosyasıdır. Böylece native istemci için HTTP indirme endpoint'i ve indirilebilir PCK gövdesi doğrulandı. Henüz `ProjectSettings.load_resource_pack()` ile mount edilmesi test edilmedi; dosya oyun paket dizinine taşınmadı ve mevcut dosyaların üzerine yazılmadı.
+
+### Sonraki adım
+
+Ayrı bir Godot test projesinde veya mevcut projenin kontrollü bir test kopyasında `ProjectSettings.load_resource_pack()` ile bu dosyanın mount edilmesini ve `res://converted/zones/elmo2004.terrain` kaynağının görünür olmasını doğrula. Bu test başarılı olmadan otomatik indirme kodunu ana projeye ekleme.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `curl.exe -V`, HTTP response headers, dosya uzunluğu, ilk 16 bayt ve SHA256 çıktısı.
