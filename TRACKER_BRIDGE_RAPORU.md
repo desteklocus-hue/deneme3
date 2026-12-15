@@ -570,3 +570,36 @@ Bu, opcode isimlerinin yanı sıra ilgili gelen paket handler'larını da doğru
 **Açık kalan doğrulama:** `_recv_item_bundle_drop(reader)` fonksiyonunun gövdesi henüz okunmadı. Bu nedenle `0x23` paketinin alan sırası ve önceki JSONL örneklerinde `mob_id` / `bundle_id` olarak çözümlenen alanların kaynakla birebir eşleşmesi henüz raporlanmıyor. Bir sonraki inceleme bu fonksiyonun tam gövdesidir.
 
 **Bütünlük sınırı:** Bu bölüm yalnızca kaynak ve mevcut telemetri kayıtlarının okunmasına dayanır. Hiçbir Godot/Python dosyası değiştirilmedi; oyun paketi gönderilmedi; Net, KoConnection, crypto, sequence, frame, TCP veya oturum davranışına müdahale edilmedi. Otomatik loot etkinleştirilmedi.
+
+
+## 27. WIZ_ITEM_DROP (0x23) paket alan sırası kaynak kodla kesinleştirildi (2026-12-15)
+
+Kullanıcının yerel `scenes/ingame/ingame.gd:20450-20461` çıktısı `_recv_item_bundle_drop(reader)` gövdesini gösterdi:
+
+```gdscript
+func _recv_item_bundle_drop(reader: PacketReader) -> void :
+        var id: = reader.i16()
+        var bundle: = reader.u32()
+        ...
+        entry["bundle"] = bundle
+```
+
+**Kesin paket yapısı:**
+- İlk byte opcode `0x23) (`WIZ_ITEM_DROP`).
+- Sonraki 2 byte: `reader.i16()` ile okunan entity/NPC ID.
+- Sonraki 4 byte: `reader.u32()` ile okunan bundle ID.
+- Handler, ID'yi önce `npcs` sözlüğünde arar; yoksa `_corpses` içindeki kaydı kullanır. Kayıt bulunursa `entry["bundle"] = bundle` ataması yapar.
+- `_loot_test` etkinse handler `send_bundle_open(id)` çağırabilir. Bu, oyun istemcisinin kendi kaynak kodundaki test davranışıdır; KO_Tracker entegrasyonu bu davranışı açmaz veya tetiklemez.
+
+**Önceki üç canlı telemetri kaydıyla birebir eşleşme:**
+- `23 b0 2f 54 34 1a 00`: signed little-endian ID = 12208; unsigned little-endian bundle = 0x001A3454.
+- `23 b0 2f 8e 4d 1a 00`: signed little-endian ID = 12208; bundle = 0x001A4D8E.
+- `23 af 2f 43 65 1a 00`: signed little-endian ID = 12207; bundle = 0x001A6543.
+
+Bu eşleşme KO_Tracker parser'ındaki `struct.unpack_from("<h", payload, 1)` ve `struct.unpack_from("<I", payload, 3)` alan okumalarının istemci kaynak koduyla aynı olduğunu doğrular. Dolayısıyla önceki kayıtlardaki `mob_id` alanı teknik olarak handler'ın entity/NPC ID'sidir; `bundle_id` ise istemcinin sandık/yığın kimliği olarak sakladığı değerdir.
+
+**Sonuç:** `0x23` gelen paketi, ilgili entity'ye loot bundle bağlandığını bildiren pakettir. Bu artık yalnızca opcode adına veya zaman korelasyonuna dayalı bir çıkarım değil; kaynak handler'ın gerçek okuma sırası ve state güncellemesiyle doğrulanmıştır.
+
+**Açık kalan:** Canlı kayıtlarda decimal 36 (`0x24`) bundle-open ve decimal 38 (`0x26`) item-get paketleri henüz görülmedi. Bu nedenle gerçek sandık içeriği cevabı ve eşya alma cevabının telemetride yakalanması ayrı bir sonraki doğrulamadır.
+
+**Bütünlük sınırı:** Yalnızca kaynak kod ve mevcut kayıtlar incelendi. Dosya değişikliği veya oyun paketi gönderimi yapılmadı. TrackerBridge salt-okunur; oyun ağı/oturum/crypto/frame/TCP ve otomatik loot davranışı değiştirilmedi.
