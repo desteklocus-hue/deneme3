@@ -2412,3 +2412,28 @@ Ek dosya sistemi bulgusu:
 - Mevcut `packs.gd` içinde native yerel PCK yolu `packs/<pack>.pck` olarak kuruluyor.
 
 Üretim `autoload/packs.gd` ve `net/pack_writer.gd` dosyaları değiştirilmedi. Sonraki adım, native HTTP indirme yolunu mevcut `_jobs` eşzamanlılık birleştirmesini ve web lazy-pack yolunu koruyacak şekilde tasarlamak; değişiklikten önce `packs.gd` yedeği almak ve parser/test doğrulaması yapmaktır.
+
+
+## v3.33 — Native HTTP PCK indirme yolu packs.gd içine eklendi ve parser kontrolünden geçti (15.12.2026)
+
+Kullanıcı Windows PowerShell 5.1 ile `autoload/packs.gd` üzerinde kontrollü değişiklik yaptı. Önceki sürümler korunarak iki yedek oluşturuldu:
+- `packs.gd.backup_20261215_112212`
+- Girinti düzeltmesi öncesi `packs.gd.backup_indent_<zaman damgası>`
+
+Uygulanan üretim kodu değişikliği:
+- `ensure(pack, probe)` içindeki native istemciyi erken durduran `if not Platform.has_lazy_packs(): return false` engeli kaldırıldı.
+- Mevcut `_jobs` eşzamanlılık birleştirme akışı korundu.
+- İndirme çağrısı `Platform.has_lazy_packs()` true ise mevcut web `_fetch_and_mount`, değilse yeni `_fetch_native_and_mount` fonksiyonunu kullanacak şekilde ayrıldı.
+- Yeni native fonksiyon `HTTPRequest` ile `https://play.mykoretro.com/packs/%s.pck?launcher` adresine GET atıyor, `Accept-Encoding: identity` başlığı kullanıyor, HTTP 200 ve `GDPC` magic kontrolü yapıyor.
+- Yanıt gövdesi mevcut `KoPackWriter` ile `packs/.<pack>.download` geçici dosyasına yazılıyor; tamamlanınca `packs/<pack>.pck` adına taşınıyor, `ProjectSettings.load_resource_pack` ile mount ediliyor ve probe dosyası kontrol ediliyor.
+- İlk uygulamada eklenen fonksiyon boşlukla girintilendiği için Godot parser hata verdi. Yalnızca yeni fonksiyon bloğunun girintisi TAB'a dönüştürüldü; ardından parser hatası giderildi.
+
+Son doğrulama:
+- Komut: `Godot_v4.7.1-stable_win64.exe --headless --path <ko1_original_clean> --editor --quit`
+- Çıktı: filesystem scan ve editor layout tamamlandı; `packs.gd` için Parse Error / Compile Error yok.
+- Görülen tek uyarı: `res://addons/ko_export/plugin.cfg` bulunamadığı için eklenti devre dışı bırakıldı. Bu uyarı native PCK indirme kodunun parser hatası değildir.
+
+Kanıt sınırı:
+- Önceki ayrı HTTPRequest testinde `zone_elmo2004.pck` için HTTP 200, 51,526,596 byte, `GDPC`, mount=true ve terrain load=true doğrulanmıştı.
+- v3.33 itibarıyla yeni üretim `ensure()` → native HTTP indirme → diske yazma → mount → probe zinciri henüz gerçek oyun akışında çalıştırılmadı. Bu nedenle üretim entegrasyonu parser seviyesinde doğrulanmıştır; gerçek runtime başarı henüz iddia edilmemektedir.
+- Büyük PCK yanıtı HTTPRequest tarafından tek bir PackedByteArray olarak bellekte tutulur; büyük paketlerde bellek tüketimi runtime testinde izlenmelidir.
