@@ -2376,3 +2376,20 @@ Kullanıcının düzeltilmiş Godot 4.7.1 HTTPRequest test çıktısı:
 Bu, Godot'un kendi `HTTPRequest` API'siyle exact zone PCK endpoint'inden alınan gövdenin doğrudan diske yazılabildiğini, resource pack olarak mount edildiğini ve `Terrain.load_zone("elmo2004")` tarafından başarıyla okunduğunu doğrular. Böylece native otomatik indirme için HTTP taşıma + PCK mount + terrain parse zincirinin temel teknik parçaları kanıtlandı.
 
 Henüz `autoload/packs.gd` üretim kodu değiştirilmedi. Sonraki adım, dosyanın mevcut `ensure()`, `_fetch_and_mount()` ve transfer durum akışını kullanıcı çıktısından tam olarak incelemek; ardından mevcut davranışı koruyarak native indirme yolunu tasarlamak. Önce yedek alınacak ve küçük bir kontrollü değişiklik yapılacak.
+
+
+## v3.31 — Mevcut Packs.ensure() native/web ayrımı ve transfer akışı incelendi (15.12.2026)
+
+Kullanıcının `autoload/packs.gd` çıktısındaki doğrulanmış kod:
+
+- `ensure(pack, probe)` önce `FileAccess.file_exists(probe)` kontrolü yapıyor (201–203).
+- Paket mount edilmemişse `packs/<pack>.pck` yerel dosyasını arıyor; varsa `ProjectSettings.load_resource_pack(local_pack, false)` ile mount ediyor, `_note_mounted(pack)` çağırıyor ve probe'u yeniden kontrol ediyor (205–215).
+- Yerel paket yoksa `Platform.has_lazy_packs()` false olduğunda doğrudan false dönüyor (217–218). Native istemcide otomatik indirme için mevcut engel bu dal.
+- Web/lazy yolu `_jobs` üzerinden aynı paket için eşzamanlı çağrıları birleştiriyor; yeni işte `_fetch_and_mount(pack, probe)` çağrılıyor ve sonuç bekleyen job'a sinyalleniyor (220–229).
+- `_fetch_and_mount` web kabuğundan `Platform.lazy_pack_start` ile aktarımı başlatıyor; `_transfer_step` döngüsünde frame bekliyor, `KoPackWriter` ile parçalı yazıyor, tamamlanınca PCK mount ediyor ve probe'u doğruluyor (231–258).
+- Transfer aşamaları `fetch/wait/chunk/done/failed`; başarısızlıkta writer abort ve lazy release var (269–302).
+- `_note_mounted` yalnızca `_mounted[pack]` ve `mount_serial` güncelliyor (304–307).
+
+Önceden kanıtlanan testle birlikte, native yol için teknik olarak doğrulanan parçalar: HTTPRequest GET, `Accept-Encoding: identity`, HTTP 200, `GDPC` magic, dosyaya yazma, resource-pack mount ve terrain probe okuma. Ancak üretim koduna henüz müdahale edilmedi.
+
+Güvenli entegrasyon için sonraki inceleme: `mount_boot_packs()` ve dosyanın 100–180 arası; ayrıca `packs` dizininin varlığı/oluşturulması ve `KoPackWriter` dosyasının yolu. Bu bilgiler alınmadan mevcut web akışına kod eklenmeyecek.
