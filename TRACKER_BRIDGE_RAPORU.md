@@ -420,3 +420,29 @@ Kullanıcının isteğiyle KO_Tracker.py doğrudan GitHub main dalında güncell
 
 **Sonraki doğrulama**
 GitHub'daki güncel KO_Tracker.py indirildikten sonra Python 3.12 ile python -m py_compile KO_Tracker.py çalıştırılmalı. Ardından oyun bağlantısı veya paket gönderimi yapmadan, TrackerBridge HTTP alıcısına sahte/zararsız bir telemetry kaydıyla uçtan uca alım doğrulanmalı.
+
+
+## 22. Native Godot → HTTP → KO_Tracker canlı telemetri aktarımı doğrulandı (2026-12-15)
+
+Kullanıcı KO_Tracker ve native Godot oyun istemcisini birlikte başlattı. Ardından yerel `data/ko_native_packets.jsonl` dosyasını kontrol etti.
+
+**Kullanıcının PowerShell çıktısındaki kesin bulgular:**
+- Dosya mevcut: `C:\\Users\\LENOVO\\Desktop\\KO_Tracker\\data\\ko_native_packets.jsonl`.
+- Dosyada kontrol anında 196 kayıt bulundu.
+- Örnek kayıtların `source` alanı `godot_native`.
+- Örnek kayıtların yönü `GELEN`.
+- Örneklerde çözümlenen oyun payload'ı opcode `11`, uzunluk `11` bayt.
+- Örnek kayıtlardaki `errors` ve `events` listeleri boş.
+- Kayıtlar `payload_base64` ile orijinal mantıksal payload kopyasını da içeriyor.
+- Kullanıcı KO_Tracker ile oyunun açık olduğunu ve gelen/giden paket akışının aktığını bildirdi; ancak paylaşılan JSONL örnekleri yalnızca GELEN kayıtları gösteriyor. GIDEN kayıtlarının dosyaya düştüğü henüz örnek/kayıt sayımıyla ayrı doğrulanmadı.
+
+**Sonuç:** TrackerBridge Autoload + Net gözlem kancaları + Godot HTTP POST + KO_Tracker `native_telemetry` handler + JSONL kayıt zinciri canlı çalışmaktadır. Bu, native telemetri uçtan uca aktarımının ilk başarılı doğrulamasıdır; yalnızca parse veya statik kod incelemesi değildir.
+
+**Ayrı doğrulama sınırları:**
+- Bu örnekler HTTP aktarımının ve gelen payload kaydının çalıştığını kanıtlar.
+- Opcode 11'in oyun anlamı bu örneklerden tek başına çıkarılmaz.
+- Giden kayıtların sayısı/yönü, telemetri hata sayısı ve toplam kayıtların GELEN/GIDEN dağılımı henüz ölçülmemiştir.
+- Karakter/loot UI güncellemesi bilerek bağlanmamıştır; ilk sürüm salt-okunur kalır ve otomatik loot eylemi tetiklemez.
+- Oyun istemcisinin gerçek ağ gönderim/oturum/crypto/frame/TCP akışı değiştirilmemiştir.
+
+**Sonraki küçük kontrol:** JSONL dosyasını yönlere ve hata alanlarına göre saymak; GIDEN kayıtlarının da oluştuğunu doğrulamak. Bu kontrol salt-okunurdur ve oyun içi işlem gerektirmez.
