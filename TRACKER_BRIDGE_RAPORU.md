@@ -178,3 +178,25 @@ Kullanıcı açıkça mevcut native istemciyle Tampermonkey kullanılamayacağı
 6. Browser-only WebSocket listener, komut kuyruğu, otomatik ping, CDP CaptureService ve Tampermonkey açıklamaları native-only sürümde kaldırılabilir veya açıkça devre dışı bırakılabilir. Kaldırma, mevcut dosya bağımlılıkları ve kullanılmayan importlar tarandıktan sonra yapılır.
 
 **Uygulama durumu:** Bu tam dosya incelemesinde henüz `KO_Tracker.py` veya Godot proje dosyası değiştirilmedi. Kullanıcı tüm Tracker kodunun native istemciye göre değiştirilebileceğine izin verdi. Sonraki uygulama adımı Godot `Net` receive/dispatch kaynağını ve `project.godot` Autoload düzenini son kez doğrulayıp, önce yerel yedek alarak native telemetry sender ve Tracker receiver'ı birlikte uygulamaktır.
+
+
+## 13. Native oyun paketlerinin güvenli telemetri kancası kesinleşti (kullanıcının 2026-12-15 PowerShell çıktısı)
+
+Kullanıcının autoload/net.gd ve net/connection.gd arama çıktısı, gelen paketlerin oyun mantığına ulaşma zincirini doğruluyor:
+
+- net/connection.gd:185–200: KoConnection.poll() link'i poll ediyor, _link.read() ile gelen byte'ları alıp _buffer içine ekliyor.
+- net/connection.gd:202–214: pop_payload() / has_payload() _extract_frame() üzerinden hazır payload kuyruğunu yönetiyor.
+- net/connection.gd:252–290: _extract_frame() frame başlığını ve uzunluğunu kontrol ediyor, frame body'sini çıkarıyor, crypto etkinse _crypt.crypt(body) uyguluyor ve başarılı payload'ı _next içine koyup _next_ready işaretliyor.
+- autoload/net.gd:135: _conn.poll() çağrısı.
+- autoload/net.gd:150–162: gecikme simülasyonu yoksa veya kuyruğu boşaltırken _conn.pop_payload() sonucu _dispatch(...) içine veriliyor.
+- autoload/net.gd:200–217: _dispatch(payload) boş payload kontrolünden sonra opcode'u payload[0] üzerinden alıyor, PacketReader oluşturuyor, sıkıştırılmış/grup paketlerini özel dallara yönlendiriyor; diğer opcode'larda packet.emit(opcode, reader) yapıyor.
+- autoload/net.gd:220–230: sıkıştırılmış payload açıldıktan sonra _dispatch(inflated) yeniden çağrılıyor.
+- autoload/net.gd:236–243: paket grubu içindeki her alt payload _dispatch(reader.bytes(sub_size)) ile yeniden dispatch ediliyor.
+
+**Kesin mimari kararı:** Native telemetri kancası Net._dispatch(payload) fonksiyonunun girişinde, payload.is_empty() kontrolünden hemen sonra veya opcode okunmadan önce yer almalıdır. Böylece KoConnection frame/crypto/TCP uygulamasına dokunulmaz; sıkıştırılmış ve paket grubu alt paketleri recursive _dispatch çağrılarında ayrı ayrı gözlemlenir. Telemetri gerçek oyun gönderim yolunu değiştirmez ve Tracker oyun protokolü paketi üretmez.
+
+**Önemli ayrıntı:** Net.packet sinyali tek başına genel telemetri kaynağı değildir; WIZ_COMPRESS_PACKET ve WIZ_CONTINOUS_PACKET dalları packet.emit() çağrısına ulaşmadan _unpack_compressed() / _unpack_batch() fonksiyonlarına gider. Bu nedenle kanca packet sinyaline değil _dispatch girişine bağlanmalıdır.
+
+**Henüz doğrulanmayan:** Kullanıcı çıktısı _extract_frame() içindeki crypto sonrasındaki server-prefix/sequence doğrulama satırlarını (yaklaşık 278–288) tam göstermiyor. Bu nedenle Tracker'a iletilecek payload'ın opcode öncesinde hangi ek prefix baytlarını içerip içermediği, byte kopyasının tam olarak hangi aşamada alınacağı ve yön alanının nasıl atanacağı için bu satırların tam içeriği ayrıca görülmelidir. Mevcut kanıt, _dispatch parametresinin opcode ile başlayan oyun payload'ı olduğunu gösteriyor (payload[0] opcode olarak okunuyor); ancak connection frame ayrıntılarının tümü bu çıktıdan raporlanamaz.
+
+**Değişiklik durumu:** Henüz hiçbir yerel dosya değiştirilmedi. Sonraki adım, _extract_frame() satırlarının tam içeriğini doğrulamak; ardından önce yedek/hash kontrolü yaparak Godot TrackerBridge Autoload ve Python native_telemetry receiver'ını uygulamak.
