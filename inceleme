@@ -2269,3 +2269,22 @@ Aynı aramada `world/ingame.gd` bulunmadı; önceki PathNotFound hatasının ned
 İndirilen `zone_elmo2004.pck` için doğrudan `KoTerrain.load_zone("elmo2004")` çağrısının başarılı sonucu henüz alınmadı. Bu test üretim kodundan bağımsız headless betikle yapılmalı. Başarılı olursa gerçek terrain parser'ının indirilen paketi kabul ettiği kanıtlanmış olur; diğer zone alt kaynakları ve tüm harita geçişi ayrıca test edilmelidir.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell çıktısı; ingame dosya yolu, satır 2869.
+
+
+## v3.25 — Terrain headless testinde autoload bağımlılığı ortaya çıktı (15.12.2026)
+
+Kullanıcı tarafından çalıştırılan geçici `--script` testi şu çıktıyı verdi:
+
+- `MOUNT=true`
+- `terrain.gd:252` derleme hatası: `Identifier not found: Settings`
+- Bağımlı script derlenemedi; bu nedenle `TerrainScript.new()` çağrısı `GDScript` üzerinde `new` bulunamadı hatasına düştü.
+
+### Yorum
+
+PCK mount işlemi başarılıdır. Ancak `--script` ile başlatılan geçici SceneTree testinde proje autoload'ları (özellikle `Settings`) otomatik hazır olmadığından KoTerrain scripti derlenemedi. Bu çıktı `load_zone` başarısızlığı değildir; terrain parser testi hiç çalışmamıştır.
+
+### Sonraki test
+
+Projeyi normal ana sahne/autoload başlangıç ortamında çalıştıran bir test sahnesi veya geçici proje içi test yolu kullanılmalı. `Settings` için sahte global oluşturarak gerçek çalışma ortamı taklit edilmemeli. Önce `project.godot` içindeki autoload tanımları ve ana sahne bilgisi kontrol edilmeli; sonra PCK mount ve `KoTerrain.load_zone("elmo2004")` gerçek autoload ortamında çağrılmalı.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı.
