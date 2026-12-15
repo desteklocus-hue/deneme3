@@ -2393,3 +2393,22 @@ Kullanıcının `autoload/packs.gd` çıktısındaki doğrulanmış kod:
 Önceden kanıtlanan testle birlikte, native yol için teknik olarak doğrulanan parçalar: HTTPRequest GET, `Accept-Encoding: identity`, HTTP 200, `GDPC` magic, dosyaya yazma, resource-pack mount ve terrain probe okuma. Ancak üretim koduna henüz müdahale edilmedi.
 
 Güvenli entegrasyon için sonraki inceleme: `mount_boot_packs()` ve dosyanın 100–180 arası; ayrıca `packs` dizininin varlığı/oluşturulması ve `KoPackWriter` dosyasının yolu. Bu bilgiler alınmadan mevcut web akışına kod eklenmeyecek.
+
+
+## v3.32 — KoPackWriter tek parça HTTP gövdesi için kullanılabilir (15.12.2026)
+
+Kullanıcının `net/pack_writer.gd` dosyasından alınan gerçek kaynak incelendi (dosya boyutu 1,086 byte):
+
+- `open(file_path, file_size)`: önce `abort()` çağırıyor; path/size/written alanlarını ayarlıyor; pozitif boyut istiyor; `FileAccess.WRITE` ile dosyayı açıyor ve `resize(file_size)` yapıyor.
+- `write(offset, bytes)`: dosyanın açık olmasını, boş olmayan byte dizisini, offset'in `written` veya 0 olmasını ve yazımın beklenen boyutu aşmamasını kontrol ediyor; sonra seek + store_buffer yapıyor.
+- `finish()`: `written == size` kontrolü yapıyor, dosyayı kapatıyor; eksikse dosyayı siliyor.
+- `abort()`: açık dosyayı kapatıp dosyayı siliyor ve `written=0` yapıyor.
+
+Bu nedenle HTTPRequest'in tamamlanmış `PackedByteArray` gövdesi mevcut `KoPackWriter` ile `open(path, body.size())`, `write(0, body)`, `finish()` sırasıyla yazılabilir. Bu yaklaşım yeni bir yazıcı sınıfı gerektirmez. Ancak HTTPRequest gövdeyi bellekte tek parça tuttuğundan, büyük PCK dosyalarında bellek tüketimi ayrıca dikkate alınmalıdır; streaming/chunked native indirme bu testle henüz kanıtlanmadı.
+
+Ek dosya sistemi bulgusu:
+- `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\packs` dizini mevcut.
+- Kullanıcının `Get-ChildItem` çıktısında bu dizinde dosya listelenmedi.
+- Mevcut `packs.gd` içinde native yerel PCK yolu `packs/<pack>.pck` olarak kuruluyor.
+
+Üretim `autoload/packs.gd` ve `net/pack_writer.gd` dosyaları değiştirilmedi. Sonraki adım, native HTTP indirme yolunu mevcut `_jobs` eşzamanlılık birleştirmesini ve web lazy-pack yolunu koruyacak şekilde tasarlamak; değişiklikten önce `packs.gd` yedeği almak ve parser/test doğrulaması yapmaktır.
