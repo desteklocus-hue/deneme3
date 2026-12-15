@@ -2355,3 +2355,24 @@ Kullanıcı Godot 4.7.1 proje modunda `HTTPRequest` testini çalıştırdı. Ç�
 Dolayısıyla Godot'un kendi HTTPRequest'i aynı endpoint'ten 51,526,596 byte ham PCK gövdesini başarıyla aldı. Test scripti, response header döngüsünde `header` değerini String olarak almasına rağmen `get_string_from_ascii()` çağırdığı için 33. satırda durdu. Bu bir HTTP/indirme hatası değil; yalnızca test scriptindeki header yazdırma satırının tip hatasıdır. Dosyaya kaydetme, mount ve terrain yükleme satırlarına henüz ulaşılmadı.
 
 Sonraki adım: header satırını `var h = str(header)` olarak düzeltip testi yeniden çalıştırmak; indirme gövdesini diske yazma, mount ve terrain yükleme sonuçlarını doğrulamak. Üretim `packs.gd` hâlâ değiştirilmedi.
+
+
+## v3.30 — Godot HTTPRequest ile indirilen PCK diske yazıldı, mount edildi ve terrain yüklendi (15.12.2026)
+
+Kullanıcının düzeltilmiş Godot 4.7.1 HTTPRequest test çıktısı:
+- `REQUEST_ERROR=0`
+- `HTTP_RESULT=0`
+- `HTTP_CODE=200`
+- `BODY_SIZE=51526596`
+- `BODY_MAGIC=GDPC`
+- `HEADER=Content-Type: application/octet-stream`
+- `SAVED_PATH=C:/Users/LENOVO/AppData/Local/Temp/zone_elmo2004_godot_http.pck`
+- `MOUNT=true`
+- `TERRAIN_LOAD=true`
+- `MAP_SIZE=513`
+- `WORLD_SIZE=2048.0`
+- `TILE_COUNT=108`
+
+Bu, Godot'un kendi `HTTPRequest` API'siyle exact zone PCK endpoint'inden alınan gövdenin doğrudan diske yazılabildiğini, resource pack olarak mount edildiğini ve `Terrain.load_zone("elmo2004")` tarafından başarıyla okunduğunu doğrular. Böylece native otomatik indirme için HTTP taşıma + PCK mount + terrain parse zincirinin temel teknik parçaları kanıtlandı.
+
+Henüz `autoload/packs.gd` üretim kodu değiştirilmedi. Sonraki adım, dosyanın mevcut `ensure()`, `_fetch_and_mount()` ve transfer durum akışını kullanıcı çıktısından tam olarak incelemek; ardından mevcut davranışı koruyarak native indirme yolunu tasarlamak. Önce yedek alınacak ve küçük bir kontrollü değişiklik yapılacak.
