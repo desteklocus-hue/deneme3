@@ -149,3 +149,32 @@ KO_Tracker.py içinde _origin_allowed, _token_ok, _check_bridge_request, _read_h
 - 3315 itibarıyla genel `source` ve `url` alanları okunuyor; devamında game socket bağlantı/pending durumları için alanlar hazırlanıyor. Metodun geri kalanı bu kullanıcı çıktısında yer almadığından sonraki davranışlar henüz raporlanmıyor.
 
 **Entegrasyon sonucu:** `native_telemetry` ayrı bir tür olarak ele alınmalı; websocket batch dallarına veya `add_packet()` ham paket yoluna yönlendirilmemelidir. Mevcut handler'ın kalan kısmı incelenmeden dalın ekleneceği kesin satır belirlenmeyecektir.
+
+
+## 12. Tampermonkey/tarayıcı bağımlılığının kaldırılması — native-only hedef (2026-12-15)
+
+Kullanıcı açıkça mevcut native istemciyle Tampermonkey kullanılamayacağını bildirdi. Bundan sonraki tasarımda tarayıcı ve Tampermonkey kaynak/komut yolu kullanılmayacaktır. GitHub'daki tam `KO_Tracker.py` dosyası (3524 satır; blob SHA `143b0dd9d3ca3bfea892ab539cb1bb27b8cf1618`) incelendi.
+
+**Mevcut kodda native-only dönüşüm gerektiren browser bağımlılıkları:**
+- `CaptureService` (1113+) Chrome CDP endpoint'i `127.0.0.1:9222/json/list` üzerinden `play.mykoretro.com` sayfasını arıyor; CDP WebSocket'ine bağlanıp Network WebSocket frame olaylarını topluyor. Bu yakalama native Godot istemcisi için uygun değil.
+- Paket İzleme sayfasındaki `start_capture()` bu `CaptureService` thread'ini başlatıyor; arayüz açıklaması da Chrome'dan paket geldiğini söylüyor.
+- `TrackerServer` hem HTTP 8766 hem de WebSocket 8765 dinliyor. WebSocket kabul yolu browser token/origin kontrolü ve `auto_loot` durum mesajı için tasarlanmış.
+- `GET /commands`, `enqueue_command()`, `send_bridge_ping()` ve 1.5 saniye sonra otomatik ping tarayıcıya komut iletme düzeninin parçaları.
+- Otomasyon sayfasındaki manuel `0x24` sandık açma ve otomatik loot eylemleri `command_queue` üzerinden browser adaptörüne komut göndermeyi bekliyor. Native-only sürümde bu komut yolları kullanılmamalı.
+- `handle_bridge_message()` içindeki `runtime_probe`, `websocket_*_batch`, `websocket_created/opened/closed/error` ve `/tcp/` URL durum takibi browser/WASM/JS köprüsü varsayımlarına dayanıyor.
+
+**Yeniden kullanılabilecek mevcut analiz:**
+- `LiveAnalyzer._dispatch(payload, result, direction)` zaten çözümlenmiş oyun protokol payload'ını işler; opcode 43 anahtar paketi, 66 sıkıştırma, 68 paket grubu, 14 MYINFO, 0x23 loot drop, 0x24 sandık açma/içerik, 0x26 item alma, 34 hedef HP, 74 gold, 6 hareket ve 49 magic process dalları mevcut.
+- Mevcut `LiveAnalyzer.process(item)` ise browser frame formatına bağlıdır: URL içinde `/tcp/` arar, Base64 frame çıkarır, outgoing şifre çözme ve incoming oturum anahtarı mantığını uygular. Native Godot `Net`/connection katmanı zaten oyun protokolünü çözdüğü için bu browser-frame işleme yolu native telemetriye doğrudan uygulanmamalıdır.
+- Native entegrasyonda iki güvenli seçenek vardır: (A) Godot'un Net dispatch noktasından yönü ve çözümlenmiş payload byte'larını telemetri olarak yollayıp Python'da yeni `process_native_payload()` yoluyla `_dispatch` çağırmak; veya (B) Godot'un zaten ürettiği yapılandırılmış olay/durum verisini Python'a yollayıp Tracker UI/state katmanında uygulamak. Hangisinin seçileceği Godot kaynak dispatch noktası incelendikten sonra belirlenecek. Şimdilik native paket verisinin hangi noktada mevcut olduğu bu raporla tek başına kanıtlanmış değildir.
+- `add_packet()` UI tablosu ve `LiveAnalyzer.process()` çağrısını tek işlemde yapıyor. Native payload formatı netleşmeden bu fonksiyona browser-format item vermek yanlış olur; UI ekleme ve analiz girişleri ayrıştırılmalıdır.
+
+**Native-only hedef mimari:**
+1. Native Godot Autoload `TrackerBridge`, KO_Tracker'ın yalnızca loopback HTTP sunucusuna `POST /bridge` ile telemetri gönderir.
+2. HTTP sunucusu mevcut 8766 listener'ını kullanır; ikinci listener açılmaz. `POST /bridge` zaten genel JSON dict kabul ediyor ve `message_received` sinyalini yayımlıyor.
+3. `handle_bridge_message()` içinde `type=native_telemetry` için ayrı erken dal/handler eklenir. Browser URL/socket state mantığına düşmez.
+4. Telemetri ilk sürümde salt okunurdur. Tracker → oyun komutu, loot_action, ham frame üretimi veya oyun gönderim yoluna enjeksiyon yoktur.
+5. UI'da Chrome CDP yakalama düğmesi yerine native bridge bağlantı durumu, son telemetri zamanı, alınan paket/olay sayaçları gösterilir. Paket İzleme ve Karakter/Savaş analiz bileşenleri korunup native veri kaynağına bağlanır.
+6. Browser-only WebSocket listener, komut kuyruğu, otomatik ping, CDP CaptureService ve Tampermonkey açıklamaları native-only sürümde kaldırılabilir veya açıkça devre dışı bırakılabilir. Kaldırma, mevcut dosya bağımlılıkları ve kullanılmayan importlar tarandıktan sonra yapılır.
+
+**Uygulama durumu:** Bu tam dosya incelemesinde henüz `KO_Tracker.py` veya Godot proje dosyası değiştirilmedi. Kullanıcı tüm Tracker kodunun native istemciye göre değiştirilebileceğine izin verdi. Sonraki uygulama adımı Godot `Net` receive/dispatch kaynağını ve `project.godot` Autoload düzenini son kez doğrulayıp, önce yerel yedek alarak native telemetry sender ve Tracker receiver'ı birlikte uygulamaktır.
