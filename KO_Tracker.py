@@ -817,6 +817,34 @@ class AutoLootManager:
 # --- analyzer/live.py ---
 PRIVATE_KEY = 1311768467284833366
 
+
+def decode_ko_text(raw):
+    """Decode the game's single-byte KoText character table."""
+    high_control = (
+        8364, 0, 8218, 402, 8222, 8230, 8224, 8225,
+        710, 8240, 352, 8249, 338, 0, 0, 0,
+        0, 8216, 8217, 8220, 8221, 8226, 8211, 8212,
+        732, 8482, 353, 8250, 339, 0, 0, 376,
+    )
+    turkish = {
+        208: 286, 221: 304, 222: 350,
+        240: 287, 253: 305, 254: 351,
+    }
+
+    chars = []
+    for byte in raw:
+        if 128 <= byte < 160:
+            mapped = high_control[byte - 128]
+            codepoint = mapped if mapped else byte
+        elif byte in turkish:
+            codepoint = turkish[byte]
+        elif byte == 13:
+            codepoint = 8195
+        else:
+            codepoint = byte
+        chars.append(chr(codepoint))
+    return "".join(chars)
+
 # --- analyzer/live.py ---
 class LiveAnalyzer:
     def __init__(self):
@@ -1058,8 +1086,18 @@ class LiveAnalyzer:
             elif status in (0, 7) and len(payload) >= 10:
                 event["item_id"] = struct.unpack_from("<I", payload, 2)[0]
                 event["bundle_id"] = struct.unpack_from("<I", payload, 6)[0]
-            elif status in (3, 4) and len(payload) >= 6:
+            elif status in (3, 4):
+                # Source order: item_id (u32), text2 (u16 length + KoText bytes), box (u32).
+                if len(payload) < 12:
+                    return
+                name_length = struct.unpack_from("<H", payload, 6)[0]
+                name_start = 8
+                name_end = name_start + name_length
+                if name_end + 4 > len(payload):
+                    return
                 event["item_id"] = struct.unpack_from("<I", payload, 2)[0]
+                event["taker_name"] = decode_ko_text(payload[name_start:name_end])
+                event["bundle_id"] = struct.unpack_from("<I", payload, name_end)[0]
 
             result["events"].append(event)
             return
