@@ -294,3 +294,34 @@ Kaynak `desteklocus-hue/deneme3/main/KO_Tracker.py` GitHub'dan doğrudan alınd�
 **Güvenlik/akış sınırı:** TrackerBridge HTTP aktarımı yalnızca kopyalanmış payload telemetrisi taşır. Native oyun istemcisinin TCP/crypto/sequence/frame işlemlerine, `Net.send()` veya `KoConnection.send_payload()` davranışına dokunulmaz. Giden gözlem noktası `Net.send(writer)` girişinde, gerçek gönderim çağrısından önce yalnızca kopya veri raporlamakla sınırlıdır.
 
 **Değişiklik durumu:** Bu incelemede GitHub dosyası okundu; `KO_Tracker.py` üzerinde değişiklik yapılmadı. Bir sonraki uygulama adımı patch'i hazırlamak ve kullanıcıya yerel yedek/SHA256 doğrulamasıyla uygulattırmaktır.
+
+
+## 18. Native TrackerBridge dosyası ve Autoload kaydı yerelde oluşturuldu (2026-12-15)
+
+Kullanıcının PowerShell çıktılarıyla iki yerel değişiklik doğrulandı:
+
+**Yeni GDScript dosyası:**
+- Yol: `C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\tracker_bridge.gd`
+- `Test-Path` sonucu: `True`.
+- SHA256: `E58188D6900D796B14C805B0E6A7771CB3DBD6E304191A7BEDF4F06EAEFBC487`.
+- Kullanıcı çıktısında dosyanın başı `extends Node` ve yerel KO_Tracker HTTP endpoint'i `http://127.0.0.1:8766/bridge` olarak doğrulandı.
+- Dosya, native istemciden salt-okunur telemetri aktarmak amacıyla oluşturuldu. Bu aşamada GDScript derleme/çalışma doğrulaması henüz yapılmadı.
+
+**project.godot Autoload kaydı:**
+- Yedek: `C:\Users\LENOVO\Desktop\ko1_original_clean\project.godot.backup_trackerbridge_20261215_125933`
+- Yeni kayıt, `Net` satırından hemen önce eklendi:
+  `TrackerBridge="*res://autoload/tracker_bridge.gd"`
+- Kullanıcının doğruladığı sıra:
+  - `GameData="*res://autoload/game_data.gd"`
+  - `TrackerBridge="*res://autoload/tracker_bridge.gd"`
+  - `Net="*res://autoload/net.gd"`
+- Güncellenmiş `project.godot` SHA256: `1F0FC4CE4AE635F8DA5E9474CA85AA1F969CB33A05B4AB9392D68A3DDF3A6F20`.
+
+**Değişiklik kapsamı ve henüz yapılmayanlar:**
+- Autoload kaydı dışında bu adımda `net.gd` değiştirilmedi.
+- `Net.send()` ve `Net._dispatch()` içine telemetri çağrıları henüz eklenmedi.
+- Godot derleme/başlatma doğrulaması henüz yapılmadı.
+- KO_Tracker Python tarafında native mesaj alıcısı henüz uygulanmadı.
+- Oyun istemcisinin socket, crypto, sequence, frame ve gerçek gönderim yolu değiştirilmedi; henüz yalnızca Autoload kaydı ve yeni bridge script dosyası oluşturuldu.
+- Sonraki kod adımı, mevcut kaynak satırlarına göre `Net.send()` öncesinde giden payload'ın kopyasını ve `Net._dispatch()` içinde açılmış oyun payload'ını salt-okunur olarak gözlemlemektir. Değişiklik öncesi `net.gd` yedeği ve SHA256 alınmalıdır.
+
