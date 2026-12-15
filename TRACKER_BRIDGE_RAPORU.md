@@ -101,3 +101,40 @@ Bundan sonra Godot Autoload istemcisinin mevcut protokole uyumu tasarlanmalı; d
 ## 9. Bir sonraki inceleme
 
 KO_Tracker.py içinde _origin_allowed, _token_ok, _check_bridge_request, _read_http ve WebSocket mesajı kabul/işleme bağlantıları incelenecek. Bu doğrulama tamamlanmadan Godot kodu yazılmayacak.
+
+## 10. HTTP bridge ve ana uygulama mesaj yönlendirmesi (kullanıcının 2026-12-15 çıktısı)
+
+**Güvenlik / istek doğrulama (1945–1990):**
+- Varsayılan izinli Origin listesi `https://play.mykoretro.com` ve `http://play.mykoretro.com`; `KO_BRIDGE_ORIGINS` ortam değişkeniyle ek origin tanımlanabiliyor.
+- `ALLOWED_HOSTS`: `127.0.0.1:8766` ve `localhost:8766`.
+- `KO_BRIDGE_TOKEN` tanımlı değilse `_token_ok()` token kontrolünü geçerli sayıyor. Tanımlıysa `hmac.compare_digest` ile karşılaştırma yapılıyor.
+- Origin başlığı yoksa `Sec-Fetch-Site=cross-site` ve `Sec-Fetch-Mode` no-cors/navigate kombinasyonu reddediliyor.
+- OPTIONS dışındaki isteklerde `X-KO-Token` başlığı doğrulanıyor (token boşsa, ortam değişkeni boşken kabul ediliyor).
+
+**HTTP endpoint (2131–2218):**
+- `OPTIONS` isteği 200 yanıtı alıyor.
+- `GET /health` servis ve port durumunu döndürüyor.
+- `GET /messages` son 50 HTTP mesajını döndürüyor.
+- `GET /commands` mevcut komut kuyruğunu döndürüp kuyruğu temizliyor; native telemetri için kullanılmayacak.
+- **`POST /bridge` mevcut genel mesaj alım endpoint'idir.** Content-Length tamamlanana kadar bekliyor, UTF-8 JSON çözüyor ve üst seviye JSON nesnesi bekliyor.
+- Gelen nesne `http_messages` listesine (son 200 kayıt) ekleniyor.
+- `type=command_result` ise command-result yolu çalışıyor; diğer tüm türler `message_received.emit(message)` ile yayımlanıyor.
+- Başarılı alımda `ok=true`, `received=true` yanıtı dönüyor.
+
+**Ana pencere bağlantısı (2393–2408):**
+- `TrackerServer(self)` oluşturuluyor.
+- `self.tracker_server.message_received.connect(self.handle_bridge_message)` bağlantısı kuruluyor.
+- Ayrı `command_result_received` sinyali de `handle_bridge_command_result` metoduna bağlanıyor.
+
+**Güncel mimari kararı (önceki WebSocket varsayımını düzeltir):**
+- İlk TrackerBridge telemetrisi için en düşük müdahaleli mevcut yol `HTTP POST http://127.0.0.1:8766/bridge` olarak belirlenmiştir.
+- Godot tarafında `HTTPRequest` ile JSON POST gönderilebilir; KO_Tracker'a ikinci bir listener eklenmez.
+- WebSocket 8765, bu ilk telemetri aktarımı için gerekli değildir. Önceki bölümdeki “WebSocket'e istemci olarak bağlanma” önerisi bu yeni HTTP bulgusuyla superseded edilmiştir.
+- Telemetri mesajı ayrı bir `type=native_telemetry` türüyle gönderilmelidir. Ana uygulamadaki `handle_bridge_message` içinde bu türü ayrı ele almak veya mevcut handler'ın başında güvenli bir dal eklemek gerekir. Mevcut loot/komut davranışına karışmamalıdır.
+- Tracker tarafında kontrollü değişiklik yapılabilir; ancak oyun istemcisinin `Net.send`, `KoConnection.send_payload`, şifreleme, sıra/CRC, frame ve TCP sahipliği yolları değişmeden kalacaktır.
+- Token güvenliği için Godot tarafında kaynak koda token gömülmemelidir. `KO_BRIDGE_TOKEN` ayarlıysa Godot isteği `X-KO-Token` başlığı göndermelidir; token ayarlı değilse mevcut sunucu kodu token istemez. Origin başlığı olmayan yerel istemci istekleri mevcut kontrolün cross-site/no-cors engeline takılmaz; Host yine izinli değerlerden biri olmalıdır.
+
+**Henüz yapılmayanlar:**
+- `handle_bridge_message` metodunun gövdesi henüz incelenmedi; native telemetri dalının tam yerini belirlemek için sıradaki inceleme budur.
+- `TrackerBridge` GDScript dosyası oluşturulmadı ve `project.godot` değiştirilmedi.
+- Hiçbir yerel dosyada değişiklik yapılmadı; yedek alınmadı.
