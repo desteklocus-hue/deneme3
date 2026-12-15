@@ -2832,7 +2832,7 @@ class MainWindow(QMainWindow):
                     "errors": result["errors"],
                 }
                 with log_path.open("a", encoding="utf-8") as log_file:
-                    log_file.write(json.dumps(log_record, ensure_ascii=False) + "\\n")
+                    log_file.write(json.dumps(log_record, ensure_ascii=False) + "\n")
             except Exception as exc:
                 print("[NATIVE TELEMETRY LOG] Yazma hatası:", exc)
 
