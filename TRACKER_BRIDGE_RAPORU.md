@@ -138,3 +138,14 @@ KO_Tracker.py içinde _origin_allowed, _token_ok, _check_bridge_request, _read_h
 - `handle_bridge_message` metodunun gövdesi henüz incelenmedi; native telemetri dalının tam yerini belirlemek için sıradaki inceleme budur.
 - `TrackerBridge` GDScript dosyası oluşturulmadı ve `project.godot` değiştirilmedi.
 - Hiçbir yerel dosyada değişiklik yapılmadı; yedek alınmadı.
+
+
+## 11. Ana mesaj işleyicisindeki mevcut telemetri dalları (kullanıcının 2026-12-15 çıktısı, 3221–3321)
+
+- `handle_bridge_message(self, message)` önce girdinin dict olduğunu doğruluyor; ardından `bridge_message_count` sayacını artırıyor ve `type` alanını okuyor.
+- `type=runtime_probe` dalı `runtime` sözlüğünü `runtime_probe_snapshot` içine alıyor; `socketEntries` listesinden socket ID'lerini çıkarıp Engine, `rtenv.ko.socket.send`, registry ve socket ID bilgilerini konsola yazıyor.
+- `type=websocket_send_batch` ve `type=websocket_receive_batch` dalları `records` listesini doğruluyor. Yalnızca URL içinde `/tcp/` bulunan ve `dataBase64` taşıyan kayıtlar kabul ediliyor.
+- Bu kayıtlar yön bilgisiyle `add_packet(item)` üzerinden Paket İzleme'ye aktarılıyor; ayrıca giden/gelen JSONL kayıt dosyalarına yazılıyor.
+- 3315 itibarıyla genel `source` ve `url` alanları okunuyor; devamında game socket bağlantı/pending durumları için alanlar hazırlanıyor. Metodun geri kalanı bu kullanıcı çıktısında yer almadığından sonraki davranışlar henüz raporlanmıyor.
+
+**Entegrasyon sonucu:** `native_telemetry` ayrı bir tür olarak ele alınmalı; websocket batch dallarına veya `add_packet()` ham paket yoluna yönlendirilmemelidir. Mevcut handler'ın kalan kısmı incelenmeden dalın ekleneceği kesin satır belirlenmeyecektir.
