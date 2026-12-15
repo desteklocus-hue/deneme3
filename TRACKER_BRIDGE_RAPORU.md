@@ -817,3 +817,45 @@ Kaynak: `data/ko_native_packets.jsonl`; kayıtlar `decoded_packets[]` içinden o
 - Result 3/4 (başka oyuncunun alması / parti loot bildirimi) henüz yakalanmadı; `text2()` biçimi kaynak kodundan biliniyor, fakat canlı paketle doğrulanmış değil.
 - İkinci result 5 satırında raporlanan uzunluk ile ekranda görünen hex karakterlerinin bayt sayısı ayrıca ham JSON/Base64 üzerinden teyit edilmelidir; bu nedenle o paketin alan değerleri burada yorumlanmamıştır.
 - Bu inceleme yalnızca mevcut telemetri kayıtlarını okur. Oyun istemcisinin paket üretimi, şifreleme, sıra numarası, çerçeveleme veya gönderim yolu değiştirilmemiştir. Otomatik loot/komut gönderimi eklenmemiştir.
+
+
+## 34. WIZ_ITEM_GET canlı yanıtlarının ham Base64 ile bayt doğrulaması
+
+Kullanıcının sağladığı ham JSON kayıtlarında `payload_base64`, `length` ve `hex` karşılaştırıldı. Üç gelen `0x26` yanıtının da Base64 çözümü 17 bayt uzunluğundadır; `decoded_packets.length=17` ile uyumludur. Önceki bölümde ikinci result 5 paketinin hex uzunluğuyla ilgili şüphe, tablo görünümündeki kısaltmadan kaynaklanmıştır; gerçek kayıtta 17 bayt vardır.
+
+### Gelen result 1 örneği
+
+Hex:
+`26 01 ff 00 e9 a4 35 e7 01 1a 0c 01 00 19 95 1a 00`
+
+Alanlar (offset, sıfır tabanlı):
+- 0: opcode `0x26`
+- 1: result `1`
+- 2: slot `0xFF`
+- 3–6: item_id, little-endian u32 = `0x35A4E900`
+- 7–8: amount, little-endian i16 = 487
+- 9–12: total_gold, little-endian u32 = 68634
+- 13–16: box, little-endian u32 = `0x001A9519`
+
+### Gelen result 5 örneği
+
+Hex:
+`26 01 05 a0 cd 3d 36 01 00 3b 0d 01 00 c7 61 1c 00`
+
+Alanlar:
+- 0: opcode `0x26`
+- 1: result `1` (bu örneğin ikinci byte'ı `01`); bu nedenle bu satır result 5 değildir.
+- 2: slot `0x05`
+- 3–6: item_id = `0x363DCDA0`
+- 7–8: amount = 1
+- 9–12: total_gold = 68923
+- 13–16: box = `0x001C61C7`
+
+**Düzeltme:** Önceki özetlerde bu son paketin result=5 olduğu belirtilmişti; ham hex bunu desteklemiyor. Result byte'ı offset 1'de `01`, offset 2'deki `05` ise slot alanıdır. Kaynak `_recv_item_get()` result 1/2/5 dallarında result byte'ından sonra slot byte'ı okur. Dolayısıyla bu paket de result 1 dalına girer. Üç gelen yanıtın tamamı result 1'dir; canlı result 5 henüz gözlenmemiştir.
+
+### Sonuç
+
+- Giden `0x26` isteği: 9 bayt; bundle u32 + item_id u32, opcode hariç.
+- Gelen `0x26` yanıtı: burada yakalanan örneklerde 17 bayt; result 1 dalı alan düzeni kaynak koduyla offset offset eşleşmektedir.
+- Gerçek result 3/4 ve result 5 yanıtları henüz canlı kayıtta doğrulanmamıştır.
+- Önceki bölüm 33'te result 5 diye etiketlenen son örnek, result 1 olarak düzeltilmiştir. Oyun istemcisi veya Tracker kodu değiştirilmemiştir.
