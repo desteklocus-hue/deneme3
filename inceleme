@@ -1895,3 +1895,25 @@ PowerShell çıktısında yeni fonksiyon 201–229 satırlarında, `_fetch_and_m
 Önce Godot'un projeyi headless modda açarak GDScript hatası verip vermediği kontrol edilmeli. Parser temizse proxy açıkken native istemci başlatılmalı. Konsolda `Packs: yerel paket baglanamadi`, `Packs: yerel paket baglandi ama probe yok` veya `Bolge paketi alinamadi` mesajları olup olmadığı kaydedilmeli. Testten önce kaynak dosyanın yedeği korunmalıdır.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktısı.
+
+
+## v3.11 — TAB girintisi düzeltildi ve Godot parser kontrolü geçti (15.12.2026)
+
+### Hata ve düzeltme
+İlk headless Godot kontrolünde `res://autoload/packs.gd:202` için şu parser hatası görüldü: "Used space character for indentation instead of tab as used before in the file." Yeni yazılan `ensure()` fonksiyonu boşlukla girintilenmiş, dosyanın mevcut stili TAB idi.
+
+Kullanıcı, yalnızca `ensure()` fonksiyonunun girintisini TAB biçimine çevirdi. Ardından Godot 4.7.1 headless editor kontrolü yeniden çalıştırıldı.
+
+### Son kontrol sonucu
+İkinci çalıştırmada:
+- `packs.gd` parser hatası görünmedi.
+- Bağımlı script compile hataları görünmedi.
+- Autoload oluşturma hatası görünmedi.
+- İlk dosya taraması ve editör yerleşimi yüklemesi tamamlandı.
+- Tek uyarı: `res://addons/ko_export/plugin.cfg` eklentisinin dizini bulunamadığı için etkin eklentilerden kaldırıldı. Bu uyarı, görünen çıktıda `packs.gd` derlemesini engellemedi.
+
+### Kanıt sınırı
+Bu çıktı GDScript parser/ilk editör başlatma kontrolünün temiz geçtiğini gösterir. Yerel `zone_moradon_xmas.pck` veya `npcs.pck` paketlerinin runtime'da mount edildiğini, probe dosyalarının bulunduğunu ya da Moradon bölgesinin yüklendiğini henüz kanıtlamaz.
+
+### Sonraki adım
+Proxy açıkken native istemciyi başlat; konsol çıktısında yerel paket mount hatalarını ve bölge yükleme sonucunu kaydet. Özellikle `zone_moradon_xmas` için başarılı probe doğrulaması aranacak.
