@@ -1917,3 +1917,42 @@ Bu çıktı GDScript parser/ilk editör başlatma kontrolünün temiz geçtiğin
 
 ### Sonraki adım
 Proxy açıkken native istemciyi başlat; konsol çıktısında yerel paket mount hatalarını ve bölge yükleme sonucunu kaydet. Özellikle `zone_moradon_xmas` için başarılı probe doğrulaması aranacak.
+
+
+## v3.12 — Native istemcide zone aşamasından NPC paketine ilerleme (15.12.2026)
+
+### 1. Godot parser kontrolü
+
+Kullanıcının Godot 4.7.1 headless editor çıktısında:
+- `packs.gd` girinti/parser hatası görünmedi.
+- Bağımlı script derleme hataları ve autoload oluşturma hataları görünmedi.
+- İlk dosya taraması ve editör yerleşimi yüklemesi tamamlandı.
+- `res://addons/ko_export/plugin.cfg` eklentisi için eksik dizin uyarısı görüldü; bu çıktıdaki parser kontrolünü engellemedi.
+
+### 2. Proxy üzerinden son native istemci testi
+
+Kullanıcının 15.12.2026 tarihli konsol çıktısında:
+- Login sunucusuna `127.0.0.1:15100` bağlantısı kuruldu.
+- Hesap doğrulandı, oyun sunucusuna `127.0.0.1:15001` bağlantısı kuruldu ve sürüm 1299 bildirildi.
+- Ulus ve karakter listesi alındı; `Ugur` karakteri seçildi.
+- Bölge 21 ve konum `(325.7, 8.7, 338.1)` bilgisi alındı.
+- Önceki testlerde görülen `Bolge paketi alinamadi: zone_moradon_xmas` mesajı bu çıktıda görünmedi.
+- Bunun yerine `NPC paketi alinamadi: npcs` mesajı art arda üç kez görüldü.
+- Bölge yüklemesi bırakıldı, karakter seçimine dönüldü ve oyun sunucusuna yeniden bağlanma denendi.
+- Sonuç: `Successfully connected to Current server but failed logging into the game. (255)`
+
+### 3. Kanıtın yorumu ve sınırı
+
+Güncel akış önceki zone-paket hatasından sonraki NPC yükleme aşamasına ilerlemiştir. Bu, zone aşamasının artık önceki biçimde hata vermediğini ve `ensure()` akışının NPC isteğine ulaştığını gösterir. Ancak yalnızca bu konsol çıktısı, Moradon haritasının tamamen yüklendiğini veya oyun alanına girişin tamamlandığını kanıtlamaz.
+
+Görünen doğrudan engel `npcs` paketidir. `npcs.pck` dosyasının hedef `packs` klasöründe bulunup bulunmadığı, kaynak-hedef hash eşleşmesi, Godot mount sonucu ve `res://converted/models/100.n3model` probe görünürlüğü henüz bu testte doğrulanmamıştır.
+
+### 4. Sonraki dar doğrulama
+
+Önce yalnızca şu iki yolu kontrol et:
+- Kaynak: `C:\\Users\\LENOVO\\Desktop\\İNENLER\\npcs.pck`
+- Hedef: `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\packs\\npcs.pck`
+
+Dosyaların varlığını, boyutlarını ve varsa SHA-256 değerlerini karşılaştır. Bu kontrol yapılmadan başka paket kopyalama veya kaynak kodu değişikliği yapma.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless editor ve proxy üzerinden native istemci konsol çıktıları.
