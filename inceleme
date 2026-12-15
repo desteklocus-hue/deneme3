@@ -2247,3 +2247,25 @@ Kullanıcı aynı komutta `$root\world\ingame.gd` yolunu aradı; PowerShell bu d
 Proje ağacında `ingame.gd` dosyasının gerçek yolunu ve `load_zone(` / `Packs.ensure("zone_` çağrılarını bul. Ardından geçici headless testte PCK'yi mount edip `KoTerrain.new().load_zone("elmo2004")` sonucunu kontrol et; üretim kodunu değiştirme.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 dökümü; `world/terrain.gd:161–191) ve `$root\world\ingame.gd` için PathNotFound hatası.
+
+
+## v3.24 — Gerçek zone pack çağrısının dosya yolu bulundu (15.12.2026)
+
+Kullanıcının PowerShell 5.1 araması şu yolu doğruladı:
+
+- `C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd`
+- `Packs.ensure("zone_" + ...)` çağrısı: `scenes/ingame/ingame.gd:2869)
+
+Aynı aramada `world/ingame.gd` bulunmadı; önceki PathNotFound hatasının nedeni dosyanın `scenes/ingame` altında olmasıdır.
+
+### Kesinleşenler
+
+- Zone paketi `Packs.ensure` üzerinden isteniyor.
+- Gerçek oyun çağrı noktasının dosyası ve satırı belirlendi.
+- `KoTerrain.load_zone` tanımı `world/terrain.gd:161`; özel `N3TR` v2 ikili biçimini `FileAccess` ile okuyor (v3.23 bulgusu).
+
+### Henüz test edilmedi
+
+İndirilen `zone_elmo2004.pck` için doğrudan `KoTerrain.load_zone("elmo2004")` çağrısının başarılı sonucu henüz alınmadı. Bu test üretim kodundan bağımsız headless betikle yapılmalı. Başarılı olursa gerçek terrain parser'ının indirilen paketi kabul ettiği kanıtlanmış olur; diğer zone alt kaynakları ve tüm harita geçişi ayrıca test edilmelidir.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell çıktısı; ingame dosya yolu, satır 2869.
