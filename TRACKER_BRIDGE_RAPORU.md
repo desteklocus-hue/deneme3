@@ -647,3 +647,34 @@ Kullanıcı, oyunda normal yöntemle bir ganimet sandığını açıp içinden b
 Gerçek istemci oturumunda loot drop → bundle open request → bundle contents → item get request → item get result sırası gözlemlendi. Sandık açma isteği, içerik cevabı, eşya alma isteği ve sonuç cevabı aynı bundle ID ile ilişkilidir. Eşya alma isteğindeki item ID, içerik cevabının ilk slotundaki item ID ile; sonuç cevabındaki item ID ve miktar da istek/içerik verileriyle eşleşmektedir.
 
 Bu, native telemetry hattının loot işleminin hem gelen hem giden mantıksal paketlerini yakaladığını doğrular. Test normal oyun istemcisinde kullanıcı tarafından elle yapıldı; KO_Tracker oyun paketi üretmedi veya göndermedi. Oyun ağ yolu, oturum yönetimi, şifreleme, sıra numarası, çerçeveleme ve TCP sahipliği değiştirilmedi. Otomatik loot etkinleştirilmedi.
+
+
+## 28. Canlı ganimet zinciri: sandık açma ve eşya alma doğrulandı
+
+15.12.2026 tarihinde kullanıcının normal oyun akışı sırasında KO_Tracker native telemetry kaydından aynı ganimet etkileşimine ait beş paket yakalandı:
+
+| Saat | Yön | Opcode | Uzunluk | Ham veri |
+|---|---|---:|---:|---|
+| 13:37:04.547 | GELEN | 0x23 | 7 | `23 ae 2f 19 95 1a 00` |
+| 13:37:06.813 | GIDEN | 0x24 | 5 | `24 19 95 1a 00` |
+| 13:37:06.930 | GELEN | 0x24 | 42 | `24 00 e9 a4 35 e7 01 00 ... 19 95 1a 00 00` |
+| 13:37:07.780 | GIDEN | 0x26 | 9 | `26 19 95 1a 00 00 e9 a4 35` |
+| 13:37:07.929 | GELEN | 0x26 | 17 | `26 01 ff 00 e9 a4 35 e7 01 1a 0c 01 00 19 95 1a 00` |
+
+Bu kayıt, aynı bundle için düşme bildirimi → açma isteği → içerik cevabı → eşya alma isteği → eşya alma cevabı zincirini canlı trafikte doğrular.
+
+### Alan eşleştirmeleri
+
+- İlk `0x23`: kaynak kodundaki `_recv_item_bundle_drop` düzeniyle uyumlu; entity/NPC ID ve bundle ID taşır. Bundle ID: `0x001A9519`.
+- Giden `0x24`: opcode sonrası `u32 bundle`; bundle ID `0x001A9519`. `send_bundle_open` ile uyumlu.
+- Gelen `0x24`: 42 bayt; opcode sonrası altı adet `u32 item_id + i16 amount`, ardından `u32 box` ve `u8 result`. `_recv_bundle_open` düzeniyle uzunluk ve alan sırası uyumludur. Sonuç baytı `00`.
+- Giden `0x26`: opcode sonrası `u32 bundle_id + u32 item_id`; bundle ID `0x001A9519`, item ID `0x35A4E900`. `send_item_get` ile uyumlu.
+- Gelen `0x26`: `result=1`, `slot_index=255`, `item_id=0x35A4E900`, `amount=487`, `total_gold=68634`, `box=0x001A9519`. Bu alan sırası kullanıcının paylaştığı `_recv_item_get` kaynak kodundaki `result==1` dalıyla birebir uyumludur.
+
+### Sınırlar ve yorum
+
+- Sunucu cevabındaki `result=1`, istemcinin `match result: 1` dalına girdiğini gösterir.
+- `slot_index=255` değeri, istemci kodundaki `slot_index >= INVENTORY_SLOT_COUNT` kontrolünü tetikleyebilecek bir değerdir. Bu nedenle yalnızca paket üzerinden eşyanın envantere başarıyla yazıldığını ileri sürmüyoruz.
+- Kullanıcı eşyayı elle aldığını bildirmiştir; paket zinciri bununla aynı zaman aralığında yakalanmıştır.
+- Bu bölüm yalnızca gözlem ve kaynak koduyla alan eşleştirmesidir. İstemci paket oluşturma/gönderme, şifreleme, sıra numarası, çerçeveleme, TCP veya oturum akışına müdahale edilmemiştir. Otomatik ganimet alma veya oyun komutu gönderimi eklenmemiştir.
+
