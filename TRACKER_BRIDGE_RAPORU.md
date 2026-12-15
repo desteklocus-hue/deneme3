@@ -465,3 +465,29 @@ Kullanıcı, canlı çalışan KO_Tracker ve native Godot istemcisinin `data/ko_
 **Yorum sınırı:** Opcode 65 ve 137'nin oyun protokolündeki anlamı yalnızca bu sayım/hex örneklerinden çıkarılmamıştır. Paket anlamlandırması ayrı kaynak/protokol kanıtıyla yapılmalıdır.
 
 **Bütünlük sınırı:** Bu telemetri, Net katmanında zaten mevcut olan mantıksal payload'ların kopyalarını taşır. Oyun istemcisinin gerçek paket oluşturma, oturum, crypto, sequence, frame, TCP ve gönderim akışına müdahale edildiğine dair bir bulgu yoktur. Native UI/loot otomasyonu hâlâ devre dışı/salt-okunur aşamadadır.
+
+
+## 24. Native analiz sonuçları UI'ya salt-okunur bağlandı (2026-12-15)
+
+Kullanıcının onayıyla GitHub main dalındaki `KO_Tracker.py` doğrudan güncellendi.
+
+**Kaynak değişikliği**
+- Önceki blob SHA: `bc0a301536f3c5b7ad39cf0965e5c63da9ef7d5c`.
+- Commit: `5a7a0b9669796513e389c0dd812a750abee56645`.
+- Yeni blob SHA: `2628834231e65b887b259feaacb8af130678d551`.
+- Yeni `update_native_display(result)` metodu, native analizörün karakter/target snapshot ve loot olaylarını mevcut Karakter/Savaş ve Loot tablolarına yansıtır.
+- `add_native_telemetry_record()`, `process_native_payload()` dönüşünden sonra bu UI renderer'ını çağırır.
+
+**UI davranışı**
+- Karakter HP, MP, EXP, seviye, gold ve konum alanları, native analizörün karakter snapshot'ı varsa güncellenir.
+- Hedef HP ve hasar özeti native analizörün kendi `combat_tracker` örneğinden alınır; browser analizörüne başvurulmaz.
+- `loot_drop`, `bundle_open_request`, `bundle_contents`, `item_get_request` ve `item_get_result` olayları mevcut loot tablosuna salt-okunur satır olarak eklenir.
+- Native renderer `update_character_display()`, `AutoLootManager.process_events()` veya `dispatch_auto_loot_action()` çağırmaz. Böylece bu yeni yol oyun komutu/otomatik loot eylemi başlatmaz.
+- Mevcut browser yakalama metotları ve oyun istemcisinin ağ gönderim kodu değiştirilmedi.
+
+**Henüz doğrulanmadı**
+- Bu commit yalnızca kaynak kodu güncellemesidir. Kullanıcının indirdiği yerel `KO_Tracker.py` üzerinde Python derleme ve canlı UI doğrulaması henüz yapılmadı.
+- Mevcut JSONL'deki opcode 65 ve 137'nin anlamları bu değişiklikte varsayılmadı veya değiştirilmedi.
+- Karakter ve loot ekranında görünür veri oluşması, ilgili opcode'ların ve karakter MYINFO paketinin gerçekten gelmesine bağlıdır.
+
+**Sıradaki doğrulama:** Güncel `KO_Tracker.py` dosyasını GitHub main'den indirip `python -m py_compile .\\KO_Tracker.py` çalıştırmak; sonra Tracker'ı yeniden başlatıp yalnızca mevcut canlı telemetriyi izlemek. Oyun içi komut veya loot gönderimi gerekmiyor.
