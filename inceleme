@@ -2437,3 +2437,18 @@ Kanıt sınırı:
 - Önceki ayrı HTTPRequest testinde `zone_elmo2004.pck` için HTTP 200, 51,526,596 byte, `GDPC`, mount=true ve terrain load=true doğrulanmıştı.
 - v3.33 itibarıyla yeni üretim `ensure()` → native HTTP indirme → diske yazma → mount → probe zinciri henüz gerçek oyun akışında çalıştırılmadı. Bu nedenle üretim entegrasyonu parser seviyesinde doğrulanmıştır; gerçek runtime başarı henüz iddia edilmemektedir.
 - Büyük PCK yanıtı HTTPRequest tarafından tek bir PackedByteArray olarak bellekte tutulur; büyük paketlerde bellek tüketimi runtime testinde izlenmelidir.
+
+
+## v3.34 — HTTPRequest yanıt boyutu sınırı düzeltildi; parser temiz (15.12.2026)
+
+İlk gerçek oyun akışında native PCK indirme denemesi:
+- Login/game sunucusu bağlantısı ve karakter seçimi başarılı oldu.
+- Bölge 2 için `zone_elmo2004` paketi istenirken Godot logu `HTTP indirme basarisiz (zone_elmo2004), result=7 code=200` verdi.
+- HTTP status 200 olduğundan sunucu isteği yanıtlamıştı; Godot HTTPRequest sonucu 7 ile gövde alımını reddetmişti.
+- Bu sonuç `HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED` ile eşleşir. 51,526,596 byte'lık PCK gövdesi daha önce ayrı HTTPRequest testinde alınmıştı.
+- Üretim fonksiyonundaki `http.body_size_limit = 0` satırı, `http.body_size_limit = -1` olarak değiştirildi. Kullanıcı değişiklikten önce `packs.gd.backup_bodylimit_20261215_112538` yedeğini aldı.
+- Godot 4.7.1 headless editor/parser kontrolü tekrar çalıştırıldı; `packs.gd` Parse Error veya Compile Error üretmedi. Yalnızca mevcut eksik `addons/ko_export/plugin.cfg` uyarısı görüldü.
+
+Durum:
+- HTTP yanıt boyutu sınırı ayarı düzeltildi ve parser temiz.
+- Aynı oyun bölgesi için runtime indirme/mount denemesi henüz bu düzeltmeden sonra tekrarlanmadı. Başarı henüz doğrulanmış değildir.
