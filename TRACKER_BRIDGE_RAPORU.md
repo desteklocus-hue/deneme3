@@ -603,3 +603,47 @@ Bu eşleşme KO_Tracker parser'ındaki `struct.unpack_from("<h", payload, 1)` ve
 **Açık kalan:** Canlı kayıtlarda decimal 36 (`0x24`) bundle-open ve decimal 38 (`0x26`) item-get paketleri henüz görülmedi. Bu nedenle gerçek sandık içeriği cevabı ve eşya alma cevabının telemetride yakalanması ayrı bir sonraki doğrulamadır.
 
 **Bütünlük sınırı:** Yalnızca kaynak kod ve mevcut kayıtlar incelendi. Dosya değişikliği veya oyun paketi gönderimi yapılmadı. TrackerBridge salt-okunur; oyun ağı/oturum/crypto/frame/TCP ve otomatik loot davranışı değiştirilmedi.
+
+
+## 28. Gerçek oturumda sandık açma ve eşya alma zinciri doğrulandı
+
+Kullanıcı, oyunda normal yöntemle bir ganimet sandığını açıp içinden bir eşyayı elle aldı. KO_Tracker'ın native telemetry kayıtlarında işlemle eşzamanlı beş paket yakalandı:
+
+| Zaman | Yön | Opcode | Uzunluk | Anlam |
+|---|---|---:|---:|---|
+| 13:37:04.547 | GELEN | 35 (0x23) | 7 | WIZ_ITEM_DROP |
+| 13:37:06.813 | GİDEN | 36 (0x24) | 5 | WIZ_BUNDLE_OPEN_REQ |
+| 13:37:06.930 | GELEN | 36 (0x24) | 42 | Sandık içerik cevabı |
+| 13:37:07.780 | GİDEN | 38 (0x26) | 9 | WIZ_ITEM_GET |
+| 13:37:07.929 | GELEN | 38 (0x26) | 17 | Eşya alma sonucu |
+
+### 28.1 Paket alanlarının doğrulanması
+
+- WIZ_ITEM_DROP ham paketi: `23 ae 2f 19 95 1a 00`
+  - Entity/NPC ID: 12206 (`ae 2f`, signed little-endian i16)
+  - Bundle ID: `0x001A9519` (`19 95 1a 00`)
+- Giden WIZ_BUNDLE_OPEN_REQ: `24 19 95 1a 00`
+  - İstek aynı bundle ID'yi taşır: `0x001A9519`.
+- Gelen sandık içerik cevabı 42 bayttır. Kaynak kodda doğrulanan altı adet `u32 item_id + i16 amount` slot düzenine göre ilk slot:
+  - Item ID: `0x35A4E900` (`00 e9 a4 35`)
+  - Amount: 487 (`e7 01`)
+  - Sonraki beş slot boş/zero.
+  - Bundle ID: `0x001A9519`
+  - Result byte: 0.
+- Giden WIZ_ITEM_GET: `26 19 95 1a 00 00 e9 a4 35`
+  - Bundle ID: `0x001A9519`
+  - İstenen item ID: `0x35A4E900`
+- Gelen WIZ_ITEM_GET cevabı:
+  `26 01 ff 00 e9 a4 35 e7 01 1a 0c 01 00 19 95 1a 00`
+  - Result: 1
+  - Slot index: 255 (`0xFF`)
+  - Item ID: `0x35A4E900`
+  - Amount: 487
+  - Total-gold alanı: `0x00010C1A` (68634)
+  - Bundle ID: `0x001A9519`
+
+### 28.2 Kesinleşen sonuç
+
+Gerçek istemci oturumunda loot drop → bundle open request → bundle contents → item get request → item get result sırası gözlemlendi. Sandık açma isteği, içerik cevabı, eşya alma isteği ve sonuç cevabı aynı bundle ID ile ilişkilidir. Eşya alma isteğindeki item ID, içerik cevabının ilk slotundaki item ID ile; sonuç cevabındaki item ID ve miktar da istek/içerik verileriyle eşleşmektedir.
+
+Bu, native telemetry hattının loot işleminin hem gelen hem giden mantıksal paketlerini yakaladığını doğrular. Test normal oyun istemcisinde kullanıcı tarafından elle yapıldı; KO_Tracker oyun paketi üretmedi veya göndermedi. Oyun ağ yolu, oturum yönetimi, şifreleme, sıra numarası, çerçeveleme ve TCP sahipliği değiştirilmedi. Otomatik loot etkinleştirilmedi.
