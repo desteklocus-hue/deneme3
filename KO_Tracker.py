@@ -2784,6 +2784,7 @@ class MainWindow(QMainWindow):
             return
 
         result = self.native_live_analyzer.process_native_payload(payload, direction)
+        self.update_native_display(result)
         self.native_packet_count += 1
         self.packet_count += 1
 
@@ -2841,6 +2842,73 @@ class MainWindow(QMainWindow):
             f"bytes={len(payload)} events={len(result['events'])} "
             f"errors={len(result['errors'])}"
         )
+
+    def update_native_display(self, result):
+        """Render native analyzer state without invoking automation or game actions."""
+        if not isinstance(result, dict):
+            return
+
+        character = result.get("character")
+        target = result.get("target")
+
+        if character and hasattr(self, "hp_value"):
+            hp = character.get("hp", "?")
+            max_hp = character.get("max_hp", "?")
+            mp = character.get("mp", "?")
+            max_mp = character.get("max_mp", "?")
+            exp = character.get("exp", "?")
+            max_exp = character.get("max_exp", "?")
+
+            self.hp_value.setText(f"{hp} / {max_hp}")
+            self.mp_value.setText(f"{mp} / {max_mp}")
+            self.exp_value.setText(str(exp))
+            self.hp_detail.setText("Can puanı (native)")
+            self.mp_detail.setText("Mana puanı (native)")
+            self.exp_detail.setText(f"Maksimum: {max_exp}")
+
+            name = character.get("name", "Bilinmiyor")
+            level = character.get("level", "?")
+            gold = character.get("gold", "?")
+            x = character.get("x", "?")
+            y = character.get("y", "?")
+            z = character.get("z", "?")
+            self.character_info.setText(
+                f"Karakter: {name} | Seviye: {level} | Gold: {gold}\n"
+                f"Konum: X: {x} | Y: {y} | Z: {z}"
+            )
+
+        if target and hasattr(self, "target_value"):
+            hp = target.get("hp", "?")
+            maximum = target.get("max_hp", "?")
+            damage = target.get("damage", 0)
+            self.target_value.setText(f"{hp} / {maximum}")
+            self.target_detail.setText(f"Toplam hasar: {damage} (native)")
+
+            summary = self.native_live_analyzer.combat_tracker.get_summary(
+                target.get("id")
+            )
+            self.combat_info.setText(
+                f"HEDEF ID: {target.get('id', '?')}\n"
+                f"Hedef HP: {hp} / {maximum}\n"
+                f"Bu hedefe toplam hasar: {summary['total_damage']}\n"
+                f"Vuruş sayısı: {summary['hit_count']} (native)"
+            )
+
+        # Loot olayları yalnızca tabloda gösterilir. AutoLootManager ve
+        # dispatch_auto_loot_action bu native salt-okunur yolda çağrılmaz.
+        for event in result.get("events", []):
+            if (
+                isinstance(event, dict)
+                and event.get("type", "").startswith(
+                    ("loot_", "bundle_", "item_get_")
+                )
+            ):
+                self.add_loot_event(event)
+
+        if result.get("events") and hasattr(self, "capture_status"):
+            self.capture_status.setText(
+                f"Native paket çözümlendi: {len(result['events'])} olay"
+            )
 
     def character_page(self):
         page, layout = self.page_container(
