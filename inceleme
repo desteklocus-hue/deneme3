@@ -2304,3 +2304,21 @@ Bulgular, önceki geçici `--script` testinin neden `Settings` globalini çözem
 Sonraki güvenli test yöntemi: proje içinde geçici Node sahnesi ve ona bağlı script oluşturup Godot'u proje modunda bu sahneyle çalıştırmak; test bitince yalnızca geçici dosyaları silmek. Oyun kaynak dosyaları değiştirilmeyecek.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell `project.godot` ve sahne listeleme çıktısı.
+
+
+## v3.27 — zone_elmo2004 PCK gerçek proje autoload ortamında başarıyla yüklendi (15.12.2026)
+
+Kullanıcı, proje modunda geçici test sahnesini `Godot_v4.7.1 --headless --path <project> res://__test_zone_terrain.tscn` ile çalıştırdı. Çıktı:
+
+- `SETTINGS_AUTOLOAD=true`
+- `MOUNT=true`
+- `TERRAIN_LOAD=true`
+- `MAP_SIZE=513`
+- `WORLD_SIZE=2048.0`
+- `TILE_COUNT=108`
+
+Bu, TEMP konumundaki `zone_elmo2004_test.pck` dosyasının Godot tarafından resource pack olarak mount edildiğini ve `world/terrain.gd` içindeki `load_zone("elmo2004")` fonksiyonunun gerçek proje autoload ortamında başarılı tamamlandığını doğrular. Önceki `--script` denemesindeki `Settings` derleme hatası test başlatma yönteminden kaynaklanıyordu; terrain/PCK hatası değildi.
+
+Test geçici sahnesi ve scripti `__test_zone_terrain.tscn` ile `__test_zone_terrain.gd` adlarıyla proje kökünde oluşturuldu. Bunlar test amaçlıdır; üretim kaynakları değiştirilmedi.
+
+Sonraki adım: HTTP indirme entegrasyonundan önce sunucunun `Accept-Encoding: identity` isteğine verdiği yanıtın ham PCK olduğunu doğrulamak. Böylece Godot HTTP istemcisinde sıkıştırma uyumluluğu belirsizliği azaltılacak.
