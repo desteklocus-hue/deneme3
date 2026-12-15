@@ -200,3 +200,34 @@ Kullanıcının autoload/net.gd ve net/connection.gd arama çıktısı, gelen pa
 **Henüz doğrulanmayan:** Kullanıcı çıktısı _extract_frame() içindeki crypto sonrasındaki server-prefix/sequence doğrulama satırlarını (yaklaşık 278–288) tam göstermiyor. Bu nedenle Tracker'a iletilecek payload'ın opcode öncesinde hangi ek prefix baytlarını içerip içermediği, byte kopyasının tam olarak hangi aşamada alınacağı ve yön alanının nasıl atanacağı için bu satırların tam içeriği ayrıca görülmelidir. Mevcut kanıt, _dispatch parametresinin opcode ile başlayan oyun payload'ı olduğunu gösteriyor (payload[0] opcode olarak okunuyor); ancak connection frame ayrıntılarının tümü bu çıktıdan raporlanamaz.
 
 **Değişiklik durumu:** Henüz hiçbir yerel dosya değiştirilmedi. Sonraki adım, _extract_frame() satırlarının tam içeriğini doğrulamak; ardından önce yedek/hash kontrolü yaparak Godot TrackerBridge Autoload ve Python native_telemetry receiver'ını uygulamak.
+
+
+## 14. Gelen frame çözümleme ve payload sınırı kesin doğrulandı (kullanıcının 2026-12-15 çıktısı)
+
+Kullanıcı net/connection.gd içindeki _extract_frame() fonksiyonunun tamamını ve autoload/net.gd içindeki _dispatch(), _unpack_compressed(), _unpack_batch() fonksiyonlarını sağladı.
+
+**Kesin gelen veri akışı:**
+1. _extract_frame() önce AA55 frame başlığını, u16 uzunluğu, toplam frame uzunluğunu ve 55AA kuyruk baytlarını kontrol ediyor.
+2. Frame body `_buffer.slice(at + 4, at + 4 + length)` ile alınıyor; okuma konumu ilerletiliyor ve frames_in artırılıyor.
+3. Crypto etkinse body `_crypt.crypt(body)` ile çözülüyor.
+4. Çözülmüş body'nin SERVER_PREFIX_SIZE kadar minimum uzunluğu kontrol ediliyor ve ilk u16 alanın SERVER_SIGNATURE ile eşleşmesi doğrulanıyor.
+5. Başarılı doğrulamadan sonra `body = body.slice(SERVER_PREFIX_SIZE)` uygulanıyor.
+6. Bu prefix'i çıkarılmış oyun payload'ı `_next` içine alınıyor; Net tarafında pop_payload() üzerinden `_dispatch(payload)` çağrılıyor.
+7. `_dispatch` payload[0] değerini opcode olarak kullanıyor. Dolayısıyla telemetri kancasının aldığı payload, frame başlığı/kuyruğu, şifreli gövde ve server signature/prefix değildir; opcode ile başlayan çözümlenmiş oyun paketidir.
+
+**Sıkıştırma ve grup paketleri:**
+- `_unpack_compressed()` sıkıştırılmış veriyi LZF ile açıyor ve `_dispatch(inflated)` çağırıyor.
+- `_unpack_batch()` alt paket uzunluklarını kontrol ediyor ve her `reader.bytes(sub_size)` için `_dispatch(...)` çağırıyor.
+- Bu yüzden `_dispatch` girişinde telemetri, ilk taşıyıcı paketle birlikte açılmış/ayrıştırılmış alt paketleri de görür. Tracker analizinde taşıyıcı opcode'ları ayrıca işaretlemek veya yalnızca oyun alt paketlerini analiz etmek mümkündür.
+
+**Giden veri sınırı:**
+Önceki kaynak çıktısında `Net.send(writer)` doğrudan `_conn.send_payload(writer.data)` çağırıyor. `writer.data`, KoConnection'ın crypto/sequence/frame işlemlerinden önceki oyun payload'ıdır. İleride giden telemetri eklenecekse `writer.data.duplicate()` gibi bir kopya alınarak, mevcut `_conn.send_payload(writer.data)` çağrısı ve sırası aynen korunmalıdır. Bu yalnızca kaynakta gözlem tasarımıdır; henüz uygulanmadı.
+
+**Entegrasyon tasarım kararı:**
+- İlk uygulama tek bir `TrackerBridge` Autoload ile sınırlı tutulacak.
+- Gelen paket kancası `_dispatch` girişinde; giden paket kancası `Net.send` girişinde olacak.
+- Bridge, yalnızca mevcut KO_Tracker HTTP `POST /bridge` endpoint'ine JSON telemetri yollar. Oyun bağlantısı/transport/crypto state'ine dokunmaz.
+- İlk sürümde telemetri HTTP gönderim kuyruğu sınırlı tutulmalı; HTTP isteği devam ederken gelen telemetriyi kaybetmemek için küçük bir bounded queue kullanılmalı. Bridge hatası oyun akışına exception veya bekleme taşımamalı.
+- Paket byte dizileri Base64 olarak taşınabilir; yön, opcode, byte uzunluğu ve monoton zaman damgası gibi alanlar eklenebilir. JSON mesajları makul batch boyutunda gönderilmelidir.
+
+**Değişiklik durumu:** Henüz yerel dosya değişikliği yok. Bir sonraki uygulama adımından önce KO_Tracker.py'nin güncel `handle_bridge_message` ve `LiveAnalyzer` giriş fonksiyonlarının tam ilgili satırları, ayrıca project.godot Autoload ekleme biçimi son kez doğrulanmalı; sonra yedek/hash alınıp değişiklik uygulanmalıdır.
