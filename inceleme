@@ -1982,3 +1982,45 @@ Sonuç: `İNENLER\\npcs.pck` dosyasının `ko1_original_clean\\packs\\npcs.pck` 
 Sonraki adım: Proxy açıkken native istemciyi yeniden başlatıp bölge/NPC yükleme konsol sonucunu kaydet.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 kaynak/hedef SHA-256 karşılaştırması (`ESIT : True`).
+
+
+## v3.14 — Native istemci dünyaya girdi; ikinci harita paketi eksik (15.12.2026)
+
+### 1. İlk haritada başarılı dünya girişi
+
+Kullanıcının 15.12.2026 tarihli native istemci konsol çıktısında:
+- Login ve oyun sunucusu bağlantıları kuruldu (`127.0.0.1:15100`, `127.0.0.1:15001`).
+- Hesap doğrulandı, karakter `Ugur` seçildi.
+- Bölge 21, konum `(325.7, 8.7, 338.1)` bildirildi.
+- Arazi `moradon_xmas` olarak yüklendi; boyut `512x512 m`.
+- Nesneler: 2714 parça; çarpışma: 8319 üçgen.
+- Su: 6 yüzey.
+- `Dunyaya girildi.` mesajı görüldü.
+- Ses ve efekt paketleri yüklendi; karakter ve Magic Bag bilgileri işlendi.
+
+Bu çıktı, Moradon haritasının ve oyun dünyasına girişin başarılı olduğunu doğrular.
+
+### 2. İkinci harita geçişindeki hata
+
+Kullanıcı harita değiştirdikten sonra:
+- `Bolge paketi alinamadi: zone_elmo2004` mesajı iki kez görüldü.
+- `Bolge yuklemesi birakildi (bolge 2, karakter secimi)` mesajı geldi.
+- Karakter seçimine dönüldü ve oyun sunucusuna yeniden bağlanma denendi.
+- Sonuç: `Successfully connected to Current server but failed logging into the game. (255)`
+
+### 3. Kesin sonuç ve sınır
+
+- `zone_moradon_xmas.pck` yerel mount akışı ve `npcs.pck` yerel mount akışı sonrasında Moradon'a giriş başarılı oldu.
+- İkinci harita geçişindeki görünen engel `zone_elmo2004` paketidir.
+- `zone_elmo2004.pck` dosyasının kaynak klasörde veya hedef `packs` klasöründe bulunup bulunmadığı henüz kontrol edilmedi.
+- Bu ikinci bölgenin mount edilmesi veya yüklenmesi henüz doğrulanmadı.
+
+### 4. Sonraki dar adım
+
+Yalnızca şu iki yolu kontrol et:
+- Kaynak: `C:\\Users\\LENOVO\\Desktop\\İNENLER\\zone_elmo2004.pck`
+- Hedef: `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\packs\\zone_elmo2004.pck`
+
+Dosya varlığı, boyut ve SHA-256 değerlerini kontrol et. Sonuç görülmeden kopyalama veya kod değişikliği yapma.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli proxy üzerinden native istemci konsol çıktısı.
