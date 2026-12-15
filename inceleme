@@ -1956,3 +1956,17 @@ Görünen doğrudan engel `npcs` paketidir. `npcs.pck` dosyasının hedef `packs
 Dosyaların varlığını, boyutlarını ve varsa SHA-256 değerlerini karşılaştır. Bu kontrol yapılmadan başka paket kopyalama veya kaynak kodu değişikliği yapma.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless editor ve proxy üzerinden native istemci konsol çıktıları.
+
+
+## v3.13 — npcs.pck hedef klasöre kopyalandı (15.12.2026)
+
+Kullanıcının PowerShell 5.1 çıktısında:
+- Kaynak `C:\\Users\\LENOVO\\Desktop\\İNENLER\\npcs.pck` mevcut; boyut 117,882,504 bayt.
+- Hedef `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\packs\\npcs.pck` artık mevcut; boyut 117,882,504 bayt.
+- Kaynak ve hedef boyutları eşit.
+- Bu çıktıdaki `Get-FileHash` sonuçları görünür olmadığından SHA-256 eşitliği henüz doğrulanmış sayılmaz.
+- NPC paketinin Godot tarafından mount edilmesi ve `res://converted/models/100.n3model` probe dosyasının görünmesi henüz test edilmedi.
+
+Sonraki adım: Kaynak ve hedef SHA-256 değerlerini ayrı ayrı alıp eşitliği doğrula. Ardından proxy üzerinden native istemciyi yeniden çalıştır ve NPC/zone yükleme sonucunu kaydet.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Get-Item` çıktısı.
