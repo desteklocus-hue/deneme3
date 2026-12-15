@@ -2341,3 +2341,17 @@ Yanıt:
 Bu test, `Accept-Encoding: identity` ile alınan yanıtın doğrudan PCK biçiminde olduğunu doğrular. Bu aşamada yalnızca `zone_elmo2004.pck` için doğrulanmıştır; diğer pack adları henüz ayrı ayrı doğrulanmadı.
 
 Sonraki doğrulama: aynı URL'yi Godot 4.7.1 `HTTPRequest` ile `Accept-Encoding: identity` kullanarak isteyip, dönen gövdenin uzunluğunu ve `GDPC` imzasını kontrol etmek; ardından dosyayı mount edip terrain yüklemesini tekrar çalıştırmak. Henüz `Packs.ensure()` üretim kodu değiştirilmedi.
+
+
+## v3.29 — Godot HTTPRequest indirme başarılı; test scriptinde header dönüştürme hatası (15.12.2026)
+
+Kullanıcı Godot 4.7.1 proje modunda `HTTPRequest` testini çalıştırdı. Çıktı:
+- `REQUEST_ERROR=0`
+- `HTTP_RESULT=0` (HTTPRequest başarı sonucu)
+- `HTTP_CODE=200`
+- `BODY_SIZE=51526596`
+- `BODY_MAGIC=GDPC`
+
+Dolayısıyla Godot'un kendi HTTPRequest'i aynı endpoint'ten 51,526,596 byte ham PCK gövdesini başarıyla aldı. Test scripti, response header döngüsünde `header` değerini String olarak almasına rağmen `get_string_from_ascii()` çağırdığı için 33. satırda durdu. Bu bir HTTP/indirme hatası değil; yalnızca test scriptindeki header yazdırma satırının tip hatasıdır. Dosyaya kaydetme, mount ve terrain yükleme satırlarına henüz ulaşılmadı.
+
+Sonraki adım: header satırını `var h = str(header)` olarak düzeltip testi yeniden çalıştırmak; indirme gövdesini diske yazma, mount ve terrain yükleme sonuçlarını doğrulamak. Üretim `packs.gd` hâlâ değiştirilmedi.
