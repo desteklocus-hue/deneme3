@@ -2205,3 +2205,19 @@ Kullanıcının Godot 4.7.1 headless çıktısı aynı süreçte şu sonuçları
 `elmo2004.terrain` kullanım noktalarını ve ilgili zone yükleyici kodunu bul. Özellikle `FileAccess.open`, `get_buffer`, `get_var`, `get_32`, `PackedByteArray` ve özel terrain parser çağrılarını incele. Ardından mount sonrası dosyanın `FileAccess.open()` ile açılıp açılmadığını ve boyutunu ölç. `ResourceLoader.load()` ile mount geçerliliği test etmeye devam etme.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı.
+## v3.22 — Harita dosyalarının özel KoTerrain okuyucusuyla işlendiğine dair kaynak noktaları bulundu (15.12.2026)
+
+Kullanıcının PowerShell 5.1 arama çıktısında `world/terrain.gd` için:
+- Satır 1: `class_name KoTerrain`.
+- Satır 162: `height_path` hazırlanıyor.
+- Satır 166: `FileAccess.open(height_path, ...)` ile harita verisi açılıyor.
+- Satır 202: `base_path` hazırlanıyor.
+- `world/self_test.gd:32544` civarında `terrain.load_zone(...)` çağrısı görülüyor.
+
+Bu bulgular `.terrain` dosyasının ResourceLoader tabanlı standart bir Godot kaynağı olarak değil, KoTerrain özel yükleme mantığıyla işlendiğini gösteriyor. `ResourceLoader.exists/load` false sonucu bu dosya için mount hatası kanıtı değildir. Mount sonrası FileAccess.file_exists true olması ve dizin listelemesinde dosyanın görünmesi önceki testlerle uyumlu.
+
+### Sonraki adım
+
+`world/terrain.gd` satır 140–230 ve `load_zone` fonksiyonunun başlangıcını/çağrıldığı yeri çevre satırlarıyla incele. Böylece mount edilmiş `zone_elmo2004.pck` dosyasının `KoTerrain.load_zone()` tarafından gerçekten okunabildiği test edilecek. Şimdilik üretim kodunda değişiklik yok.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String` çıktısı; `world/terrain.gd:1, 162, 166, 202` ve `world/self_test.gd:32544`.
