@@ -82,3 +82,22 @@ Bundan sonra Godot Autoload istemcisinin mevcut protokole uyumu tasarlanmalı; d
 **Yapılmayan:** Herhangi bir yerel dosya değiştirilmedi; TrackerBridge oluşturulmadı; yeni Autoload kaydı eklenmedi; oyun paketi veya ağ trafiğine müdahale edilmedi.
 
 **Kullanıcı teyidi:** Native istemciyi çalıştırma ve sunucuya giriş aşaması tamamlandı; bu entegrasyon raporunda tekrar test edilmeyecek.
+## 8. WebSocket kabul akışının doğrulanan ayrıntıları (kullanıcının 1991–2161 satır çıktısı)
+
+- 1995–2002: Sunucu durumu, bağlı istemciler, HTTP tamponları, mesajlar ve komut kuyrukları tutuluyor.
+- 2009–2015: QWebSocketServer oluşturuluyor ve 127.0.0.1:8765 üzerinde dinliyor.
+- 2017–2021: Ayrı QTcpServer 127.0.0.1:8766 üzerinde HTTP için dinliyor.
+- 2025–2040: Yeni WebSocket bağlantısında URL query içinden token okunuyor; _origin_allowed(socket.origin()) ve _token_ok(token) birlikte doğrulanıyor. Doğrulamayı geçmeyen bağlantı kapatılıyor. Kabul edilen istemci clients listesine ekleniyor ve _send_state(socket) çağrılıyor.
+- 2046–2050: İlk sunucu mesajı JSON biçiminde type=auto_loot ve enabled alanlarını içeriyor.
+- 2065–2072: enqueue_command() bir komut kimliği üretip command_queue içine koyuyor; bu mevcut yol Python → bağlı istemci komut kuyruğu olarak etiketlenmiş.
+- 2074 sonrası: HTTP istekleri ayrı QTcpServer üzerinden işleniyor.
+- 2135–2143: GET /health, servis adı, portlar ve enabled değerini döndürüyor.
+- 2145–2149: GET /messages son 50 mesajı döndürüyor.
+
+**Mimari sonuç:** TrackerBridge, KO_Tracker tarafında yeni bir sunucu açmamalı; mevcut 127.0.0.1:8765 WebSocket sunucusuna istemci olarak bağlanması hedeflenmeli. Ancak token ve Origin üretim/doğrulama kuralları henüz okunmadığından Godot bağlantı URL'si veya Origin davranışı kesinleştirilmedi.
+
+**Güvenlik notu:** İlk telemetri protokolü mevcut auto_loot kontrol mesajına karıştırılmamalı. Mevcut sunucuda Godot istemcisi için ayrı, salt okunur bir mesaj türü/işleyiş tasarlanması gerekir. Mevcut komut kuyruğu ve komut alma endpoint'leri bu aşamada kullanılmayacak.
+
+## 9. Bir sonraki inceleme
+
+KO_Tracker.py içinde _origin_allowed, _token_ok, _check_bridge_request, _read_http ve WebSocket mesajı kabul/işleme bağlantıları incelenecek. Bu doğrulama tamamlanmadan Godot kodu yazılmayacak.
