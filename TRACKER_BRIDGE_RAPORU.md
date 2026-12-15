@@ -678,3 +678,16 @@ Bu kayıt, aynı bundle için düşme bildirimi → açma isteği → içerik ce
 - Kullanıcı eşyayı elle aldığını bildirmiştir; paket zinciri bununla aynı zaman aralığında yakalanmıştır.
 - Bu bölüm yalnızca gözlem ve kaynak koduyla alan eşleştirmesidir. İstemci paket oluşturma/gönderme, şifreleme, sıra numarası, çerçeveleme, TCP veya oturum akışına müdahale edilmemiştir. Otomatik ganimet alma veya oyun komutu gönderimi eklenmemiştir.
 
+
+
+## 29. Eşya alma cevabındaki slot_index=255 ve istemci sınırı
+
+Kullanıcının yerel `scenes/ingame/ingame.gd` çıktısı şu sabitleri doğruladı:
+
+- `INVENTORY_SLOT_COUNT = 28` (`ingame.gd:424`); geçerli dizi indeksleri 0–27.
+- `_recv_item_get` içindeki `result == 1` dalı (`ingame.gd:20636-20646`) önce `window.answer_take(box, item_id, true)` çağırır. Ardından `slot_index >= INVENTORY_SLOT_COUNT` ise geri döner; aksi durumda `_add_dropped_to_inventory(slot_index, item_id, amount)` çağrılır.
+- `_add_dropped_to_inventory` (`ingame.gd:20718-20732`) geçerli indeksle envanter dizisini günceller.
+
+Canlı yakalanan `0x26` cevabında `result=1` ve `slot_index=255` idi. 255, 28 yuvalı envanterin geçerli indeksi değildir. Bu nedenle bu cevapta istemci, `_add_dropped_to_inventory` yoluyla eşyayı kendi envanter dizisine yazmaz. Bununla birlikte, `answer_take` çağrısı slot sınırı kontrolünden önce yapıldığı için pencerenin kendi durumuna etkisi ayrıca incelenmelidir.
+
+Bu bulgu, sunucunun olumlu sonuç kodu ile istemcinin envanter dizisine yazma işleminin aynı şey olmadığını gösterir. Sadece `result=1` üzerinden eşyanın oyuncunun envanterine yerleştiği sonucu çıkarılmamalıdır.
