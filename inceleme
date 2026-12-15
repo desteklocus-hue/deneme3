@@ -1568,3 +1568,100 @@ Komut, belirtilen PCK içindeki dosyaları listelemek için tasarlanmıştır; b
 GDRE'nin `--list-files` seçeneğiyle önce `index.pck`, ardından `pre.pck` içeriğini listele. Paket içi yolları görmeden yeni PCK üretme, patch uygulama veya proje kaynaklarını değiştirme.
 
 Kanıt kaynağı: Kullanıcının 14.12.2026 tarihli PowerShell çıktıları (`ingame.gd` 2865–2875, `packs.gd` 201–310, PCK dosya envanteri, üç probe için Test-Path sonuçları ve GDRE Tools v2.7.4 --help çıktısı).
+
+
+## v3.6 — İndirilen PCK envanteri ve native yerel paket yükleme noktası (15.12.2026)
+
+### 1. İndirilen paketlerin envanteri
+
+Kullanıcının PowerShell 5.1 çıktısına göre indirme klasörü:
+`C:\Users\LENOVO\Desktop\İNENLER`
+
+Klasörde toplam 12 dosya bulundu:
+
+| Dosya | Boyut (bayt) | Boyut (yaklaşık MB) |
+|---|---:|---:|
+| audio.pck | 4,008,908 | 3.82 |
+| chars.pck | 19,095,852 | 18.21 |
+| fx.pck | 16,721,440 | 15.95 |
+| gear.pck | 53,604,412 | 51.12 |
+| index.pck | 9,477,628 | 9.04 |
+| items.pck | 41,161,740 | 39.25 |
+| music.pck | 16,402,588 | 15.64 |
+| npcs.pck | 117,882,504 | 112.42 |
+| pre.pck | 2,921,316 | 2.79 |
+| shapes.pck | 12,083,424 | 11.52 |
+| ui.pck | 20,095,768 | 19.16 |
+| zone_moradon_xmas.pck | 19,378,788 | 18.48 |
+
+### 2. PCK başlık kontrolü
+
+Kullanıcının 15.12.2026 tarihli PowerShell başlık dökümünde 12 dosyanın tamamının ilk 16 baytı şu biçimde:
+
+`47-44-50-43-04-00-00-00-04-00-00-00-07-00-00-00`
+
+İlk dört bayt ASCII olarak `GDPC` değerine karşılık geliyor. Bu, dosyaların Godot PCK başlığı taşıdığını doğrular. Bu başlık kontrolü tek başına dosyanın tamamının sağlam olduğunu, içindeki tüm dosyaların doğrulandığını veya bu PCK'lerin mevcut proje sürümüyle uyumlu olduğunu kanıtlamaz.
+
+İndirilen `index.pck` için SHA-256:
+`D3B47745DAE26714E98EDDE9277F6267264D7FAE27178202F72393A4C3A1E718`
+
+Önemli fark: Bu `index.pck` 9,477,628 bayt. Önceki araştırma envanterinde kaydedilen index dosyası 9,307,284 bayttı. Dosyalar aynı kabul edilmemeli ve eski dosyanın üzerine yazılmamalıdır. Farklılığın nedeni bu aşamada belirlenmedi.
+
+### 3. Proje içindeki mevcut PCK klasörü
+
+Kullanıcının aynı PowerShell çıktısında:
+- Proje kökü: `C:\Users\LENOVO\Desktop\ko1_original_clean`
+- `ko1_original_clean\packs` içinde yalnızca `pre.pck` bulundu.
+- Mevcut `pre.pck` boyutu 2,921,316 bayt; indirilen `İNENLER\pre.pck` ile boyutu aynıdır.
+- Diğer 11 PCK henüz proje içindeki `packs` klasörüne yerleştirilmemiştir.
+
+Bu nedenle indirilen dosyaların varlığı doğrulandı; fakat native projeye kopyalanıp mount edildikleri doğrulanmadı.
+
+### 4. ensure() çağrı yolunun satır bazında netleştirilmesi
+
+Kullanıcının 15.12.2026 tarihli `autoload/packs.gd` PowerShell dökümü:
+
+`ensure(pack, probe)`, satır 201–217:
+- Önce `FileAccess.file_exists(probe)` kontrol edilir; probe varsa true döner.
+- Probe yoksa `Platform.has_lazy_packs()` kontrol edilir.
+- Bu kontrol false ise fonksiyon doğrudan false döner.
+- Yalnızca lazy-pack desteği varsa `_fetch_and_mount(pack, probe)` çağrılır.
+
+`_fetch_and_mount(pack, probe)`, satır 220–247:
+- `Transfer.new(pack, "packs/%s.pck" % pack, Platform)` ile paket yolu oluşturulur.
+- `Platform.lazy_pack_start()` başarısızsa `FETCH_NETWORK` döner.
+- Transfer tamamlanınca `ProjectSettings.load_resource_pack(transfer.local, false)` çağrılır.
+- Mount başarılı olsa bile probe dosyası ayrıca kontrol edilir.
+
+### 5. Native istemci için doğrudan sonuç
+
+Önceki v3.4 bölümünde `Platform.has_lazy_packs() = is_web()` olduğu kaynak koduyla doğrulandı. Native Windows'ta bu değer false olduğundan `ensure()`, probe dosyası mevcut değilse `_fetch_and_mount()` çağrısına hiç ulaşmaz.
+
+Bu yeni satır dökümüyle önemli ayrım kesinleşti:
+- İndirilen `zone_moradon_xmas.pck` dosyasını yalnızca `packs` klasörüne kopyalamak, mevcut `ensure()` kodunun onu otomatik mount edeceğini kanıtlamaz.
+- `ensure()` içinde probe kontrolünden sonra native yerel PCK'yi mount eden bir dal görünmüyor.
+- Bu nedenle native yerel paket desteği için `ensure()` akışına, lazy-pack kontrolünden önce yerel `packs/<pack>.pck` dosyasını bulup `ProjectSettings.load_resource_pack()` ile mount eden bir yol eklenmesi gerekir. Bu yalnızca koddan çıkan gerekli tasarım noktasıdır; henüz uygulanmış veya test edilmiş değildir.
+- Boot paketleri için ayrı `mount_boot_packs()` akışı vardır; bu bulgu, dinamik zone/NPC `ensure()` çağrısının mevcut davranışını açıklamaktadır.
+
+### 6. Güncellenmiş kesinlik tablosu
+
+- İndirilen 12 dosyanın klasörde bulunması: KULLANICI POWERSHELL ÇIKTISIYLA DOĞRULANDI.
+- 12 dosyanın tamamında GDPC PCK magic başlığı bulunması: DOĞRULANDI.
+- İndirilen index.pck SHA-256: KAYDEDİLDİ.
+- İndirilen index.pck'nin önceki envanterdeki index.pck ile aynı olması: DOĞRULANMADI; boyutları farklı.
+- Proje packs klasöründe yalnızca pre.pck bulunması: DOĞRULANDI.
+- ensure() fonksiyonunun native durumda probe yoksa yerel PCK mount etmeden false dönmesi: ÖNCEKİ platform.gd bulgusu ve yeni packs.gd satır dökümüyle DOĞRULANDI.
+- Diğer PCK'lerin proje klasörüne kopyalanması: HENÜZ YAPILMADI.
+- İndirilen PCK'lerin GDRE ile içerik/doğruluk kontrolü: HENÜZ YAPILMADI.
+- Yerel PCK mount dalının kodlanması: HENÜZ YAPILMADI.
+- Zone yüklemesi ve tam oyun alanına giriş: HENÜZ TEST EDİLMEDİ.
+
+### 7. Sonraki güvenli adım
+
+1. Önce indirilen `index.pck` ile önceki index dosyasının farklılığını açıklığa kavuştur; mevcut index üzerine yazma.
+2. GDRE `--list-files` ile özellikle `zone_moradon_xmas.pck`, `npcs.pck` ve boot paketlerinin dosya listelerini kontrol et.
+3. Kaynak değişikliğinden önce `ko1_original_clean` yedeği al.
+4. Ardından yalnızca `ensure()` için yerel PCK mount dalını ekle; önce tek bir paketle kontrollü mount testi yap.
+5. Zone ve NPC probe dosyaları görünür olduktan sonra oyun alanına giriş dene.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktıları (12 dosyalık PCK envanteri, GDPC başlık kontrolü, index SHA-256, proje packs klasörü ve `packs.gd` satır 201–247 dökümü).
