@@ -2288,3 +2288,19 @@ PCK mount işlemi başarılıdır. Ancak `--script` ile başlatılan geçici Sce
 Projeyi normal ana sahne/autoload başlangıç ortamında çalıştıran bir test sahnesi veya geçici proje içi test yolu kullanılmalı. `Settings` için sahte global oluşturarak gerçek çalışma ortamı taklit edilmemeli. Önce `project.godot` içindeki autoload tanımları ve ana sahne bilgisi kontrol edilmeli; sonra PCK mount ve `KoTerrain.load_zone("elmo2004")` gerçek autoload ortamında çağrılmalı.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı.
+
+
+## v3.26 — Proje autoload ve sahne başlangıç bilgileri doğrulandı (15.12.2026)
+
+Kullanıcının `project.godot` çıktısı:
+
+- `[autoload]` satır 26.
+- `Platform`, `Packs`, `Settings`, `SoundMgr`, `Session`, `Cursor`, `GameData`, `Net` autoload olarak tanımlı (satır 28–35).
+- Ana sahne: `res://scenes/login/login.tscn` (satır 15).
+- Mevcut sahne dosyaları: `scenes/login/login.tscn`, `scenes/charselect/charselect.tscn`, `scenes/ingame/ingame.tscn`.
+
+Bulgular, önceki geçici `--script` testinin neden `Settings` globalini çözemediğini destekliyor: test proje ana sahne/autoload başlangıç yolundan çalıştırılmamıştı.
+
+Sonraki güvenli test yöntemi: proje içinde geçici Node sahnesi ve ona bağlı script oluşturup Godot'u proje modunda bu sahneyle çalıştırmak; test bitince yalnızca geçici dosyaları silmek. Oyun kaynak dosyaları değiştirilmeyecek.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell `project.godot` ve sahne listeleme çıktısı.
