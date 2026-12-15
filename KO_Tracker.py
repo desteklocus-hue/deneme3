@@ -904,6 +904,38 @@ class LiveAnalyzer:
         )
         return result
 
+    def process_native_payload(self, payload, direction):
+        """Analyze an already-decoded logical game payload from the native client."""
+        result = {
+            "character": None,
+            "target": None,
+            "events": [],
+            "decoded_count": 0,
+            "errors": [],
+            "decoded_packets": [],
+        }
+
+        if direction not in ("GELEN", "GIDEN"):
+            result["errors"].append("Geçersiz native telemetry yönü")
+            return result
+
+        if not isinstance(payload, (bytes, bytearray)) or not payload:
+            result["errors"].append("Native payload boş veya bytes değil")
+            return result
+
+        try:
+            self._dispatch(bytes(payload), result, direction=direction)
+            result["decoded_count"] = 1 if result["decoded_packets"] else 0
+        except Exception as exc:
+            result["errors"].append(str(exc))
+
+        result["character"] = self.character.copy() or None
+        result["target"] = (
+            self.target_tracker.current.copy()
+            if self.target_tracker.current else None
+        )
+        return result
+
     def _dispatch(self, payload, result, depth=0, direction=None):
         if not payload or depth > 8:
             return
@@ -2390,6 +2422,8 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(STYLE)
 
         self.capture_service = None
+        self.native_live_analyzer = LiveAnalyzer()
+        self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
         self.auto_loot_manager = AutoLootManager()
@@ -2728,6 +2762,85 @@ class MainWindow(QMainWindow):
 
                 with open(log_path, "a", encoding="utf-8") as log:
                     log.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def add_native_telemetry_record(self, record):
+        """Display and analyze one native logical payload; never dispatch game actions."""
+        if not isinstance(record, dict):
+            return
+
+        direction = record.get("direction")
+        payload_b64 = record.get("payload_base64", "")
+        if direction not in ("GELEN", "GIDEN") or not isinstance(payload_b64, str):
+            return
+
+        try:
+            payload = base64.b64decode(payload_b64, validate=True)
+        except (ValueError, TypeError) as exc:
+            print("[NATIVE TELEMETRY] Base64 hatası:", exc)
+            return
+
+        if not payload or len(payload) > 65536:
+            print("[NATIVE TELEMETRY] Boş veya 64 KiB üzeri payload atlandı.")
+            return
+
+        result = self.native_live_analyzer.process_native_payload(payload, direction)
+        self.native_packet_count += 1
+        self.packet_count += 1
+
+        timestamp = str(record.get("timestamp") or datetime.now().isoformat(timespec="milliseconds"))
+        preview = payload.hex(" ")
+        values = [
+            timestamp,
+            direction,
+            str(payload[0]),
+            str(len(payload)),
+            preview[:180],
+        ]
+
+        row = self.packet_table.rowCount()
+        self.packet_table.insertRow(row)
+        for column, value in enumerate(values):
+            cell = QTableWidgetItem(str(value))
+            if column == 1:
+                cell.setForeground(
+                    QColor("#68b98a") if direction == "GELEN" else QColor("#e0ae62")
+                )
+            if column == 4:
+                cell.setToolTip(preview)
+            self.packet_table.setItem(row, column, cell)
+
+        if self.packet_table.rowCount() > 1000:
+            self.packet_table.removeRow(0)
+        self.packet_table.scrollToBottom()
+        self.packet_total.setText(
+            f"Toplam yakalanan paket: {self.packet_count} "
+            f"(native: {self.native_packet_count})"
+        )
+
+        if result["decoded_packets"] or result["events"] or result["errors"]:
+            log_path = Path(__file__).resolve().parent / "data" / "ko_native_packets.jsonl"
+            try:
+                log_path.parent.mkdir(parents=True, exist_ok=True)
+                log_record = {
+                    "time": datetime.now().isoformat(timespec="milliseconds"),
+                    "capture_time": timestamp,
+                    "source": "godot_native",
+                    "direction": direction,
+                    "payload_base64": payload_b64,
+                    "decoded_packets": result["decoded_packets"],
+                    "events": result["events"],
+                    "errors": result["errors"],
+                }
+                with log_path.open("a", encoding="utf-8") as log_file:
+                    log_file.write(json.dumps(log_record, ensure_ascii=False) + "\\n")
+            except Exception as exc:
+                print("[NATIVE TELEMETRY LOG] Yazma hatası:", exc)
+
+        print(
+            f"[NATIVE TELEMETRY] {direction} opcode={payload[0]} "
+            f"bytes={len(payload)} events={len(result['events'])} "
+            f"errors={len(result['errors'])}"
+        )
 
     def character_page(self):
         page, layout = self.page_container(
@@ -3226,6 +3339,20 @@ class MainWindow(QMainWindow):
         self.bridge_message_count += 1
 
         message_type = str(message.get("type", "unknown"))
+
+        if message_type == "native_telemetry":
+            records = message.get("records", [])
+            if not isinstance(records, list):
+                print("[NATIVE TELEMETRY] records alanı liste değil.")
+                return
+            for record in records[:32]:
+                self.add_native_telemetry_record(record)
+            if len(records) > 32:
+                print(
+                    f"[NATIVE TELEMETRY] Batch sınırı aşıldı; "
+                    f"{len(records) - 32} kayıt atlandı."
+                )
+            return
 
         if message_type == "runtime_probe":
             snapshot = message.get("runtime", {})
