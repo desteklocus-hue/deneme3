@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QFrame, QStackedWidget,
     QTableWidget, QTableWidgetItem, QHeaderView, QCheckBox,
-    QLineEdit, QMessageBox
+    QLineEdit, QMessageBox, QComboBox
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
@@ -3329,6 +3329,39 @@ class MainWindow(QMainWindow):
         layout.addWidget(manual_box)
         layout.addWidget(self.manual_send_status)
 
+        # Godot istemcisinde salt-okunur hedef tarama istegi.
+        target_box = QFrame()
+        target_box.setObjectName("Card")
+        target_layout = QVBoxLayout(target_box)
+        target_layout.setContentsMargins(16, 14, 16, 14)
+        target_layout.setSpacing(8)
+
+        target_title = QLabel("Hedef Tarama (salt-okunur)")
+        target_title.setObjectName("CardTitle")
+        target_layout.addWidget(target_title)
+
+        target_controls = QHBoxLayout()
+        target_mode_label = QLabel("Mod:")
+        self.target_scan_mode = QComboBox()
+        self.target_scan_mode.addItem("PvE — en yakin uygun yaratik", "pve")
+        self.target_scan_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
+        self.target_scan_button = QPushButton("HEDEFI TARA")
+        self.target_scan_button.setObjectName("Action")
+        self.target_scan_button.clicked.connect(self.request_target_scan)
+        target_controls.addWidget(target_mode_label)
+        target_controls.addWidget(self.target_scan_mode, 1)
+        target_controls.addWidget(self.target_scan_button)
+        target_layout.addLayout(target_controls)
+
+        self.target_scan_status = QLabel(
+            "Tarama yalnizca hedef adayini raporlar; hedef secmez, hareket etmez "
+            "ve oyun paketi gondermez. Godot tarafinda target_scan destegi gerekir."
+        )
+        self.target_scan_status.setObjectName("Subtitle")
+        self.target_scan_status.setWordWrap(True)
+        target_layout.addWidget(self.target_scan_status)
+        layout.addWidget(target_box)
+
         modules = [
             ("Otomatik SaldÃ„Â±rÃ„Â±", "Hedefe saldÃ„Â±rÃ„Â± kontrolÃƒÂ¼"),
             ("Otomatik YaratÃ„Â±k Arama", "Uygun hedefleri tarama"),
@@ -3392,6 +3425,22 @@ class MainWindow(QMainWindow):
 
 
 
+
+    def request_target_scan(self):
+        """Godot'tan salt-okunur PvE/PvP hedef taramasi ister."""
+        if not hasattr(self, "target_scan_mode"):
+            return
+
+        mode = str(self.target_scan_mode.currentData() or "pve")
+        payload = {"mode": mode}
+        command_id = self.tracker_server.enqueue_command("target_scan", payload)
+
+        self.target_scan_button.setEnabled(False)
+        self.target_scan_status.setText(
+            f"{mode.upper()} tarama istegi kuyruga alindi ({command_id}). "
+            "Godot istemci sonucu bekleniyor..."
+        )
+        print(f"[TARGET SCAN] Komut kuyruga alindi: {command_id} | {payload}")
 
     def send_manual_open_bundle(self):
         """Tek seferlik 0x24 sandık açma komutunu tarayıcı köprüsüne kuyruğa alır."""
@@ -3643,6 +3692,29 @@ class MainWindow(QMainWindow):
             f"[BRIDGE COMMAND] {command_type} | "
             f"{'OK' if success else 'HATA'} | {detail}"
         )
+
+        if command_type == "target_scan":
+            details = message.get("details") or {}
+            if hasattr(self, "target_scan_status"):
+                if success:
+                    target_id = details.get("target_id", details.get("id", "yok"))
+                    target_kind = details.get("target_kind", details.get("kind", ""))
+                    distance = details.get("distance", "")
+                    if target_id in (None, "", -1):
+                        self.target_scan_status.setText(
+                            f"{details.get('mode', '?').upper()} tarama tamamlandi: "
+                            "gecerli hedef bulunamadi."
+                        )
+                    else:
+                        self.target_scan_status.setText(
+                            f"Hedef bulundu | ID: {target_id} | Tur: {target_kind} | "
+                            f"Mesafe: {distance}"
+                        )
+                else:
+                    self.target_scan_status.setText(
+                        "Hedef tarama hatasi: " + str(detail)
+                    )
+                self.target_scan_button.setEnabled(True)
 
         if command_type == "loot_action":
             if hasattr(self, "manual_send_status"):
