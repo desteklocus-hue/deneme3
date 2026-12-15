@@ -739,3 +739,24 @@ GitHub `KO_Tracker.py` `LiveAnalyzer._dispatch` kodu incelendi:
 - Bu nedenle 3/4 sonuçları için oyuncu adı ve bundle eşleştirmesi Tracker tarafında eksik; `text2()` biçimi kaynak koddan/PacketReader'dan ayrıca doğrulanmadan bir metin ayrıştırıcısı eklenmemelidir.
 
 Bu inceleme yalnızca mevcut kaynak kodunun ve telemetry ayrıştırmasının okunmasıdır. KO_Tracker veya oyun istemcisinde bu adımda kod değişikliği yapılmadı; oyun paketleri üretilmedi/gönderilmedi ve otomatik ganimet etkinleştirilmedi.
+
+
+## 32. PacketReader.text2() metin alanı biçimi doğrulandı
+
+Kullanıcının yerel `net/packet_reader.gd:75-76` çıktısı:
+
+```gdscript
+func text2() -> String:
+    return KoText.decode(bytes(u16()))
+```
+
+Buna göre `text2()` alanı sıfır sonlandırmalı değildir. Önce `u16()` ile metin bayt uzunluğu okunur; ardından `bytes(count)` ile tam bu uzunlukta ham bayt alınır ve `KoText.decode()` ile String'e dönüştürülür. Dolayısıyla `WIZ_ITEM_GET` GELEN sonuç kodu 3/4'te kaynak handler'ın okuma sırası şöyledir:
+
+1. `u8(result)`
+2. `u32(item_id)`
+3. `text2()` = `u16(byte_length)` + `byte_length` adet metin baytı
+4. `u32(box)`
+
+Bu, önceki bölümde belirtilen result 3/4 parser eksikliğinin doğru alan sınırlarını belirler. Metnin karakter kodlaması `KoText.decode()` içinde tanımlıdır; bu adımda kodlama varsayımı yapılmamıştır. `u16()`/ham bayt okuma yardımcılarının byte-order ve sınır davranışı ile `KoText.decode()` uygulaması ayrıca incelenmeden Python parser değişikliği yapılmayacaktır.
+
+Bu adımda yalnızca kaynak kodu okundu ve rapor güncellendi. Oyun istemcisi ve KO_Tracker çalışma kodunda değişiklik yapılmadı; paket gönderimi/otomasyon yoktur.
