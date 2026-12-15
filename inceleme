@@ -1773,3 +1773,95 @@ Kesin sonuç: Target symbol kaynağı paketler arası bağımlılığa sahiptir.
 Önce `index.pck` dosyasını ayrı bir hedef klasöre GDRE ile çıkarıp iki `.n3tex` dosyasının fiziksel olarak mevcut olduğunu ve boyutlarını kontrol et. Ardından native istemcide index.pck'nin mount edilme sırasını ve kaynak görünürlüğünü doğrula. Kaynak kodu değişikliği veya PCK üzerine yazma bu doğrulama tamamlanmadan yapılmamalıdır.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String -SimpleMatch` çıktısı; `PCK_LISTELERI\index.pck.txt` satır 148–149.
+
+
+## v3.9 — Native istemcide yerel PCK envanteri ve dinamik mount düzeltmesi (15.12.2026)
+
+### 1. Sekiz başlangıç paketinin proje klasörüne kopyalanması
+
+Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktısına göre `C:\Users\LENOVO\Desktop\ko1_original_clean\packs` klasöründe şu sekiz paket bulunmaktadır:
+
+| Paket | Boyut (bayt) |
+|---|---:|
+| audio.pck | 4,008,908 |
+| chars.pck | 19,095,852 |
+| fx.pck | 16,721,440 |
+| gear.pck | 53,604,412 |
+| items.pck | 41,161,740 |
+| pre.pck | 2,921,316 |
+| shapes.pck | 12,083,424 |
+| ui.pck | 20,095,768 |
+
+Kullanıcı, `audio.pck`, `chars.pck`, `fx.pck`, `gear.pck`, `items.pck` ve `ui.pck` dosyalarının `İNENLER` klasöründen hedefe kopyalandığını PowerShell çıktısıyla doğruladı. `pre.pck` ve `shapes.pck` hedef klasörde zaten bulunuyordu.
+
+Bu sekiz ad, `converted/boot_packs.json` içindeki boot paket listesiyle eşleşir. Bu envanterin mevcut olması, her paketin Godot tarafından hatasız mount edildiğini tek başına kanıtlamaz.
+
+### 2. Proxy üzerinden native login ve karakter seçimi
+
+Kullanıcının 15.12.2026 tarihli native istemci konsol çıktısı:
+- Login sunucusuna `127.0.0.1:15100` üzerinden bağlanıldı.
+- Sunucu listesi alındı; Retro 1 listelendi.
+- Hesap doğrulandı.
+- Oyun sunucusuna `127.0.0.1:15001` üzerinden bağlanıldı.
+- Oyun sunucusu sürümü 1299 olarak bildirildi ve şifre açıldı.
+- Ulus ve iki karakter yuvası bilgisi alındı.
+- Karakter `Ugur` seçildi.
+- Sunucudan bölge 21 ve konum `(325.7, 8.7, 338.1)` bilgisi alındı.
+
+Bu çıktı, proxy üzerinden login/game bağlantısı, hesap doğrulama ve karakter seçimi aşamalarının başarılı olduğunu doğrular. Tam bölge yüklemesi ve oyun alanına giriş başarılı değildir.
+
+### 3. zone_moradon_xmas.pck dosyasının yerel kopyası
+
+Kaynak:
+`C:\Users\LENOVO\Desktop\İNENLER\zone_moradon_xmas.pck`
+
+Hedef:
+`C:\Users\LENOVO\Desktop\ko1_original_clean\packs\zone_moradon_xmas.pck`
+
+Boyut: 19,378,788 bayt.
+
+Kaynak ve hedef SHA-256 değerleri eşleşmektedir:
+`30C0860678760B1E1E1F0A3B806A0EFB66BCEC64B6E320DEE8154DDC2612EC17`
+
+Dolayısıyla zone PCK'nin proje `packs` klasörüne aynı içerikle kopyalandığı doğrulandı. Ancak bu kopyanın Godot tarafından mount edildiği henüz test edilmedi.
+
+### 4. ensure() fonksiyonunun mevcut native davranışı
+
+Kullanıcının 15.12.2026 tarihli `autoload/packs.gd` dökümünde:
+- `ensure(pack, probe)`, önce probe dosyasını kontrol eder.
+- Probe yoksa `Platform.has_lazy_packs()` false olduğunda doğrudan false döner.
+- Yerel `packs/<pack>.pck` dosyasını arayan veya mount eden bir dal mevcut `ensure()` gövdesinde görünmemektedir.
+- `_mount_boot_pack(pack, probe)`, `ProjectSettings.load_resource_pack("%s/%s.pck" % [BOOT_DIR, pack], false)` çağrısıyla yerel PCK mount edebilen mevcut yardımcı fonksiyondur.
+- `_note_mounted(pack)`, `_mounted` sözlüğünü ve `mount_serial` değerini günceller.
+
+Kullanıcının oyun konsolunda zone yüklemesinin `zone_moradon_xmas` aşamasında durması, zone dosyası proje klasöründe yokken alınan önceki test sonucudur. Zone PCK'nin kopyalanmasından sonra yeni bir oyun testi henüz yapılmamıştır.
+
+### 5. Kaynak değişikliği denemesi
+
+15.12.2026 tarihinde `packs.gd` için şu yedek oluşturuldu:
+`C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\packs.gd.backup_20261215_101140`
+
+`ensure()` fonksiyonunu metin eşleşmesiyle değiştirmeyi deneyen PowerShell betiği, eski bloğu birebir bulamadığı için hata verdi:
+`ESKI ensure blogu birebir bulunamadi. Dosya degistirilmedi.`
+
+Betiğin kontrolü gereği bu denemede `packs.gd` değiştirilmedi. Sonraki düzenleme, satır sonu ve girinti farklılıklarından etkilenmeyen fonksiyon sınırı eşleştirmesiyle yapılmalı; değişiklik öncesi yedek korunmalıdır.
+
+### 6. Güncel kesinlik tablosu
+
+- Sekiz boot PCK dosyasının proje `packs` klasöründe bulunması: KULLANICI POWERSHELL ÇIKTISIYLA DOĞRULANDI.
+- Proxy üzerinden login ve game bağlantısı, hesap doğrulama ve karakter seçimi: KONSOL ÇIKTISIYLA DOĞRULANDI.
+- `zone_moradon_xmas.pck` dosyasının proje klasörüne kopyalanması: DOĞRULANDI; kaynak/hedef SHA-256 eşleşiyor.
+- Yerel zone PCK'nin Godot tarafından mount edilmesi: HENÜZ TEST EDİLMEDİ.
+- Boot PCK'lerin tamamının runtime'da başarıyla mount edilmesi: HENÜZ AYRI AYRI DOĞRULANMADI.
+- Native `ensure()` içinde yerel PCK mount dalı: HENÜZ UYGULANMADI.
+- Tam bölge yüklemesi ve oyun alanına giriş: HENÜZ DOĞRULANMADI.
+- `packs.gd` dosyasının son başarısız betik denemesinde değişmesi: DEĞİŞMEDİ; yedek mevcut.
+
+### 7. Sonraki kontrollü adım
+
+1. `ensure()` fonksiyonunu, fonksiyon başlangıcı ile `_fetch_and_mount()` başlangıcı arasındaki aralığı esas alan güvenli bir değişiklikle güncelle.
+2. Yeni dalda önce `packs/<pack>.pck` dosyasının varlığını kontrol et; varsa `ProjectSettings.load_resource_pack()` ile mount et ve `_note_mounted()` çağır.
+3. Probe dosyası mount sonrasında görünmüyorsa hata döndür. Yerel paket yoksa mevcut web lazy-fetch davranışını koru.
+4. Önce `zone_moradon_xmas` için test et; ardından zone başarılı olursa `npcs` paketinin mount edildiğini ve `res://converted/models/100.n3model` probe dosyasının göründüğünü doğrula.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktıları (boot PCK kopyalama envanteri, zone PCK kaynak/hedef SHA-256 ve boyutu, `packs.gd` satır dökümü ve başarısız değişiklik betiği); native Godot konsol çıktısı.
