@@ -2057,3 +2057,47 @@ Yalnızca şu tanımları bulup çevre satırlarıyla incele:
 Sonraki değişiklikten önce `Transfer` ve `Platform` uygulamalarının native ortamda kullanılabilirliği kanıtlanmalı; mevcut web/lazy-pack davranışı bozulmamalıdır.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String` çıktısı (`autoload/packs.gd` satırları 201–258).
+
+
+## v3.16 — Lazy-pack indirme katmanının web'e özel olduğu doğrulandı (15.12.2026)
+
+### 1. Transfer sınıfı ve parça aktarımı
+
+Kullanıcının PowerShell 5.1 kaynak dökümünde `autoload/packs.gd` içindeki `Transfer` sınıfı (satır 81–98) doğrulandı:
+- `pack`, `file`, `local`, `source` ve `KoPackWriter` alanları bulunuyor.
+- `file`, `BOOT_DIR/<pack>.pck` biçiminde kuruluyor.
+- `local`, indirme tamamlandığında yazılacak yerel dosya yolunu temsil ediyor.
+- `source`, aktarım durumunu ve baytlarını sağlayan Platform nesnesi olarak atanıyor.
+
+`_transfer_step()` (satır 269–297):
+- `source.lazy_pack_state(file)` ile aktarım fazını ve boyut/offset bilgilerini okuyor.
+- `chunk` fazında `lazy_pack_take(file)` ile baytları alıp `KoPackWriter` üzerinden hedef dosyaya yazıyor.
+- `done` fazında writer tamamlanmasını doğruluyor.
+- `failed` veya beklenmeyen fazlarda aktarımı hata olarak sonlandırıyor.
+- Başarısızlıkta writer abort ediliyor ve `lazy_pack_release(file, false)` çağrılıyor.
+
+### 2. Platform.gd'nin web'e bağımlılığı
+
+Kullanıcının aynı dökümünde `autoload/platform.gd` satır 536–582 doğrulandı:
+- `has_lazy_packs()` doğrudan `is_web()` döndürüyor.
+- `lazy_pack_start()`, yalnızca web ortamında `Module.ko.packs.load(...)` JavaScript çağrısını çalıştırıyor.
+- `lazy_pack_state()`, web dışındaysa geçerli JS durumu elde edemiyor ve `{"phase":"broken"}` döndürüyor.
+- `lazy_pack_take()`, web dışındaysa boş `PackedByteArray` döndürüyor.
+- `lazy_pack_release()`, yalnızca web ortamında JavaScript release fonksiyonunu çağırıyor.
+- `content_sha()` da web ortamında `Module.ko.packs.sha` üzerinden çalışıyor.
+
+### 3. Kesin sonuç
+
+Native indirme engeli yalnızca `ensure()` içindeki `has_lazy_packs()` kontrolü değildir. Mevcut aktarımın durum/bayt kaynağı olan `Platform.lazy_pack_*` fonksiyonlarının tamamı JavaScript `Module.ko.packs` uygulamasına bağlıdır. Bu nedenle kontrolü kaldırmak native indirmeyi etkinleştirmez; mevcut kod native ortamda `broken` durumuna düşer veya boş bayt alır.
+
+Mevcut `Transfer` + `KoPackWriter` yapısı yeniden kullanılabilir; ancak native tarafta HTTP isteği başlatan, indirme durumunu/ilerlemesini sağlayan ve gelen baytları sunan ayrı bir kaynak adaptörü gerekir. Sunucu paket URL'si ve erişim yöntemi henüz bu dökümde doğrulanmadı.
+
+### 4. Sonraki dar inceleme
+
+- Proje kaynaklarında `Module.ko.packs` JavaScript uygulamasının nerede tanımlandığını bul.
+- `BOOT_DIR`, `Transfer.local` ve mevcut web paket yükleyicisinin kullandığı gerçek URL/CDN/path oluşturma mantığını incele.
+- Bu URL ve yanıt biçimi doğrulandıktan sonra native `HTTPRequest`/dosya indirme adaptörünü tasarla.
+- Web lazy-pack yolunu koru; native yolu ayrı dallandır.
+- Değişiklik öncesi `platform.gd` ve `packs.gd` yedeği al; Godot headless parser kontrolü ve eksik zone paketiyle kontrollü runtime testi yap.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 dökümü; `packs.gd` satır 81–98, 269–302 ve `platform.gd` satır 536–582.
