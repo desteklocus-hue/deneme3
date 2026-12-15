@@ -1970,3 +1970,15 @@ Kullanıcının PowerShell 5.1 çıktısında:
 Sonraki adım: Kaynak ve hedef SHA-256 değerlerini ayrı ayrı alıp eşitliği doğrula. Ardından proxy üzerinden native istemciyi yeniden çalıştır ve NPC/zone yükleme sonucunu kaydet.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Get-Item` çıktısı.
+
+
+### v3.13 ek doğrulama — NPC paket kopyasının SHA-256 eşitliği
+
+Kullanıcının sonraki PowerShell 5.1 çıktısında kaynak ve hedef SHA-256 değerleri birebir eşleşti:
+`8D1A3DB542B1897ED1CB78708D1E1CA385B3F405A80EA663EAAC508696510757`
+
+Sonuç: `İNENLER\\npcs.pck` dosyasının `ko1_original_clean\\packs\\npcs.pck` hedefine kopyalanan içeriği kaynakla bayt düzeyinde aynı SHA-256 özetiyle doğrulandı. Bu, dosyanın doğru kopyalandığını kanıtlar; Godot runtime mount veya NPC probe görünürlüğünü henüz kanıtlamaz.
+
+Sonraki adım: Proxy açıkken native istemciyi yeniden başlatıp bölge/NPC yükleme konsol sonucunu kaydet.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 kaynak/hedef SHA-256 karşılaştırması (`ESIT : True`).
