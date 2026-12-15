@@ -392,3 +392,31 @@ Kullanıcının PowerShell çıktılarıyla son yerel durum doğrulandı.
 **Sonuç ve sınır:** Godot GDScript/Autoload parse kontrolü başarılıdır. Bu sonuç HTTP telemetri aktarımının, KO_Tracker Python alıcısının veya canlı oyun oturumunda paket gözleminin çalıştığını henüz kanıtlamaz. Gerçek oyun transport, crypto, sequence, frame ve TCP gönderim sahipliği yollarında değişiklik yapılmamıştır.
 
 **Sıradaki adım:** Güncel KO_Tracker.py kaynağını yeniden alıp native type=native_telemetry alıcısını ve LiveAnalyzer.process_native_payload() girişini mevcut kod yapısına göre uygulamak; öncesinde yerel dosyanın yedeğini ve SHA256 değerini doğrulamak.
+
+
+## 21. KO_Tracker Python tarafında native telemetry alıcısı eklendi (2026-12-15)
+
+Kullanıcının isteğiyle KO_Tracker.py doğrudan GitHub main dalında güncellendi; yerel yedek alınmadı.
+
+**Dosya / değişiklikler**
+- Dosya: KO_Tracker.py
+- Önceki blob SHA: 143b0dd9d3ca3bfea892ab539cb1bb27b8cf1618
+- İlk güncelleme commit'i: c3b496ce616469e967b3b741b97c05b3816b4eee
+- JSONL satır sonu düzeltme commit'i: 8d8f75317bd57604d44fab20b0cad6ebe9699286
+- Son blob SHA: bc0a301536f3c5b7ad39cf0965e5c63da9ef7d5c
+
+**Uygulanan davranış**
+1. LiveAnalyzer.process_native_payload(payload, direction) eklendi. Native istemcinin zaten çözdüğü mantıksal payload bytes olarak doğrudan mevcut _dispatch() fonksiyonuna aktarılır. Browser /tcp/ kontrolü, browser frame ayrıştırması ve browser crypt çözümü bu yolda çalıştırılmaz.
+2. MainWindow için ayrı native_live_analyzer ve native_packet_count oluşturuldu. Native analizör browser LiveAnalyzer oturum/anahtar durumundan ayrıdır.
+3. add_native_telemetry_record(record) eklendi. GELEN/GIDEN yönünü, base64 verisini ve 64 KiB üst sınırını doğrular; payload'ı Paket İzleme tablosuna işler ve data/ko_native_packets.jsonl dosyasına kaydeder.
+4. handle_bridge_message() içinde type=native_telemetry dalı eklendi. En fazla 32 kaydı işler ve bu mesaj türünde browser WebSocket/runtime durum işleyişine devam etmeden return eder.
+5. JSONL yazımındaki satır ayırıcı gerçek newline olarak düzeltildi.
+
+**Önemli güvenlik/sınır**
+- Native telemetry yolu yalnızca gözlem ve analiz yapar. update_character_display() çağırmaz; çünkü mevcut UI metodu auto-loot dispatch davranışı da tetikleyebilir. Bu nedenle bu ilk aşamada native kayıtlar Paket İzleme tablosuna ve JSONL dosyasına gider; karakter/loot UI güncellemesi henüz bağlanmamıştır.
+- Native yol browser oturum anahtarını veya browser transport sayaçlarını değiştirmez.
+- Oyun istemcisinin Net.send, KoConnection, crypto, sequence, frame veya TCP akışına müdahale eklenmedi.
+- Bu commitler kaynak kodu güncellemesini doğrular; Python sözdizimi/çalışma zamanı testi ve Godot->HTTP->KO_Tracker uçtan uca aktarım testi henüz yapılmadı.
+
+**Sonraki doğrulama**
+GitHub'daki güncel KO_Tracker.py indirildikten sonra Python 3.12 ile python -m py_compile KO_Tracker.py çalıştırılmalı. Ardından oyun bağlantısı veya paket gönderimi yapmadan, TrackerBridge HTTP alıcısına sahte/zararsız bir telemetry kaydıyla uçtan uca alım doğrulanmalı.
