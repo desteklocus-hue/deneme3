@@ -876,3 +876,33 @@ Commit: `18dcee17a53d5a9e24a11015c1d061dc3cd628b6`.
 ### Doğrulama durumu
 
 Canlı result 3/4 paketi henüz elde olmadığı için ayrıştırıcı henüz gerçek result 3/4 verisiyle doğrulanmış değildir. Kullanıcı tarafında Python derleme kontrolü ve sonraki uygun canlı kayıtla doğrulama yapılmalıdır.
+
+
+## 36. Yeni canlı oturumda bundle contents ve iki item-get sonucu doğrulandı
+
+Kullanıcının 2026-12-15 tarihli yeni native oturum çıktısında aynı bundle için şu event'ler KO_Tracker tarafından ayrıştırıldı:
+
+### Sandık içeriği
+
+- Event: `bundle_contents`
+- Bundle ID: `1868874`
+- Result: `0`
+- Slot 0: item ID `900000000`, amount `373`
+- Slot 1: item ID `140210048`, amount `1`
+
+### Eşya alma sonuçları
+
+| Result | Slot | Item ID | Amount | Total gold | Bundle ID |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 255 | 900000000 | 373 | 69296 | 1868874 |
+| 1 | 6 | 140210048 | 1 | 69296 | 1868874 |
+
+Her iki sonuç da aynı bundle ID ile eşleşiyor ve item ID/miktar değerleri sandık içeriğindeki iki slotla birebir örtüşüyor. Bu canlı örnek, Tracker'ın bundle içeriğini ve aynı sandıktan gelen birden fazla result=1 item-get cevabını doğru event alanlarına ayırdığını doğrular.
+
+`slot=255` ilk cevapta altın item'ına ait alan olarak kaydedilmiştir; bunu normal envanter yuvası olarak yorumlamıyoruz. İkinci cevapta normal eşya için slot 6 raporlanmıştır. `total_gold=69296` her iki yanıtta aynıdır.
+
+### Doğrulama sınırı
+
+Bu kayıt result=1 ayrıştırmasını ve bundle/slot/item/miktar eşleşmesini canlı olarak doğrular. Result 3/4 taker-name ayrıştırıcısı için hâlâ gerçek result 3 veya 4 paketi görülmüş değildir; bu yeni kayıt o dalı doğrulamaz. Result 5 de bu örnekte gözlenmemiştir.
+
+Bu testte oyun işlemleri kullanıcı tarafından native istemcide normal şekilde yapılmıştır. Tracker yalnızca telemetriyi okumuştur; oyun paketi üretimi/gönderimi, oturum, şifreleme, sıra numarası, frame/TCP yolu ve otomatik loot davranışı değiştirilmemiştir.
