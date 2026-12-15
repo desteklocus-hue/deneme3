@@ -2114,3 +2114,37 @@ Kullanıcının 15.12.2026 tarihli PowerShell çıktısında, `ko1_original_clea
 Sonuç: Native HTTP indirmesini doğru sunucuya bağlamak için URL henüz kanıtlanmış değil. Proxy oyun soket portları paket dosyası sunucusu kabul edilmemeli. Bir sonraki inceleme, tarayıcı launcher/HTML/JS asset'lerinin bulunduğu dizini veya ağ yakalamasındaki gerçek PCK isteğini bulmaya odaklanmalı. URL ve HTTP yanıt biçimi doğrulanmadan native HTTP kodu yazılmamalı.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell arama çıktısı; `autoload/packs.gd:48–49, 96` ve `autoload/platform.gd:513–582`.
+
+## v3.18 — PCK indirme endpoint'i tarayıcı Network kaydından doğrulandı (15.12.2026)
+
+Kullanıcının Chrome DevTools Network panelinden paylaştığı gerçek zone_elmo2004.pck isteği:
+
+- Request URL: https://play.mykoretro.com/packs/zone_elmo2004.pck?launcher
+- Method: GET
+- Status: 200 OK
+- Response Content-Type: application/octet-stream
+- Response Content-Length: 25637051 (25.637.051 bayt)
+- Response Content-Encoding: br (Brotli)
+- ETag: "af852aeab8391461dec20c09e7630b04"
+- cf-cache-status: DYNAMIC
+- Request Referer: https://play.mykoretro.com/
+- Paylaşılan request header'larında Authorization, Cookie veya özel oturum token'ı görünmüyor. Bu, yalnızca bu yakalanan istekte böyle bir başlığın gönderilmediğini kanıtlar; tüm paketler/oturumlar için genelleme yapılmamalıdır.
+
+### Kesin sonuç
+
+Paketler aynı origin altında şu URL kalıbından isteniyor:
+
+https://play.mykoretro.com/packs/{pack_name}.pck?launcher
+
+Native istemcinin zone_elmo2004 gibi eksik paketleri bu HTTP GET adresinden alması teknik olarak mümkün görünüyor. Ancak Content-Encoding: br nedeniyle Content-Length değerini diske yazılacak PCK dosyasının açılmış boyutu olarak yorumlamamak gerekir. HTTP istemcisi Brotli içeriğini otomatik açıyor mu, yoksa ham sıkıştırılmış gövde mi sunuyor; ayrıca doğrulanmalıdır. ETag/If-Range veya Range desteği de henüz test edilmedi.
+
+### Bir sonraki kontrollü adım
+
+Kod değiştirmeden önce PowerShell/.NET veya Godot HTTP istemcisiyle aynı URL'ye GET yapıp:
+1. HTTP durumunu ve response header'larını kaydet,
+2. alınan gövdenin ilk baytlarını ve toplam dosya boyutunu kontrol et,
+3. indirilen dosyanın PCK olarak ProjectSettings.load_resource_pack() ile açılabildiğini doğrula.
+
+Bu test başarılı olursa native indirme adaptörü packs.gd içindeki mevcut yerel PCK mount akışına bağlanabilir. Web Module.ko.packs lazy-pack yolu korunmalı; native HTTP yolu ayrı ele alınmalıdır.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Chrome DevTools Network çıktısı; GET /packs/zone_elmo2004.pck?launcher → 200 OK.
