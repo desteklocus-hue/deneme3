@@ -325,3 +325,44 @@ Kullanıcının PowerShell çıktılarıyla iki yerel değişiklik doğrulandı:
 - Oyun istemcisinin socket, crypto, sequence, frame ve gerçek gönderim yolu değiştirilmedi; henüz yalnızca Autoload kaydı ve yeni bridge script dosyası oluşturuldu.
 - Sonraki kod adımı, mevcut kaynak satırlarına göre `Net.send()` öncesinde giden payload'ın kopyasını ve `Net._dispatch()` içinde açılmış oyun payload'ını salt-okunur olarak gözlemlemektir. Değişiklik öncesi `net.gd` yedeği ve SHA256 alınmalıdır.
 
+
+
+## 19. Net.send ve Net._dispatch salt-okunur telemetri kancaları yerelde eklendi (2026-12-15)
+
+Kullanıcının PowerShell çıktısıyla `autoload/net.gd` dosyasındaki iki gözlem çağrısı ve dosya hash'i doğrulandı.
+
+**Değişiklik öncesi yedek ve hash:**
+- İlk salt-okunur incelemede alınan yedek: `C:\\Users\\LENOVO\\Desktop\\ko1_original_clean\\autoload\\net.gd.backup_trackerbridge_20261215_130025`.
+- Yedek alınırken kaynak dosya SHA256: `B78ABEA5E9226B89B87BA1F0EB15735948FBAF08FB261D63F2F0405EC0AE187F`.
+- İlk patch denemesi satır sonu/girinti eşleşmesi nedeniyle durdu ve dosyayı değiştirmedi.
+- Yanlış yerleşimli ara deneme ayrıca `net.gd.backup_misaligned_20261215_130209` adıyla korundu.
+- Doğru yerleşim, temiz yedek `net.gd.backup_before_hooks_20261215_130138` üzerinden yeniden kuruldu.
+
+**Giden gözlem — doğrulandı:**
+```gdscript
+func send(writer: PacketWriter) -> void :
+        TrackerBridge.observe_payload("GIDEN", writer.data.duplicate())
+        _conn.send_payload(writer.data)
+```
+Gözlem, gerçek gönderim çağrısından önce yalnızca `writer.data` kopyasını aktarır. Asıl `_conn.send_payload(writer.data)` çağrısı ve argümanı korunmuştur.
+
+**Gelen gözlem — doğrulandı:**
+```gdscript
+        var opcode: = payload[0]
+        if opcode != Op.WIZ_COMPRESS_PACKET and opcode != Op.WIZ_CONTINOUS_PACKET and opcode != Op.WIZ_VERSION_CHECK:
+                TrackerBridge.observe_payload("GELEN", payload.duplicate())
+        var reader: = PacketReader.new(payload, 1)
+```
+Gözlem, opcode alındıktan sonra ve PacketReader oluşturulmadan önce çalışır. Sıkıştırma, paket grubu ve sürüm kontrol opcode'ları bu noktada hariç tutulur. Gelen payload'ın kopyası aktarılır; PacketReader aynı orijinal payload'ı kullanır.
+
+**Son yerel dosya SHA256:**
+- `autoload/net.gd`: `3C37C8E84290C138C254EDF601509EB5B7988BF314FCFE6255B82C37B4E9D946`.
+
+**Bütünlük değerlendirmesi:**
+- `Net.send()` içindeki gerçek `_conn.send_payload(writer.data)` çağrısı değiştirilmedi.
+- `Net._dispatch()` içindeki PacketReader, match ve paket dispatch akışı değiştirilmedi; yalnızca gözlem koşulu eklendi.
+- `KoConnection`, crypto, sequence, frame ve TCP katmanlarında değişiklik yapılmadı.
+- Bu doğrulama kaynak dosya yerleşimi ve hash doğrulamasıdır; Godot parse/derleme veya çalışma testi henüz yapılmış değildir.
+- TrackerBridge'in HTTP gönderim başarısı ve KO_Tracker tarafındaki `native_telemetry` alıcısı henüz doğrulanmadı.
+
+**Sıradaki adım:** Godot 4.7.1 ile headless editor/parse kontrolü yaparak GDScript ve Autoload hatalarını yakalamak. Başarılı parse sonrasında KO_Tracker Python tarafında `native_telemetry` handler'ı hazırlanacak. Oyun login/bağlantı testi bu adımın amacı değildir ve yeniden istenmeyecektir.
