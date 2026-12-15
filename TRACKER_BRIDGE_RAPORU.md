@@ -760,3 +760,22 @@ Buna göre `text2()` alanı sıfır sonlandırmalı değildir. Önce `u16()` ile
 Bu, önceki bölümde belirtilen result 3/4 parser eksikliğinin doğru alan sınırlarını belirler. Metnin karakter kodlaması `KoText.decode()` içinde tanımlıdır; bu adımda kodlama varsayımı yapılmamıştır. `u16()`/ham bayt okuma yardımcılarının byte-order ve sınır davranışı ile `KoText.decode()` uygulaması ayrıca incelenmeden Python parser değişikliği yapılmayacaktır.
 
 Bu adımda yalnızca kaynak kodu okundu ve rapor güncellendi. Oyun istemcisi ve KO_Tracker çalışma kodunda değişiklik yapılmadı; paket gönderimi/otomasyon yoktur.
+
+
+## 32. `PacketReader.text2()` biçimi doğrulandı
+
+Kaynak: `net/packet_reader.gd` ve `net/ko_text.gd`.
+
+- `PacketReader.text2()` doğrudan `KoText.decode(bytes(u16()))` çağırır.
+- `u16()` iki baytlık unsigned uzunluğu little-endian olarak okur.
+- Sonraki adım, bu uzunluk kadar ham baytı alır.
+- Ham baytlar UTF-8 varsayımıyla değil, `KoText.decode()` içindeki istemci karakter eşleme tablosuyla metne dönüştürülür.
+- `PacketWriter.text2()` simetrik biçimde `KoText.encode(value)` çıktısının bayt uzunluğunu `u16` ile yazar, ardından baytları ekler.
+
+### Loot yanıtları açısından sonuç
+
+`_recv_item_get()` içindeki result 3/4 dallarında okunan taker adı, iki baytlık uzunluk + o uzunlukta istemci-kodlu metin biçimindedir. Bu metnin hemen ardından kaynak kodu `u32(box)` okur. Dolayısıyla Tracker ayrıştırıcısı result 3/4 için şu sırayı izlemelidir: opcode, result, item_id (u32), text2 uzunluğu (u16), ad baytları, box (u32).
+
+### Doğrulama sınırı
+
+Bu kaynak bulgusu alanların biçimini kesinleştirir; henüz canlı kayıtta result 3/4 yanıtı yakalanmış değildir. KO_Tracker parser'ına değişiklik yapılmadı. Canlı paket yakalandığında KoText karakter eşleme tablosu Python tarafına doğru aktarılmalı ve gerçek paketle doğrulanmalıdır. Oyun istemcisinin ağ akışında değişiklik yoktur.
