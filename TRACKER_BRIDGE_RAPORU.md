@@ -779,3 +779,41 @@ Kaynak: `net/packet_reader.gd` ve `net/ko_text.gd`.
 ### Doğrulama sınırı
 
 Bu kaynak bulgusu alanların biçimini kesinleştirir; henüz canlı kayıtta result 3/4 yanıtı yakalanmış değildir. KO_Tracker parser'ına değişiklik yapılmadı. Canlı paket yakalandığında KoText karakter eşleme tablosu Python tarafına doğru aktarılmalı ve gerçek paketle doğrulanmalıdır. Oyun istemcisinin ağ akışında değişiklik yoktur.
+
+
+## 33. Canlı loot akışı: sandık açma ve eşya alma paketleri yakalandı
+
+Kaynak: `data/ko_native_packets.jsonl`; kayıtlar `decoded_packets[]` içinden okunmuştur. Opcode alanı bu JSONL şemasında üst seviyede değil, her decoded packet içindedir.
+
+### Yakalanan paketler
+
+| Zaman | Yön | Opcode | Uzunluk | Doğrulanan anlam |
+|---|---|---:|---:|---|
+| 2026-12-15 13:37:04.547 | GELEN | 35 / `0x23` | 7 | WIZ_ITEM_DROP |
+| 2026-12-15 13:37:06.813 | GIDEN | 36 / `0x24` | 5 | WIZ_BUNDLE_OPEN_REQ |
+| 2026-12-15 13:37:06.930 | GELEN | 36 / `0x24` | 42 | WIZ_BUNDLE_OPEN yanıtı |
+| 2026-12-15 13:37:07.780 | GIDEN | 38 / `0x26` | 9 | WIZ_ITEM_GET isteği |
+| 2026-12-15 13:37:07.929 | GELEN | 38 / `0x26` | 17 | WIZ_ITEM_GET sonucu, result=1 |
+| 2026-12-15 15:11:27.976 | GELEN | 35 / `0x23` | 7 | WIZ_ITEM_DROP |
+| 2026-12-15 15:11:30.707 | GIDEN | 36 / `0x24` | 5 | WIZ_BUNDLE_OPEN_REQ |
+| 2026-12-15 15:11:30.807 | GELEN | 36 / `0x24` | 42 | WIZ_BUNDLE_OPEN yanıtı |
+| 2026-12-15 15:11:31.574 | GIDEN | 38 / `0x26` | 9 | WIZ_ITEM_GET isteği |
+| 2026-12-15 15:11:31.691 | GELEN | 38 / `0x26` | 17 | WIZ_ITEM_GET sonucu, result=1 |
+| 2026-12-15 15:11:32.190 | GIDEN | 38 / `0x26` | 9 | İkinci WIZ_ITEM_GET isteği |
+| 2026-12-15 15:11:32.340 | GELEN | 38 / `0x26` | 17 | WIZ_ITEM_GET sonucu, result=5 |
+
+### Son 10.000 kayıt içindeki ilgili paket sayıları
+
+- GELEN `0x23`: 5
+- GIDEN `0x24`: 2
+- GELEN `0x24`: 2
+- GIDEN `0x26`: 3
+- GELEN `0x26`: 3
+
+### Sonuç ve sınırlar
+
+- Loot drop → bundle open request → bundle contents → item get request → item get result akışı canlı kayıtta doğrulandı.
+- Gelen `0x26` yanıtlarında result 1 ve result 5 gözlendi.
+- Result 3/4 (başka oyuncunun alması / parti loot bildirimi) henüz yakalanmadı; `text2()` biçimi kaynak kodundan biliniyor, fakat canlı paketle doğrulanmış değil.
+- İkinci result 5 satırında raporlanan uzunluk ile ekranda görünen hex karakterlerinin bayt sayısı ayrıca ham JSON/Base64 üzerinden teyit edilmelidir; bu nedenle o paketin alan değerleri burada yorumlanmamıştır.
+- Bu inceleme yalnızca mevcut telemetri kayıtlarını okur. Oyun istemcisinin paket üretimi, şifreleme, sıra numarası, çerçeveleme veya gönderim yolu değiştirilmemiştir. Otomatik loot/komut gönderimi eklenmemiştir.
