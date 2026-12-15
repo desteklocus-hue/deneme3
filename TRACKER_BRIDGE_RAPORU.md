@@ -366,3 +366,29 @@ Gözlem, opcode alındıktan sonra ve PacketReader oluşturulmadan önce çalı�
 - TrackerBridge'in HTTP gönderim başarısı ve KO_Tracker tarafındaki `native_telemetry` alıcısı henüz doğrulanmadı.
 
 **Sıradaki adım:** Godot 4.7.1 ile headless editor/parse kontrolü yaparak GDScript ve Autoload hatalarını yakalamak. Başarılı parse sonrasında KO_Tracker Python tarafında `native_telemetry` handler'ı hazırlanacak. Oyun login/bağlantı testi bu adımın amacı değildir ve yeniden istenmeyecektir.
+
+
+## 20. GDScript parse / Autoload doğrulaması başarılı; gelen kanca girintisi düzeltildi (2026-12-15)
+
+Kullanıcının PowerShell çıktılarıyla son yerel durum doğrulandı.
+
+**Girinti düzeltmesi:**
+- autoload/net.gd içindeki gelen gözlem satırı 207, ilk düzeltme komutunda PowerShell $Matches otomatik değişkeniyle çakışma nedeniyle değiştirilemedi.
+- İkinci, hedef satırı tam bir kez arayan komut başarıyla uygulandı.
+- Satır 207 girinti karakterleri [9,9] (iki TAB) olarak doğrulandı. Çevre satırları 205, 206 ve 208 bir TAB kullanıyor; 207, if bloğunun içindeki gövde olarak doğru iki TAB seviyesinde.
+- Düzeltilmiş yerel autoload/net.gd SHA256: 7DD4DC41085C6A1869D3467A4D6A54C98E28DC207EBD4E957ADAD3DC71DFB4D3.
+
+**Godot doğrulaması:**
+- Çalıştırılan proje: C:\\Users\\LENOVO\\Desktop\\ko1_original_clean
+- Godot: 4.7.1.stable.official.a13da4feb
+- Komut: Godot_v4.7.1-stable_win64.exe --headless --path <project> --editor --quit
+- Godot dosya taraması, GDExtension doğrulaması, Autoload script oluşturma, eklenti başlatma ve editör yerleşimi yükleme adımlarını tamamladı.
+- Start-Process -Wait -PassThru çıktısında PROCESS EXIT CODE: 0 ve PROCESS ID 1468 doğrulandı.
+- Çıktıda SCRIPT ERROR veya Parse Error bulunmadı.
+- Tek uyarı: res://addons/ko_export/plugin.cfg etkin eklentisi için dizin bulunamadı; Godot eklentiyi etkin listesinden kaldırdığını bildirdi. Bu, TrackerBridge/net.gd parse hatası değildir ve mevcut doğrulama sonucunu başarısız kılmaz.
+
+**Düzeltilen önceki rapor kaydı:** Bölüm 19'da ilk gözlenen incoming satır girintisi, parse kontrolünde karışık TAB/boşluk hatasına neden olmuştu. Bu bölümdeki iki-TAB düzeltmesi ve başarılı Godot çıkış kodu, bölüm 19'daki parse kontrolü henüz yapılmadı durumunu günceller.
+
+**Sonuç ve sınır:** Godot GDScript/Autoload parse kontrolü başarılıdır. Bu sonuç HTTP telemetri aktarımının, KO_Tracker Python alıcısının veya canlı oyun oturumunda paket gözleminin çalıştığını henüz kanıtlamaz. Gerçek oyun transport, crypto, sequence, frame ve TCP gönderim sahipliği yollarında değişiklik yapılmamıştır.
+
+**Sıradaki adım:** Güncel KO_Tracker.py kaynağını yeniden alıp native type=native_telemetry alıcısını ve LiveAnalyzer.process_native_payload() girişini mevcut kod yapısına göre uygulamak; öncesinde yerel dosyanın yedeğini ve SHA256 değerini doğrulamak.
