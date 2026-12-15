@@ -2186,3 +2186,22 @@ Kullanıcının Godot 4.7.1 headless test çıktısı:
 Mount öncesi/sonrası `FileAccess.file_exists`, `ResourceLoader.exists`, `ResourceLoader.load` ve `DirAccess` sonuçlarını aynı headless çalıştırmada kaydet. Bu test tamamlanmadan `ensure()` probe davranışında değişiklik yapma.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı; MOUNT=true ve `res://converted/zones` dizin listelemesi.
+## v3.21 — PCK mount sonrası fiziksel dosya erişimi doğrulandı; ResourceLoader testi uygun değil (15.12.2026)
+
+Kullanıcının Godot 4.7.1 headless çıktısı aynı süreçte şu sonuçları verdi:
+- Mount öncesi `FileAccess.file_exists("res://converted/zones/elmo2004.terrain")`: false.
+- Mount öncesi `ResourceLoader.exists(...)`: false.
+- `ProjectSettings.load_resource_pack(pack_path, false)`: true.
+- Mount sonrası `FileAccess.file_exists(...)`: true.
+- Mount sonrası `ResourceLoader.exists(...)`: false.
+- `ResourceLoader.load(...)`: null; Godot `Resource file not found` hatası verdi.
+
+### Kesin sonuç
+
+İndirilen PCK mount ediliyor ve mount sonrasında `elmo2004.terrain` dosyası sanal `res://` dosya sistemi üzerinden `FileAccess` tarafından görünür hâle geliyor. Bu, paketin ilgili dosyayı sağladığını doğrular. `ResourceLoader` bu uzantıyı tanımadığı/uygun kaynak olarak yükleyemediği için `ResourceLoader.exists/load` sonucu dosyanın PCK'de bulunmadığı anlamına gelmez. `.terrain` dosyasının oyun kodunda nasıl okunduğu ve parse edildiği henüz belirlenmedi.
+
+### Sonraki inceleme
+
+`elmo2004.terrain` kullanım noktalarını ve ilgili zone yükleyici kodunu bul. Özellikle `FileAccess.open`, `get_buffer`, `get_var`, `get_32`, `PackedByteArray` ve özel terrain parser çağrılarını incele. Ardından mount sonrası dosyanın `FileAccess.open()` ile açılıp açılmadığını ve boyutunu ölç. `ResourceLoader.load()` ile mount geçerliliği test etmeye devam etme.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı.
