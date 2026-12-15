@@ -2221,3 +2221,29 @@ Bu bulgular `.terrain` dosyasının ResourceLoader tabanlı standart bir Godot k
 `world/terrain.gd` satır 140–230 ve `load_zone` fonksiyonunun başlangıcını/çağrıldığı yeri çevre satırlarıyla incele. Böylece mount edilmiş `zone_elmo2004.pck` dosyasının `KoTerrain.load_zone()` tarafından gerçekten okunabildiği test edilecek. Şimdilik üretim kodunda değişiklik yok.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String` çıktısı; `world/terrain.gd:1, 162, 166, 202` ve `world/self_test.gd:32544`.
+
+## v3.23 — KoTerrain özel .terrain biçimi doğrulandı; zone çağrı dosyası yolu henüz bulunamadı (15.12.2026)
+
+Kullanıcının PowerShell 5.1 kaynak dökümünde `world/terrain.gd` satır 161–191 aralığı görüldü:
+
+- `KoTerrain.load_zone(zone_name)`, `res://converted/zones/%s.terrain` yolunu oluşturuyor.
+- Dosyayı `FileAccess.open(height_path, FileAccess.READ)` ile açıyor.
+- İlk 4 baytı ASCII olarak `N3TR` bekliyor.
+- Sonraki 32-bit alanı sürüm olarak okuyor ve yalnızca sürüm `2` kabul ediyor.
+- Sonraki 32-bit alan `map_size`; ardından `map_size * map_size) adet float32 yükseklik ve aynı sayıda int32 tile-bit verisi okunuyor.
+- Sonraki 32-bit alan `tile_count`; dosya kapatılıyor ve okunan dizilerin beklenen sayıda eleman içerdiği kontrol ediliyor.
+- Aynı fonksiyon renk/tiles görsellerini ayrıca `ResourceLoader.exists()` ile kontrol ediyor; bu görsellerin standart kaynak olması, .terrain dosyasının ResourceLoader üzerinden yüklenmesi gerektiği anlamına gelmiyor.
+
+### Kesin sonuç
+
+`.terrain` dosyası Godot ResourceLoader kaynağı olarak değil, KoTerrain tarafından özel ikili biçimde FileAccess ile okunuyor. Önceki testte mount sonrası `FileAccess.file_exists=true` sonucu bu okuma modeliyle uyumlu. Ancak indirilen zone PCK'nin `KoTerrain.load_zone("elmo2004")` çağrısında başarıyla parse edildiği henüz doğrudan test edilmedi.
+
+### Kaynak yolu uyuşmazlığı
+
+Kullanıcı aynı komutta `$root\world\ingame.gd` yolunu aradı; PowerShell bu dosyanın mevcut olmadığını bildirdi. Önceki konuşmada `ingame.gd` için başka bir konumdan söz edilmiş olsa da mevcut proje kopyasında gerçek dosya yolu bu çıktıyla doğrulanmış değil. Zone yükleme çağrısının bulunduğu dosya ve satır numarası henüz belirlenmedi.
+
+### Sonraki dar adım
+
+Proje ağacında `ingame.gd` dosyasının gerçek yolunu ve `load_zone(` / `Packs.ensure("zone_` çağrılarını bul. Ardından geçici headless testte PCK'yi mount edip `KoTerrain.new().load_zone("elmo2004")` sonucunu kontrol et; üretim kodunu değiştirme.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 dökümü; `world/terrain.gd:161–191) ve `$root\world\ingame.gd` için PathNotFound hatası.
