@@ -711,3 +711,31 @@ Yakalanan `0x26` cevabında `result=1`, `slot_index=255`, `item_id=0x35A4E900`, 
 `_recv_item_get` önce `window.answer_take(box, item_id, true)` çağırır. Bu çağrı, açık pencere ve bekleyen istek eşleşirse sandık penceresindeki öğeyi kaldırır. Sonra `slot_index >= INVENTORY_SLOT_COUNT` kontrolü 255 değeri nedeniyle true olur ve fonksiyon geri döner. Böylece bu cevapla istemcinin `_add_dropped_to_inventory` fonksiyonu çalışmaz.
 
 Sonuç: bu örnekte sandık penceresindeki öğe, istek eşleşirse kaldırılabilir; fakat bu cevap üzerinden istemcinin yerel envanter dizisine ekleme yapılmaz. Kullanıcının öğeyi elle aldığı gözlemi ve sunucunun `result=1` cevabı kaydedilmiştir; öğenin nihai envanter durumunun başka bir paket veya sonraki tam envanter senkronizasyonuyla nasıl güncellendiği bu kanıt setinde henüz belirlenmemiştir.
+
+
+## 31. WIZ_ITEM_GET sonuç kodları ve Tracker ayrıştırma kapsamı
+
+Kullanıcının yerel `scenes/ingame/ingame.gd:20601-20701` çıktısı, `_recv_item_get` sonuç dallarını ve bunların envanter/ganimet penceresi etkilerini doğruladı:
+
+| Result | Kaynak kodundaki işlem |
+|---:|---|
+| 0 | `answer_take(box, item_id, false)`: eşleşen istek bayrağı temizlenir; eşya pencerede kalır ve yeniden istenebilir. |
+| 1 | Kişisel eşya/Noah alma cevabı. Eşya ise `answer_take(..., true)` ile bekleyen pencere yuvası kapatılır; geçerli slot ise envantere eklenir. Noah ise toplam altın güncellenir. |
+| 2 | Noah/altın için pencere kaydı `remove_item(box, ITEM_GOLD)` ile kaldırılır; toplam altın güncellenir. |
+| 3 | Item ID ve alan oyuncunun adı (`text2()`) okunur; başka oyuncunun aldığı eşya pencereden `remove_item` ile kaldırılır. |
+| 4 | Parti ganimet sırası mesajı oluşturulur; `answer_take(..., true)` çağrılır. |
+| 5 | Eşya pencereden `remove_item` ile kaldırılır; geçerli envanter slotuysa eşya envantere eklenir. |
+| 7 | Envanter dolu mesajı gösterilir; `answer_take(..., false)` ile istek yeniden denenebilir hâle getirilir. |
+
+Ayrıca `_recv_item_remove` (19888 civarı) başarılı sunucu cevabında bekleyen envanter yuvasını boşaltır; `_recv_item_count_change` (19875-19900) ise her kayıt için bölge, slot, item ID, miktar, değişim türü ve dayanıklılığı okuyup envanter değişimini uygular. Bu nedenle Tracker envanter takibi yalnızca `WIZ_ITEM_GET` sonucuna dayandırılmamalıdır.
+
+### KO_Tracker mevcut ayrıştırıcısındaki kapsam
+
+GitHub `KO_Tracker.py` `LiveAnalyzer._dispatch` kodu incelendi:
+
+- `0x26` GELEN sonuçlarında kodlar 1, 2, 5 için slot/item/miktar/toplam altın/bundle alanları ayrıştırılıyor (result 2'de miktar alanı atlanıyor).
+- Kodlar 0 ve 7 için item ID ve bundle ID ayrıştırılıyor.
+- Kodlar 3 ve 4 için yalnızca item ID ayrıştırılıyor. Kaynak handler'ın okuduğu `text2()` oyuncu adı ve sondaki `u32 box` alanı şu an Tracker event'ine eklenmiyor.
+- Bu nedenle 3/4 sonuçları için oyuncu adı ve bundle eşleştirmesi Tracker tarafında eksik; `text2()` biçimi kaynak koddan/PacketReader'dan ayrıca doğrulanmadan bir metin ayrıştırıcısı eklenmemelidir.
+
+Bu inceleme yalnızca mevcut kaynak kodunun ve telemetry ayrıştırmasının okunmasıdır. KO_Tracker veya oyun istemcisinde bu adımda kod değişikliği yapılmadı; oyun paketleri üretilmedi/gönderilmedi ve otomatik ganimet etkinleştirilmedi.
