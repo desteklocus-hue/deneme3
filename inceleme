@@ -1734,3 +1734,42 @@ Kesin yorum: İçe aktarılmış CTEX dosyası ve PNG import metadata dosyası u
 Sonraki adım, `misc/target_symbol.n3tex` ve `misc/target_symbol_plane.n3tex` yollarını diğer PCK envanterlerinde aramak; ardından yerel PCK mount dalı kontrollü biçimde test edildiğinde CTEX yolunun Godot tarafından çözümlenip çözümlenmediğini gözlemlemektir. Kaynak kodu bu aşamada değiştirilmemiştir.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Test-Path`/boyut çıktıları, `co_targetsymbol.json` içeriği, `ui_event_schedule_us.png.import` içeriği ve GDRE Tools v2.7.4 `ui.pck` çıkarma günlüğü.
+
+
+## v3.8 — Target symbol texture bağımlılıklarının index.pck içinde bulunması (15.12.2026)
+
+### 1. PCK listelerinde çapraz arama
+
+Kullanıcının PowerShell 5.1 çıktısına göre `C:\Users\LENOVO\Desktop\PCK_LISTELERI` altındaki PCK liste dosyalarında şu iki dosya adı arandı:
+- `target_symbol.n3tex`
+- `target_symbol_plane.n3tex`
+
+Eşleşmelerin ikisi de `index.pck.txt` içindedir:
+
+| Satır | Paket içi yol |
+|---:|---|
+| 148 | `res://converted/textures/misc/target_symbol.n3tex` |
+| 149 | `res://converted/textures/misc/target_symbol_plane.n3tex` |
+
+### 2. Paketler arası bağımlılık sonucu
+
+Önceki v3.7 bulgularıyla birlikte:
+- `shapes.pck`, `res://converted/objects/co_targetsymbol.json` dosyasını ve onun kullandığı iki mesh'i içerir.
+- `co_targetsymbol.json`, `misc/target_symbol.n3tex` ve `misc/target_symbol_plane.n3tex` dokularına referans verir.
+- Bu iki texture dosyası `shapes.pck` çıkarımında bulunmamış; PCK listesi aramasında `index.pck` içinde bulunmuştur.
+
+Kesin sonuç: Target symbol kaynağı paketler arası bağımlılığa sahiptir. JSON/mesh kaynakları shapes.pck tarafında, iki texture kaynağı index.pck tarafındadır. Bu iki texture dosyasının PCK listesinde yer alması, dosyaların fiziksel olarak çıkarıldığı veya runtime'da başarıyla çözümlendiği anlamına gelmez; yalnızca index.pck içeriğinde kayıtlı olduklarını doğrular.
+
+### 3. Güncel doğrulama tablosu
+
+- Target symbol JSON ve iki mesh'in shapes.pck içinde olması: DOĞRULANDI.
+- İki target symbol texture yolunun index.pck içinde listelenmesi: DOĞRULANDI.
+- Target symbol paketler arası bağımlılığı: DOĞRULANDI.
+- index.pck'nin native istemcide mount edilmiş olması: HENÜZ DOĞRULANMADI.
+- Oyun sırasında target symbol kaynaklarının başarıyla yüklenmesi: HENÜZ DOĞRULANMADI.
+
+### 4. Sonraki dar adım
+
+Önce `index.pck` dosyasını ayrı bir hedef klasöre GDRE ile çıkarıp iki `.n3tex` dosyasının fiziksel olarak mevcut olduğunu ve boyutlarını kontrol et. Ardından native istemcide index.pck'nin mount edilme sırasını ve kaynak görünürlüğünü doğrula. Kaynak kodu değişikliği veya PCK üzerine yazma bu doğrulama tamamlanmadan yapılmamalıdır.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String -SimpleMatch` çıktısı; `PCK_LISTELERI\index.pck.txt` satır 148–149.
