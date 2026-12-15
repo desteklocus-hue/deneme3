@@ -2101,3 +2101,16 @@ Mevcut `Transfer` + `KoPackWriter` yapısı yeniden kullanılabilir; ancak nativ
 - Değişiklik öncesi `platform.gd` ve `packs.gd` yedeği al; Godot headless parser kontrolü ve eksik zone paketiyle kontrollü runtime testi yap.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 dökümü; `packs.gd` satır 81–98, 269–302 ve `platform.gd` satır 536–582.
+
+
+## v3.17 — Kaynak ağacında paket URL'si bulunamadı (15.12.2026)
+
+Kullanıcının 15.12.2026 tarihli PowerShell çıktısında, `ko1_original_clean` altında `.gd/.js/.ts/.json/.html` dosyaları tarandı:
+- `BOOT_DIR` yalnızca `packs` olarak tanımlı (`autoload/packs.gd:49`); bu yerel dizin adıdır, uzak URL kanıtı değildir.
+- `Module.ko.packs` için kaynakta yalnızca `autoload/platform.gd` çağrı noktaları bulundu (`launcher_packs`, retry, lazy load/state/take/release/sha); gerçek JavaScript uygulama tanımı bulunmadı.
+- `boot_packs.json` yalnızca yerel boot-list dosyası olarak referanslanıyor.
+- `platform.gd` ve `packs.gd` içindeki HTTP(S) URL / CDN / uzak paket adresi taramasında paket indirme endpoint'i belirlenemedi.
+
+Sonuç: Native HTTP indirmesini doğru sunucuya bağlamak için URL henüz kanıtlanmış değil. Proxy oyun soket portları paket dosyası sunucusu kabul edilmemeli. Bir sonraki inceleme, tarayıcı launcher/HTML/JS asset'lerinin bulunduğu dizini veya ağ yakalamasındaki gerçek PCK isteğini bulmaya odaklanmalı. URL ve HTTP yanıt biçimi doğrulanmadan native HTTP kodu yazılmamalı.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell arama çıktısı; `autoload/packs.gd:48–49, 96` ve `autoload/platform.gd:513–582`.
