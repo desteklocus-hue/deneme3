@@ -245,3 +245,28 @@ KO_Tracker.py içindeki LiveAnalyzer (yaklaşık satır 821+) ve handle_bridge_m
 - Native batch kayıtları direction ve Base64 payload içermeli. Python tarafı her kaydı base64 decode edip `process_native_payload()` ile analiz edebilir. UI paket tablosu için mevcut `add_packet()` fonksiyonunun browser item formatı varsayımlarını ayrıca ayırmak gerekir; native veri browser item formatına sahte URL ile sokulmamalıdır.
 
 **Sonraki gereken kaynak ayrıntısı:** `add_packet()` metodunun tam gövdesi ve `project.godot` içindeki `[autoload]` bölümü. Bunlar görülünce UI tablo ekleme/analiz işlemleri ayrıştırılıp TrackerBridge Autoload kayıt değişikliği için kesin patch hazırlanabilir. Yerel dosyalarda hâlâ değişiklik yapılmadı.
+
+
+## 16. Autoload kayıt noktası ve Python paket UI/analyzer bağımlılığı doğrulandı (kullanıcının 2026-12-15 çıktısı)
+
+Kullanıcı `project.godot` içindeki `[autoload]` bölümünü ve `KO_Tracker.py` içindeki `MainWindow.add_packet()` metodunun ilgili tam bölümünü paylaştı.
+
+**Godot Autoload mevcut durumu:**
+- `project.godot:26–35` altında mevcut Autoload'lar sırasıyla Platform, Packs, Settings, SoundMgr, Session, Cursor, GameData ve Net.
+- Henüz TrackerBridge adında bir Autoload kaydı yok.
+- Entegrasyon için yeni `TrackerBridge="*res://autoload/tracker_bridge.gd"` kaydı eklenebilir; ancak bu henüz yapılmadı. Bridge'in Net'ten önce/sonra yüklenme sırası ve Net tarafından erişim biçimi, patch hazırlanırken dikkate alınmalı. Güvenli tercih: TrackerBridge'i Net'ten önce kaydetmek, böylece Net._dispatch/Net.send içinden singleton her zaman hazır olur.
+
+**Python `add_packet(item)` bulgusu:**
+- `add_packet()` hem Paket İzleme tablosuna satır ekliyor hem de `self.live_analyzer.process(item)` çağrısıyla analiz yapıyor.
+- Tablo alanları `time`, `direction`, `opcode`, `len(payload)` ve payload önizlemesi olarak dolduruluyor.
+- `process(item)` sonucundan karakter görünümü güncelleniyor; key_received olayı mevcut browser transport session sayaçlarını sıfırlıyor; decoded_packets/events/errors varsa `loot_packet_log.txt` dosyasına browser-transport alanları (`url`, `raw_direction`, `raw_base64`) da yazılıyor.
+- Bu nedenle native payload kaydını mevcut `add_packet()` içine browser item biçiminde zorlamak doğru değil. UI satırı ekleme ile analyzer çağrısı ayrılmalı veya native için ayrı bir `add_native_packet()` metodu yazılmalı. Native akış `LiveAnalyzer.process_native_payload()` üzerinden yürütülmeli; browser `process()` ve onun oturum/frame çözümleme mantığı native telemetri yolunda çağrılmamalı.
+- Native yön değerleri açıkça GELEN/GİDEN olarak eşlenmeli; payload Base64'ten byte dizisine çevrildikten sonra opcode ve uzunluk gerçek byte dizisinden türetilmeli. Native telemetri mesajının URL/socket/browser session alanlarına ihtiyacı yoktur.
+
+**Uygulama sınırları:**
+- Godot tarafında yalnızca yeni TrackerBridge Autoload ve Net._dispatch / Net.send içinde salt-okunur bildirim kancaları.
+- Python tarafında `native_telemetry` mesajını `handle_bridge_message()` başında yakalayıp browser handler zincirine düşürmeden işlemek; UI tablo ekleme ve analiz girişini birbirinden ayırmak.
+- Mevcut oyun paketleri, TCP bağlantısı, crypto, sequence, frame oluşturma ve gönderim çağrıları değişmeden kalmalı.
+- Bridge HTTP erişimi başarısız olursa oyun akışı bekletilmemeli; sınırlı kuyruk ve batch gönderim uygulanmalı.
+
+**Değişiklik durumu:** Bu adımda yalnızca kaynak çıktıları incelendi. Kullanıcının yerel `project.godot`, `net.gd`, `KO_Tracker.py` dosyalarında değişiklik yapılmadı. Raporun bu güncellemesi de yalnızca GitHub'daki `TRACKER_BRIDGE_RAPORU.md` dosyasına yapılmaktadır. Bir sonraki adım, Python'da `LiveAnalyzer._dispatch` ve `handle_bridge_message` tam çevre kodunu alarak native handler patch'ini eksiksiz hazırlamak; uygulama öncesinde yerel yedek ve SHA256 kontrolüdür.
