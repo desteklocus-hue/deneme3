@@ -2452,3 +2452,16 @@ Kanıt sınırı:
 Durum:
 - HTTP yanıt boyutu sınırı ayarı düzeltildi ve parser temiz.
 - Aynı oyun bölgesi için runtime indirme/mount denemesi henüz bu düzeltmeden sonra tekrarlanmadı. Başarı henüz doğrulanmış değildir.
+
+
+## v3.35 — Native istemcide PCK indirme ve harita açılışı gerçek oyun akışında doğrulandı (15.12.2026)
+
+Kullanıcının son runtime doğrulaması:
+- Önceki denemede HTTP 200 alınmasına rağmen görülen RESULT_BODY_SIZE_LIMIT_EXCEEDED sorunu için http.body_size_limit = -1 düzeltmesi uygulandı.
+- Düzeltmeden sonra kullanıcı native istemcide paketlerin indirildiğini, yüklendiğini ve haritaların açıldığını doğruladı: “TAMAM OLDU YÜKLÜYOR AÇILIYOR MAP LER”.
+- Böylece native akışta HTTP PCK indirme → yerel paketi oluşturma → mount etme → haritanın açılması zinciri gerçek oyun çalıştırmasında başarılı kabul edilir.
+
+Kanıt sınırı:
+- Bu doğrulama kullanıcı tarafından bildirilen başarılı runtime sonucudur. Bu mesajda dosya boyutu, SHA256 veya konsolun tam başarı logu paylaşılmadı; bu değerler rapora eklenmemiştir.
+- Şu ana kadarki somut oyun testi en azından başarıyla açılan harita/paket akışını kanıtlar; tüm harita paketlerinin ve farklı boyutlardaki tüm PCK'lerin tek tek test edildiği anlamına gelmez.
+- HTTPRequest gövdesi tek bir PackedByteArray olarak bellekte tutulduğundan büyük paketlerde bellek tüketimi ayrıca izlenebilir.
