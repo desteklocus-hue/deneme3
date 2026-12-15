@@ -2024,3 +2024,36 @@ Yalnızca şu iki yolu kontrol et:
 Dosya varlığı, boyut ve SHA-256 değerlerini kontrol et. Sonuç görülmeden kopyalama veya kod değişikliği yapma.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli proxy üzerinden native istemci konsol çıktısı.
+
+## v3.15 — Native lazy-pack indirme engelinin kodda yeri tespit edildi (15.12.2026)
+
+### 1. Kullanıcının yerel kod arama çıktısında doğrulanan akış
+
+`autoload/packs.gd` içinde:
+- `ensure(pack, probe)` önce probe dosyasını kontrol ediyor.
+- Paket henüz `_mounted` içinde değilse `packs/<pack>.pck` yerel dosyasını arıyor ve varsa `ProjectSettings.load_resource_pack()` ile mount etmeyi deniyor.
+- Yerel paket yoksa `if not Platform.has_lazy_packs(): return false` kontrolü, indirme akışına geçilmesini engelliyor.
+- Bu kontrol geçilirse `_fetch_and_mount(pack, probe)` çağrılıyor; aynı pakete ait devam eden iş varsa `_jobs` üzerinden bekleniyor.
+- `_fetch_and_mount()` içinde `Transfer.new(pack, "%s/%s.pck" % [BOOT_DIR, pack], Platform)` oluşturuluyor; `Platform.lazy_pack_start(transfer.file)` çağrılıyor; `_transfer_step()` döngüsüyle sonuç bekleniyor; başarılı indirme sonrasında `ProjectSettings.load_resource_pack(transfer.local, false)` çalıştırılıyor ve `Platform.lazy_pack_release(transfer.file, mounted)` çağrılıyor.
+- Mount başarısızsa geçici yerel dosya siliniyor; mount başarılı olsa bile probe dosyası ayrıca kontrol ediliyor.
+
+### 2. Kesin sonuç
+
+Native istemcide eksik yerel paket için başarısızlığın doğrudan görünen kontrol noktası `Platform.has_lazy_packs()` kapısıdır. Mevcut kodda indirme ve mount orkestrasyonu zaten `Packs` tarafında bulunuyor; bu nedenle tüm haritaları önceden indirmek tek seçenek değildir.
+
+### 3. Henüz doğrulanmamış noktalar
+
+Kullanıcının arama çıktısı, `Transfer` sınıfının gerçek dosyasını veya içeriğini bulmadı. Ayrıca `Platform.has_lazy_packs()`, `lazy_pack_start()` ve `lazy_pack_release()` fonksiyonlarının native platformdaki gerçek uygulaması henüz incelenmedi. Bu nedenle yalnızca `has_lazy_packs()` kontrolünü kaldırmanın yeterli olduğu söylenemez; HTTP URL'si, indirme yöntemi, geçici dosya yolu ve tamamlanma/hata davranışı doğrulanmadan kod değiştirilmemelidir.
+
+### 4. Sonraki inceleme
+
+Yalnızca şu tanımları bulup çevre satırlarıyla incele:
+- `class_name Transfer` veya `class Transfer`
+- `func has_lazy_packs`
+- `func lazy_pack_start`
+- `func lazy_pack_release`
+- `func _transfer_step`
+
+Sonraki değişiklikten önce `Transfer` ve `Platform` uygulamalarının native ortamda kullanılabilirliği kanıtlanmalı; mevcut web/lazy-pack davranışı bozulmamalıdır.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Select-String` çıktısı (`autoload/packs.gd` satırları 201–258).
