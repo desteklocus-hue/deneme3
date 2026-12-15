@@ -1865,3 +1865,33 @@ Betiğin kontrolü gereği bu denemede `packs.gd` değiştirilmedi. Sonraki düz
 4. Önce `zone_moradon_xmas` için test et; ardından zone başarılı olursa `npcs` paketinin mount edildiğini ve `res://converted/models/100.n3model` probe dosyasının göründüğünü doğrula.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktıları (boot PCK kopyalama envanteri, zone PCK kaynak/hedef SHA-256 ve boyutu, `packs.gd` satır dökümü ve başarısız değişiklik betiği); native Godot konsol çıktısı.
+
+
+## v3.10 — ensure() yerel PCK mount dalı eklendi (15.12.2026)
+
+### Değişiklik
+Kullanıcının PowerShell 5.1 çıktısına göre `C:\Users\LENOVO\Desktop\ko1_original_clean\autoload\packs.gd` içindeki `ensure(pack, probe)` fonksiyonu güncellendi.
+
+Yeni akış:
+1. Probe dosyası zaten görünüyorsa true döner.
+2. Paket `_mounted` içinde değilse `packs/<pack>.pck` yerel dosyasını kontrol eder.
+3. Yerel dosya varsa `ProjectSettings.load_resource_pack(local_pack, false)` çağrılır.
+4. Mount başarısızsa hata yazıp false döner.
+5. Mount başarılıysa `_note_mounted(pack)` çağrılır.
+6. Probe mount sonrasında görünürse true; görünmezse hata ve false döner.
+7. Yerel PCK yoksa eski `Platform.has_lazy_packs()` ve `_fetch_and_mount()` akışı devam eder.
+
+### Kullanıcı tarafından doğrulanan kod çıktısı
+PowerShell çıktısında yeni fonksiyon 201–229 satırlarında, `_fetch_and_mount()` başlangıcı ise 231. satırda görünmektedir. Bu, fonksiyonun hedef aralığa yazıldığını doğrular.
+
+### Henüz doğrulanmayanlar
+- Godot parser/derleme kontrolü henüz yapılmadı.
+- `zone_moradon_xmas.pck` runtime mount sonucu henüz görülmedi.
+- Zone probe dosyasının mount sonrası görünmesi henüz doğrulanmadı.
+- Moradon haritasının tamamen yüklenmesi henüz doğrulanmadı.
+- `npcs.pck` yerel mount ve `res://converted/models/100.n3model` probe sonucu henüz doğrulanmadı.
+
+### Sonraki test
+Önce Godot'un projeyi headless modda açarak GDScript hatası verip vermediği kontrol edilmeli. Parser temizse proxy açıkken native istemci başlatılmalı. Konsolda `Packs: yerel paket baglanamadi`, `Packs: yerel paket baglandi ama probe yok` veya `Bolge paketi alinamadi` mesajları olup olmadığı kaydedilmeli. Testten önce kaynak dosyanın yedeği korunmalıdır.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktısı.
