@@ -2322,3 +2322,22 @@ Bu, TEMP konumundaki `zone_elmo2004_test.pck` dosyasının Godot tarafından res
 Test geçici sahnesi ve scripti `__test_zone_terrain.tscn` ile `__test_zone_terrain.gd` adlarıyla proje kökünde oluşturuldu. Bunlar test amaçlıdır; üretim kaynakları değiştirilmedi.
 
 Sonraki adım: HTTP indirme entegrasyonundan önce sunucunun `Accept-Encoding: identity` isteğine verdiği yanıtın ham PCK olduğunu doğrulamak. Böylece Godot HTTP istemcisinde sıkıştırma uyumluluğu belirsizliği azaltılacak.
+
+
+## v3.28 — identity HTTP isteği ham PCK yanıtı verdi (15.12.2026)
+
+Kullanıcı şu URL'yi `Accept-Encoding: identity` başlığıyla curl üzerinden istedi:
+`https://play.mykoretro.com/packs/zone_elmo2004.pck?launcher`
+
+Yanıt:
+- HTTP `200 OK`
+- `Content-Type: application/octet-stream`
+- `Transfer-Encoding: chunked`
+- Yanıtta `Content-Encoding` başlığı yok.
+- Dosya boyutu: `51,526,596` byte.
+- İlk dört bayt ASCII: `GDPC` (Godot PCK magic).
+- İstek tamamlandı; dosya `%TEMP%\zone_elmo2004_identity.pck` olarak kaydedildi.
+
+Bu test, `Accept-Encoding: identity` ile alınan yanıtın doğrudan PCK biçiminde olduğunu doğrular. Bu aşamada yalnızca `zone_elmo2004.pck` için doğrulanmıştır; diğer pack adları henüz ayrı ayrı doğrulanmadı.
+
+Sonraki doğrulama: aynı URL'yi Godot 4.7.1 `HTTPRequest` ile `Accept-Encoding: identity` kullanarak isteyip, dönen gövdenin uzunluğunu ve `GDPC` imzasını kontrol etmek; ardından dosyayı mount edip terrain yüklemesini tekrar çalıştırmak. Henüz `Packs.ensure()` üretim kodu değiştirilmedi.
