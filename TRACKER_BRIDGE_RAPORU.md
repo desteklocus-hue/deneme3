@@ -906,3 +906,35 @@ Her iki sonuç da aynı bundle ID ile eşleşiyor ve item ID/miktar değerleri s
 Bu kayıt result=1 ayrıştırmasını ve bundle/slot/item/miktar eşleşmesini canlı olarak doğrular. Result 3/4 taker-name ayrıştırıcısı için hâlâ gerçek result 3 veya 4 paketi görülmüş değildir; bu yeni kayıt o dalı doğrulamaz. Result 5 de bu örnekte gözlenmemiştir.
 
 Bu testte oyun işlemleri kullanıcı tarafından native istemcide normal şekilde yapılmıştır. Tracker yalnızca telemetriyi okumuştur; oyun paketi üretimi/gönderimi, oturum, şifreleme, sıra numarası, frame/TCP yolu ve otomatik loot davranışı değiştirilmemiştir.
+
+
+## 37. Native istemcide mevcut otomatik ganimet akışı bulundu
+
+Kullanıcının 2026-12-15 tarihli yerel kaynak çıktıları, yeni otomasyon kodu eklemeden kullanılabilecek mevcut bir masaüstü loot-test akışını doğruladı.
+
+### Etkinleştirme kapısı
+
+- `scenes/ingame/ingame.gd:1081-1082`: komut satırındaki `--loot` argümanı `_loot_test = Platform.allows_automation_flags()` atamasını yapıyor.
+- `autoload/platform.gd:159-160`: `allows_automation_flags()` yalnızca `not is_web()` döndürüyor. Bu nedenle bayrak native masaüstü istemcisinde kullanılabilir; web istemcisinde etkinleşmez.
+
+### Kaynakta doğrulanan otomasyon zinciri
+
+1. `_recv_item_bundle_drop()` ganimet bundle bilgisini NPC/corpse kaydına işler; `_loot_test` açıksa `send_bundle_open(id)` çağırır (`ingame.gd:20464-20465`).
+2. `send_bundle_open()` öncesinde `_dropped_item_window.await_answer()` çağrılır (`ingame.gd:20522-20525`); böylece yeni sandık cevabı beklenir.
+3. `_recv_bundle_open()` başarılı içerik cevabında pencereyi açar ve `CLIENT_TAKE_WAIT_SECONDS` zamanlayıcısından sonra `_loot_test_take()` fonksiyonunu başlatır (`ingame.gd:20535-20565`).
+4. `world/loot_box_rules.gd:25-27` içinde `TAKE_AFTER_OPEN_SECONDS=0.15` ve `CLIENT_TAKE_WAIT_SECONDS=0.20` tanımlıdır.
+5. `_loot_test_take()` altı pencere yuvasını dolaşır; item ID'si pozitif olan her yuva için `_dropped_item_window.request(index)` çağırır (`ingame.gd:20570-20580`).
+6. `ui/dropped_item_window.gd:204-213` request öncesinde yuva sınırını, daha önce istenip istenmediğini, `may_request()` zaman/cevap koşulunu ve item ID'sini denetler; sonra `_requested[index]` işaretleyip `item_requested` sinyalini yayar.
+7. `ingame.gd:2054` bu sinyali mevcut `send_item_get` fonksiyonuna bağlar. `send_item_get()` mevcut `PacketWriter(Op.WIZ_ITEM_GET)` ve `Net.send(writer)` yolunu kullanır.
+
+### Sonuç ve sınırlar
+
+- Kaynak kodda tüm dolu sandık yuvalarını otomatik istemek üzere yazılmış mevcut `--loot` akışı bulunmuştur. Her bir `request(index)` çağrısı ayrı yuva için item isteği sinyali üretir; boş yuvalar atlanır.
+- `request()` kendi başına `answered` değerini false yapmaz. `await_answer()` yeni sandık açma isteğinin öncesinde çağrılır; sandık cevabı `open()` ile geldiğinde `answered=true` olur. Bu nedenle otomasyon döngüsü aynı açılmış sandığın dolu yuvalarını tarayabilir.
+- `_recv_item_get()` sonuçları istemcinin normal pencere/enventar kurallarına göre işler. Envanter doluluğu, sunucu retleri ve parti/başka oyuncu sonuçları oyunun mevcut davranışına bırakılır.
+- Bu bulgu kaynak kodunun mevcut otomasyon akışını doğrular; `--loot` ile yeni bir canlı otomasyon testi bu rapor güncellemesi sırasında yapılmamıştır.
+- Bu aşamada Godot veya KO_Tracker çalışma kodunda değişiklik yapılmadı. Tracker oyun paketi üretmez/göndermez. Oyun paket oluşturma, `Net.send()`, şifreleme, sıra/CRC, frame, TCP ve oturum sahipliği mevcut native istemcide kalır.
+
+### Çalıştırma
+
+Native istemciyi `--loot` argümanıyla başlatmak, mevcut otomasyon bayrağını etkinleştirmek için yeterlidir. Önce KO_Tracker başlatılır; ardından Godot istemcisi `--loot` ile açılır ve normal şekilde giriş yapılır. Canlı doğrulama yapılana kadar bu özellik test edilmiş/başarılı olarak değil, kaynak kodunda mevcut ve etkinleştirilebilir olarak değerlendirilmelidir.
