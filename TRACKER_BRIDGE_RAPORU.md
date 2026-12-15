@@ -270,3 +270,27 @@ Kullanıcı `project.godot` içindeki `[autoload]` bölümünü ve `KO_Tracker.p
 - Bridge HTTP erişimi başarısız olursa oyun akışı bekletilmemeli; sınırlı kuyruk ve batch gönderim uygulanmalı.
 
 **Değişiklik durumu:** Bu adımda yalnızca kaynak çıktıları incelendi. Kullanıcının yerel `project.godot`, `net.gd`, `KO_Tracker.py` dosyalarında değişiklik yapılmadı. Raporun bu güncellemesi de yalnızca GitHub'daki `TRACKER_BRIDGE_RAPORU.md` dosyasına yapılmaktadır. Bir sonraki adım, Python'da `LiveAnalyzer._dispatch` ve `handle_bridge_message` tam çevre kodunu alarak native handler patch'ini eksiksiz hazırlamak; uygulama öncesinde yerel yedek ve SHA256 kontrolüdür.
+
+
+## 17. KO_Tracker.py native analyzer ingress: mevcut kaynak doğrulaması (2026-12-15)
+
+Kaynak `desteklocus-hue/deneme3/main/KO_Tracker.py` GitHub'dan doğrudan alındı ve tam dosya içeriği incelendi. İncelenen blob SHA: `143b0dd9d3ca3bfea892ab539cb1bb27b8cf1618`.
+
+**Mevcut metotların kesin konumu:**
+- `LiveAnalyzer.process(item)`: satır 842.
+- `LiveAnalyzer._dispatch(payload, result, depth=0, direction=None)`: satır 907.
+- `MainWindow.add_packet(item)`: satır 2651.
+- `MainWindow.handle_bridge_message(message)`: satır 3221.
+
+**Analyzer bulgusu:**
+- `process(item)` `item["url"]` içinde `/tcp/` bulunmasını şart koşuyor; `item["payload"]` değerini Base64 çözüyor, `extract_frames()` ile browser transport frame'lerini ayırıyor ve yön bazında Python tarafında şifre çözmeye çalışıyor.
+- Native Godot `KoConnection._extract_frame()` zaten frame başlığını/kuyruğunu kontrol edip şifreli gövdeyi çözüyor ve server prefix'i çıkarıyor. `Net._dispatch(payload)` noktasına ulaşıldığında gelen payload oyun paketi seviyesinde. Dolayısıyla native byte dizisini `process()` metoduna sokmak doğru değil.
+- `_dispatch()` opcode, yön, LZF (66), paket grubu (68), loot (0x23/0x24/0x26), karakter (14), HP (34), gold (74), movement (6) ve magic (49) çözümlemesini zaten yapıyor. Bu metot ortak analiz çekirdeği olarak korunmalı.
+- Yeni `process_native_payload(payload: bytes, direction: str)` metodu; result yapısını oluşturup payload'ı doğrudan `_dispatch()` metoduna vermeli, sonra `character` ve `target` snapshot'larını mevcut `process()` metodundaki gibi doldurmalı. Native payload için browser key/frame çözümlemesi yapılmamalı. Sıkıştırma ve batch açılımı `_dispatch()` içinde zaten recursive olarak destekleniyor.
+- `handle_bridge_message()` içinde `native_telemetry` için erken bir branch yok. Yeni branch, browser `runtime_probe` / websocket / socket-state işleyişinden önce mesajı native handler'a yönlendirmeli ve ardından return etmeli.
+- `add_packet()` tabloya ekleme ile browser analyzer çağrısını birleştiriyor. Native için ayrı UI ekleme/analyzer yolu oluşturulmalı veya bu metot ortak bir satır-ekleme helper'ına ayrılmalı; browser `process()` native mesajdan çağrılmamalı.
+- Native telemetri mesaj şeması en az `type=native_telemetry`, `direction=GELEN|GIDEN`, `payload_base64`, `timestamp` içermeli. Opcode/uzunluk Python tarafında çözülen byte dizisinden hesaplanmalı; gönderilen metaveriye güvenilmemeli.
+
+**Güvenlik/akış sınırı:** TrackerBridge HTTP aktarımı yalnızca kopyalanmış payload telemetrisi taşır. Native oyun istemcisinin TCP/crypto/sequence/frame işlemlerine, `Net.send()` veya `KoConnection.send_payload()` davranışına dokunulmaz. Giden gözlem noktası `Net.send(writer)` girişinde, gerçek gönderim çağrısından önce yalnızca kopya veri raporlamakla sınırlıdır.
+
+**Değişiklik durumu:** Bu incelemede GitHub dosyası okundu; `KO_Tracker.py` üzerinde değişiklik yapılmadı. Bir sonraki uygulama adımı patch'i hazırlamak ve kullanıcıya yerel yedek/SHA256 doğrulamasıyla uygulattırmaktır.
