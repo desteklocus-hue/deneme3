@@ -691,3 +691,23 @@ Kullanıcının yerel `scenes/ingame/ingame.gd` çıktısı şu sabitleri doğru
 Canlı yakalanan `0x26` cevabında `result=1` ve `slot_index=255` idi. 255, 28 yuvalı envanterin geçerli indeksi değildir. Bu nedenle bu cevapta istemci, `_add_dropped_to_inventory` yoluyla eşyayı kendi envanter dizisine yazmaz. Bununla birlikte, `answer_take` çağrısı slot sınırı kontrolünden önce yapıldığı için pencerenin kendi durumuna etkisi ayrıca incelenmelidir.
 
 Bu bulgu, sunucunun olumlu sonuç kodu ile istemcinin envanter dizisine yazma işleminin aynı şey olmadığını gösterir. Sadece `result=1` üzerinden eşyanın oyuncunun envanterine yerleştiği sonucu çıkarılmamalıdır.
+
+
+## 30. answer_take: sandık penceresi ile envanter güncellemesi ayrışıyor
+
+Kullanıcının paylaştığı `ui/dropped_item_window.gd:146-155` koduna göre:
+
+- `answer_take(box, item_id, taken)` önce `shows(box)` ile cevap bundle'ının açık pencereye ait olduğunu doğrular.
+- Ardından `_requested[index]` ve eşya ID'si eşleşen yuva aranır.
+- Eşleşme bulunduğunda istek bayrağı temizlenir; `taken=true` ise `remove_at(index)` çağrılarak sandık penceresindeki eşya yuvası boşaltılır.
+- Fonksiyon bulunan pencere yuvası indeksini döndürür; eşleşme yoksa `-1`.
+
+Paylaşılan `world/self_test.gd:25261-25285` testleri, aynı eşya ID'si birden fazla yuvada olsa bile istenen yuvanın seçildiğini, başarılı cevabın yalnızca ilgili pencere yuvasını kaldırdığını ve başka bundle cevabının pencereye dokunmadığını doğruluyor.
+
+### Canlı cevaba etkisi
+
+Yakalanan `0x26` cevabında `result=1`, `slot_index=255`, `item_id=0x35A4E900`, `amount=487`, `total_gold=68634`, `box=0x001A9519` idi.
+
+`_recv_item_get` önce `window.answer_take(box, item_id, true)` çağırır. Bu çağrı, açık pencere ve bekleyen istek eşleşirse sandık penceresindeki öğeyi kaldırır. Sonra `slot_index >= INVENTORY_SLOT_COUNT` kontrolü 255 değeri nedeniyle true olur ve fonksiyon geri döner. Böylece bu cevapla istemcinin `_add_dropped_to_inventory` fonksiyonu çalışmaz.
+
+Sonuç: bu örnekte sandık penceresindeki öğe, istek eşleşirse kaldırılabilir; fakat bu cevap üzerinden istemcinin yerel envanter dizisine ekleme yapılmaz. Kullanıcının öğeyi elle aldığı gözlemi ve sunucunun `result=1` cevabı kaydedilmiştir; öğenin nihai envanter durumunun başka bir paket veya sonraki tam envanter senkronizasyonuyla nasıl güncellendiği bu kanıt setinde henüz belirlenmemiştir.
