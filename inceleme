@@ -1665,3 +1665,72 @@ Bu yeni satır dökümüyle önemli ayrım kesinleşti:
 5. Zone ve NPC probe dosyaları görünür olduktan sonra oyun alanına giriş dene.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 çıktıları (12 dosyalık PCK envanteri, GDPC başlık kontrolü, index SHA-256, proje packs klasörü ve `packs.gd` satır 201–247 dökümü).
+
+
+## v3.7 — shapes/ui PCK çıkarımında kaynak ve bağımlılık doğrulaması (15.12.2026)
+
+### 1. shapes.pck — target symbol kaynağı
+
+Kullanıcının GDRE Tools v2.7.4 ile `shapes.pck` paketini çıkarması ve PowerShell `Test-Path` kontrolü sonucunda:
+
+| Paket içi yol | Durum | Boyut |
+|---|---|---:|
+| `converted/objects/co_targetsymbol.json` | VAR | 394 bayt |
+| `converted/objects/targetsymbol_symbol.n3mesh` | VAR | 212 bayt |
+| `converted/objects/targetsymbol_plane.n3mesh` | VAR | 212 bayt |
+| `converted/textures/misc/target_symbol.n3tex` | shapes çıkarımında YOK | — |
+| `converted/textures/misc/target_symbol_plane.n3tex` | shapes çıkarımında YOK | — |
+
+JSON içeriği iki parça tanımlar:
+- `targetsymbol_symbol` mesh'i, `misc/target_symbol.n3tex` dokusunu kullanır.
+- `targetsymbol_plane` mesh'i, `misc/target_symbol_plane.n3tex` dokusunu kullanır.
+
+Kesin yorum: JSON ve iki mesh shapes.pck çıkarımında mevcuttur. İki texture dosyası bu paketin çıkarılan hedef yollarında bulunmamıştır. Bu kontrol, texture'ların diğer PCK'lerde veya başka bir kaynakta bulunmadığını kanıtlamaz; diğer paketlerin envanteriyle eşleştirme gerekir.
+
+### 2. ui.pck — event schedule dokusu
+
+Kullanıcının GDRE Tools v2.7.4 çıktısı:
+- `ui.pck`: 4.790 dosya çıkarıldı.
+- GDRE raporu: `Extracted 4790 files, no errors detected!`
+
+PowerShell dosya kontrolü:
+| Paket içi yol | Durum | Boyut |
+|---|---|---:|
+| `.godot/imported/ui_event_schedule_us.png-e087ea7255f852fe4e1fe5ea492501ca.ctex` | VAR | 25.670 bayt |
+| `converted/textures/ui_us/ui_event_schedule_us.png.import` | VAR | 209 bayt |
+| `converted/textures/ui_us/ui_event_schedule_us.png` | ui.pck envanterinde YOK | — |
+
+Çıkarılan `.import` kaydının içeriği:
+```ini
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cfli73ggikfxf"
+path="res://.godot/imported/ui_event_schedule_us.png-e087ea7255f852fe4e1fe5ea492501ca.ctex"
+metadata={
+"vram_texture": false
+}
+```
+
+Kesin yorum: İçe aktarılmış CTEX dosyası ve PNG import metadata dosyası ui.pck içinde fiziksel olarak mevcuttur; özgün PNG ise ui.pck envanterinde bulunmamıştır. Import kaydı, runtime kaynak yolunu `.godot/imported/...ctex` olarak gösterir. Buna rağmen native çalıştırmada özgün PNG yolu için görülen hata tek başına açıklanmış değildir; Godot'un import/remap davranışı ve paketin mount edilme durumu ayrıca test edilmelidir.
+
+### 3. Bu aşamada kanıtlanmayanlar
+
+- Target symbol texture bağımlılıklarının diğer PCK paketlerinde bulunup bulunmadığı.
+- UI CTEX dosyasının native istemcide mount edilmiş paket üzerinden başarıyla çözümlenip çözümlenmediği.
+- Özgün PNG'nin yokluğunun tek başına UI hatasına neden olduğu.
+- Bu dosyaların yüklenmesiyle bölgeye girişin tamamlanacağı.
+
+### 4. Güncel sonuç ve sonraki dar adım
+
+- shapes.pck içinde target symbol JSON ve iki mesh: DOĞRULANDI.
+- İki target symbol texture dosyasının shapes.pck çıkarımında bulunmaması: DOĞRULANDI.
+- ui.pck içindeki CTEX ve import kaydı: DOĞRULANDI.
+- ui.pck içinde özgün event schedule PNG'sinin bulunmaması: DOĞRULANDI.
+- ui.pck çıkarımında hata olmaması (4.790 dosya): GDRE ÇIKTISIYLA DOĞRULANDI.
+- Diğer paketlerde target symbol texture araması ve native mount testi: HENÜZ YAPILMADI.
+
+Sonraki adım, `misc/target_symbol.n3tex` ve `misc/target_symbol_plane.n3tex` yollarını diğer PCK envanterlerinde aramak; ardından yerel PCK mount dalı kontrollü biçimde test edildiğinde CTEX yolunun Godot tarafından çözümlenip çözümlenmediğini gözlemlemektir. Kaynak kodu bu aşamada değiştirilmemiştir.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `Test-Path`/boyut çıktıları, `co_targetsymbol.json` içeriği, `ui_event_schedule_us.png.import` içeriği ve GDRE Tools v2.7.4 `ui.pck` çıkarma günlüğü.
