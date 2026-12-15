@@ -2169,3 +2169,20 @@ Kullanıcının PowerShell 5.1 çıktısına göre:
 Ayrı bir Godot test projesinde veya mevcut projenin kontrollü bir test kopyasında `ProjectSettings.load_resource_pack()` ile bu dosyanın mount edilmesini ve `res://converted/zones/elmo2004.terrain` kaynağının görünür olmasını doğrula. Bu test başarılı olmadan otomatik indirme kodunu ana projeye ekleme.
 
 Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli PowerShell 5.1 `curl.exe -V`, HTTP response headers, dosya uzunluğu, ilk 16 bayt ve SHA256 çıktısı.
+## v3.20 — Zone PCK mount edildi; paket içindeki harita dosyaları listelendi (15.12.2026)
+
+Kullanıcının Godot 4.7.1 headless test çıktısı:
+- `ProjectSettings.load_resource_pack(..., false)` sonucu `MOUNT=true`.
+- Mount sonrasında `DirAccess.open("res://converted/zones")` başarılı oldu.
+- Dizin listesinde `elmo2004.terrain`, `elmo2004_collision.bin`, `elmo2004_lights.json`, `elmo2004_objects.json`, `elmo2004_pointlights.json`, `elmo2004_sky.json`, `elmo2004_water.bin` ve ilgili `.import` dosyaları göründü.
+- Aynı testte daha önce `ResourceLoader.exists("res://converted/zones/elmo2004.terrain")` sonucu false alınmıştı.
+
+### Kesin sonuç ve açık nokta
+
+İndirilen PCK Godot tarafından mount ediliyor ve mount sonrasında harita dosya adları `DirAccess` listelemesinde görünüyor. `ResourceLoader.exists()` sonucunun false olması, tek başına dosyanın PCK'de bulunmadığını veya mount'un başarısız olduğunu kanıtlamaz. Fiziksel dosya varlığı (`FileAccess.file_exists`) ile ResourceLoader tanıması ve gerçek `ResourceLoader.load` sonucu ayrı ayrı test edilmelidir. Ayrıca `res://converted/zones` listesinin mount öncesinde mevcut olup olmadığı henüz kontrol edilmedi.
+
+### Sonraki test
+
+Mount öncesi/sonrası `FileAccess.file_exists`, `ResourceLoader.exists`, `ResourceLoader.load` ve `DirAccess` sonuçlarını aynı headless çalıştırmada kaydet. Bu test tamamlanmadan `ensure()` probe davranışında değişiklik yapma.
+
+Kanıt kaynağı: Kullanıcının 15.12.2026 tarihli Godot 4.7.1 headless çıktısı; MOUNT=true ve `res://converted/zones` dizin listelemesi.
