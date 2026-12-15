@@ -528,3 +528,45 @@ Kullanıcı oyuna yeniden girdiğini ve KO_Tracker'daki karakter verileri ile sa
 - Bu inceleme salt-okunurdur. Oyun paket gönderim/oturum/crypto/frame/TCP akışı değiştirilmemiştir; otomatik loot veya oyun komutu gönderimi etkinleştirilmemiştir.
 
 **Sonraki adım:** Skill ID eşlemesi için mevcut proje dosyaları veya güvenilir oyun veri kaynağındaki beceri tablosunu bulup `skills.json` biçimini doğrulamak; dosya bulunmadan yetenek adlarını elle tahmin ederek eklememek.
+
+
+## 26. Loot opcode sabitleri ve sandık/eşya alma paket alanları kaynak kodla doğrulandı (2026-12-15)
+
+Kullanıcının yerel Godot kaynak çıktısı `net/opcodes.gd` ve `scenes/ingame/ingame.gd` üzerinden incelendi.
+
+**Opcode sabitleri (kaynak: `net/opcodes.gd:79-83`):**
+- Decimal 34 (`0x22`): `WIZ_TARGET_HP`.
+- Decimal 35 (`0x23`): `WIZ_ITEM_DROP`.
+- Decimal 36 (`0x24`): `WIZ_BUNDLE_OPEN_REQ`.
+- Decimal 38 (`0x26`): `WIZ_ITEM_GET`.
+
+**Sunucu paketlerinin istemci dispatch eşleşmesi (kaynak: `scenes/ingame/ingame.gd:9391-9396`):**
+- `WIZ_ITEM_DROP` → `_recv_item_bundle_drop(reader)`.
+- `WIZ_BUNDLE_OPEN_REQ` → `_recv_bundle_open(reader)`.
+- `WIZ_ITEM_GET` → `_recv_item_get(reader)`.
+
+Bu, opcode isimlerinin yanı sıra ilgili gelen paket handler'larını da doğrular.
+
+**Sandık açma isteği ve içerik cevabı (kaynak: `ingame.gd:20503-20560`):**
+- `send_bundle_open(id)`, geçerli bundle ID ve mesafe kontrolünden sonra `PacketWriter.new(Op.WIZ_BUNDLE_OPEN_REQ)` oluşturur; gövdeye yalnızca `u32(bundle)` yazar ve `Net.send(writer)` çağırır.
+- `_recv_bundle_open(reader)`, 6 slotun her biri için `u32(item_id)` ve `i16(amount)` okur; ardından `u32(box)` ve `u8(result)` okur.
+- Cevap, `_open_bundle_id` ile eşleşmiyorsa yok sayılır; başarılı açılışta içerik penceresi gösterilir.
+
+**Eşya alma isteği ve cevabı (kaynak: `ingame.gd:20582-20623`):**
+- `send_item_get(item_id)`, `WIZ_ITEM_GET` gövdesine `u32(bundle_id)) ve `u32(item_id)) yazar, sonra `Net.send(writer)) çağırır.
+- `_recv_item_get(reader)) ilk olarak `u8(result)` okur.
+- Sonuç 1/2/5 ise slot ve item ID okunur; sonuç 1 ve 5 için miktar da okunur; ardından toplam gold okunur.
+- Sonuç 3/4 ise item ID ve `text2()` ile taker adı okunur.
+- Sonuç 0/7 ise item ID okunur.
+- Bu dalların ardından `u32(box)` okunur.
+- Handler devamındaki UI/envanter işlemleri ayrıca incelenebilir; burada raporlanan kısım, kullanıcı tarafından sağlanan 20601–20623 kaynak aralığıyla sınırlıdır.
+
+**Canlı kayıtlarla ilgili opcode gösterim düzeltmesi:**
+- JSONL içindeki `opcode` alanı decimal gösterilir. Örneğin decimal 26 = `0x1A`; bu, `WIZ_ITEM_GET` olan decimal 38 (`0x26`) değildir.
+- Önceki üç loot çevresinde görülen sıra decimal 26 (`0x1A`), decimal 35 (`0x23`), decimal 34 (`0x22`) şeklindedir. Decimal 17 (`0x11`) kayıtları da yaklaşık 65 ms sonra görülmüştür.
+- Bu korelasyon paketlerin işlevini tek başına belirlemez. Özellikle decimal 26 (`0x1A`) paketinin anlamı bu incelemede çözümlenmiş değildir.
+- Önceki 10.000 kayıtlık taramada decimal 36 (`0x24`) ve decimal 38 (`0x26`) gözlenmemiş; dolayısıyla bu veri örneği gerçek sandık açma ve eşya alma istek/cevap akışını kanıtlamaz.
+
+**Açık kalan doğrulama:** `_recv_item_bundle_drop(reader)` fonksiyonunun gövdesi henüz okunmadı. Bu nedenle `0x23` paketinin alan sırası ve önceki JSONL örneklerinde `mob_id` / `bundle_id` olarak çözümlenen alanların kaynakla birebir eşleşmesi henüz raporlanmıyor. Bir sonraki inceleme bu fonksiyonun tam gövdesidir.
+
+**Bütünlük sınırı:** Bu bölüm yalnızca kaynak ve mevcut telemetri kayıtlarının okunmasına dayanır. Hiçbir Godot/Python dosyası değiştirilmedi; oyun paketi gönderilmedi; Net, KoConnection, crypto, sequence, frame, TCP veya oturum davranışına müdahale edilmedi. Otomatik loot etkinleştirilmedi.
