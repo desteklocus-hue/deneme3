@@ -446,3 +446,22 @@ Kullanıcı KO_Tracker ve native Godot oyun istemcisini birlikte başlattı. Ard
 - Oyun istemcisinin gerçek ağ gönderim/oturum/crypto/frame/TCP akışı değiştirilmemiştir.
 
 **Sonraki küçük kontrol:** JSONL dosyasını yönlere ve hata alanlarına göre saymak; GIDEN kayıtlarının da oluştuğunu doğrulamak. Bu kontrol salt-okunurdur ve oyun içi işlem gerektirmez.
+
+
+## 23. GELEN ve GIDEN native telemetri birlikte doğrulandı (2026-12-15)
+
+Kullanıcı, canlı çalışan KO_Tracker ve native Godot istemcisinin `data/ko_native_packets.jsonl` dosyasını PowerShell ile JSON olarak okuyup yön/kaynak/hata dağılımını paylaştı.
+
+**PowerShell çıktısındaki kesin sayımlar:**
+- Toplam kayıt: 288.
+- `GELEN`: 242.
+- `GIDEN`: 46.
+- Kaynak `godot_native`: 288 kayıt.
+- `errors` listesi dolu kayıt: 0.
+- Son GIDEN örneklerinde opcode 65, payload uzunluğu 6 bayt; ayrıca opcode 137, payload uzunluğu 2 bayt kaydı görüldü.
+
+**Sonuç:** Native Godot → TrackerBridge → HTTP `/bridge` → KO_Tracker native handler → JSONL zinciri iki yönde de canlı olarak doğrulandı. Önceki bölüm 22'de yalnızca GELEN örnekleri görünüyordu; bu bölümde GIDEN sayımı da kullanıcı çıktısıyla doğrulanmıştır.
+
+**Yorum sınırı:** Opcode 65 ve 137'nin oyun protokolündeki anlamı yalnızca bu sayım/hex örneklerinden çıkarılmamıştır. Paket anlamlandırması ayrı kaynak/protokol kanıtıyla yapılmalıdır.
+
+**Bütünlük sınırı:** Bu telemetri, Net katmanında zaten mevcut olan mantıksal payload'ların kopyalarını taşır. Oyun istemcisinin gerçek paket oluşturma, oturum, crypto, sequence, frame, TCP ve gönderim akışına müdahale edildiğine dair bir bulgu yoktur. Native UI/loot otomasyonu hâlâ devre dışı/salt-okunur aşamadadır.
