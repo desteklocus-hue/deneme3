@@ -1,0 +1,2297 @@
+
+========== OYUN FONKSIYONLARI ==========
+.\scenes\charselect\charselect.gd:86: func _ready() -> void :
+.\scenes\charselect\charselect.gd:138: func _apply_command_line() -> void :
+.\scenes\charselect\charselect.gd:169: func _auto_select(wanted: String) -> void :
+.\scenes\charselect\charselect.gd:182: func _build_ui() -> void :
+.\scenes\charselect\charselect.gd:236: func _on_delete_requested() -> void :
+.\scenes\charselect\charselect.gd:252: func send_character_delete(key: String) -> void :
+.\scenes\charselect\charselect.gd:266: func _on_exit_requested() -> void :
+.\scenes\charselect\charselect.gd:273: func _ask(action: String, message: String, title: String = "",
+.\scenes\charselect\charselect.gd:286: func _on_message_box_confirmed(action: String) -> void :
+.\scenes\charselect\charselect.gd:297: func _quit_game() -> void :
+.\scenes\charselect\charselect.gd:302: func _notification(what: int) -> void :
+.\scenes\charselect\charselect.gd:311: func _build_nation_select() -> void :
+.\scenes\charselect\charselect.gd:458: func _build_stage() -> void :
+.\scenes\charselect\charselect.gd:504: func _apply_stage_lights() -> void :
+.\scenes\charselect\charselect.gd:530: func _set_spot(index: int) -> void :
+.\scenes\charselect\charselect.gd:550: func _apply_camera() -> void :
+.\scenes\charselect\charselect.gd:559: func _refresh_stage() -> void :
+.\scenes\charselect\charselect.gd:617: func _set_ticking(slot: int, ticking: bool) -> void :
+.\scenes\charselect\charselect.gd:623: func _character_at(slot: int) -> Dictionary:
+.\scenes\charselect\charselect.gd:631: func _rotate(direction: int) -> void :
+.\scenes\charselect\charselect.gd:650: func _process(delta: float) -> void :
+.\scenes\charselect\charselect.gd:671: func _tick_rotation(delta: float) -> void :
+.\scenes\charselect\charselect.gd:695: func _arrive_center() -> void :
+.\scenes\charselect\charselect.gd:702: func _rotation_done(left: bool) -> bool:
+.\scenes\charselect\charselect.gd:711: func _rotate_eye(angle: float) -> void :
+.\scenes\charselect\charselect.gd:722: func _mouse_on_stage() -> bool:
+.\scenes\charselect\charselect.gd:732: func _do_proc_preselect() -> void :
+.\scenes\charselect\charselect.gd:751: func _tick_theta(increase: bool) -> void :
+.\scenes\charselect\charselect.gd:759: func _do_selected(delta: float) -> void :
+.\scenes\charselect\charselect.gd:770: func _exit_tree() -> void :
+.\scenes\charselect\charselect.gd:779: func _on_choose_requested(from_click: bool) -> void :
+.\scenes\charselect\charselect.gd:787: func _unhandled_key_input(event: InputEvent) -> void :
+.\scenes\charselect\charselect.gd:800: func _choose_center() -> void :
+.\scenes\charselect\charselect.gd:812: func _back_to_login() -> void :
+.\scenes\charselect\charselect.gd:818: func _write(message: String) -> void :
+.\scenes\charselect\charselect.gd:822: func _capture(path: String) -> void :
+.\scenes\charselect\charselect.gd:829: func _on_character_pressed(character: Dictionary) -> void :
+.\scenes\charselect\charselect.gd:868: func _build_after_packs() -> void :
+.\scenes\charselect\charselect.gd:875: func _select_after_packs(character: Dictionary) -> void :
+.\scenes\charselect\charselect.gd:885: func _wait_packs(stage: int) -> bool:
+.\scenes\charselect\charselect.gd:917: func _show_pack_progress(received: int, total: int) -> void :
+.\scenes\charselect\charselect.gd:930: func _hide_pack_progress() -> void :
+.\scenes\charselect\charselect.gd:936: func _send_character_select(character: Dictionary) -> void :
+.\scenes\charselect\charselect.gd:953: func send_nation_select(nation: int) -> void :
+.\scenes\charselect\charselect.gd:962: func _recv_nation_select(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:981: func _recv_character_delete(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1016: func send_character_create(slot: int, character_name: String, race: int,
+.\scenes\charselect\charselect.gd:1035: func _recv_character_create(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1053: func _recv_all_characters(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1077: func _rebuild() -> void :
+.\scenes\charselect\charselect.gd:1119: func _open_create(slot: int) -> void :
+.\scenes\charselect\charselect.gd:1156: func _refresh_preview() -> void :
+.\scenes\charselect\charselect.gd:1174: func _close_create() -> void :
+.\scenes\charselect\charselect.gd:1192: func _on_create_failed(message: String) -> void :
+.\scenes\charselect\charselect.gd:1197: func _on_create_confirmed(character_name: String) -> void :
+.\scenes\charselect\charselect.gd:1205: func _first_free_slot() -> int:
+.\scenes\charselect\charselect.gd:1219: func _test_delete(character_name: String, key: String) -> void :
+.\scenes\charselect\charselect.gd:1240: func _test_create(character_name: String, character_class: int) -> void :
+.\scenes\charselect\charselect.gd:1253: func _submit_create(character_name: String, race: int, character_class: int,
+.\scenes\charselect\charselect.gd:1277: func _on_disconnected() -> void :
+.\scenes\charselect\charselect.gd:1300: func _on_connection_failed(_failed_target: Net.Target, code: int) -> void :
+.\scenes\charselect\charselect.gd:1332: func _on_game_connected(server_version: int) -> void :
+.\scenes\charselect\charselect.gd:1356: func _recv_game_login(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1389: func _on_packet(opcode: int, reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1409: func _recv_character_select(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1454: func _enter_world() -> void :
+.\scenes\charselect\charselect.gd:1469: func _recv_server_change(reader: PacketReader) -> void :
+.\scenes\charselect\charselect.gd:1480: func _change_server(ip: String, port: int) -> void :
+.\scenes\charselect\charselect.gd:1507: func _reconnect_for_select() -> void :
+.\scenes\charselect\charselect.gd:1525: func _apply_watch(action: KoSelectWatch.Action) -> void :
+.\scenes\charselect\charselect.gd:1563: func _show_select_notice(text: String) -> void :
+.\scenes\charselect\charselect.gd:1569: func _close_select_notice() -> void :
+.\scenes\charselect\charselect.gd:1575: func _show_select_refused(text: String) -> void :
+.\scenes\charselect\charselect.gd:1582: func _show_select_failed() -> void :
+.\scenes\charselect\select_watch.gd:86: func begin() -> void :
+.\scenes\charselect\select_watch.gd:92: func sent(now: int) -> void :
+.\scenes\charselect\select_watch.gd:97: func recovering() -> bool:
+.\scenes\charselect\select_watch.gd:111: func answer(ok: bool, now: int, final_refusal: = false) -> Action:
+.\scenes\charselect\select_watch.gd:129: func tick(now: int) -> Action:
+.\scenes\charselect\select_watch.gd:146: func disconnected(now: int) -> Action:
+.\scenes\charselect\select_watch.gd:156: func connect_failed() -> Action:
+.\scenes\charselect\select_watch.gd:163: func login_answer(ok: bool) -> Action:
+.\scenes\charselect\select_watch.gd:177: func list_arrived() -> void :
+.\scenes\charselect\select_watch.gd:181: func _retry_or_reset(now: int) -> Action:
+.\scenes\ingame\ingame.gd:1007: func _ready() -> void :
+.\scenes\ingame\ingame.gd:1249: func _build_world() -> bool:
+.\scenes\ingame\ingame.gd:1317: func _make_player_from_selection() -> Node3D:
+.\scenes\ingame\ingame.gd:1332: func _build_state_bar() -> void :
+.\scenes\ingame\ingame.gd:1374: func _hud_rect() -> Rect2:
+.\scenes\ingame\ingame.gd:1378: func _add_hud_window(window: KoWindow, style: int, at: Vector2, key: String = "") -> void :
+.\scenes\ingame\ingame.gd:1383: func _target_bar_position() -> Vector2:
+.\scenes\ingame\ingame.gd:1388: func _place_target_bar() -> void :
+.\scenes\ingame\ingame.gd:1397: func _build_fullscreen_button() -> void :
+.\scenes\ingame\ingame.gd:1421: func _show_fullscreen_guide() -> void :
+.\scenes\ingame\ingame.gd:1425: func _refresh_fullscreen_button() -> void :
+.\scenes\ingame\ingame.gd:1432: func _reserve_view_switch() -> void :
+.\scenes\ingame\ingame.gd:1442: func _build_mobile_hud() -> void :
+.\scenes\ingame\ingame.gd:1467: func _on_view_switch() -> void :
+.\scenes\ingame\ingame.gd:1481: func _apply_view_camera() -> void :
+.\scenes\ingame\ingame.gd:1488: func _opening_viewpoint() -> int:
+.\scenes\ingame\ingame.gd:1492: func _mobile_view() -> bool:
+.\scenes\ingame\ingame.gd:1496: func _camera_distance_max() -> float:
+.\scenes\ingame\ingame.gd:1501: func _on_mobile_hud_resized() -> void :
+.\scenes\ingame\ingame.gd:1505: func _relayout_mobile_hud() -> void :
+.\scenes\ingame\ingame.gd:1510: func _relayout_pc_hud() -> void :
+.\scenes\ingame\ingame.gd:1515: func _mobile_pm() -> void :
+.\scenes\ingame\ingame.gd:1521: func _mobile_hud_data() -> Dictionary:
+.\scenes\ingame\ingame.gd:1532: func _toggle_clan_page() -> void :
+.\scenes\ingame\ingame.gd:1544: func _hud_right_reserve() -> float:
+.\scenes\ingame\ingame.gd:1550: func _build_dialogs() -> void :
+.\scenes\ingame\ingame.gd:2231: func _place_skill_fan() -> void :
+.\scenes\ingame\ingame.gd:2239: func _centered(screen: Vector2, window: Control) -> Vector2:
+.\scenes\ingame\ingame.gd:2244: func _on_command_bar(action: String) -> void :
+.\scenes\ingame\ingame.gd:2249: func _on_command(action: String) -> void :
+.\scenes\ingame\ingame.gd:2308: func _invite_target() -> void :
+.\scenes\ingame\ingame.gd:2312: func _invite_target_and_report() -> void :
+.\scenes\ingame\ingame.gd:2333: func _confirm_party_disband() -> void :
+.\scenes\ingame\ingame.gd:2350: func _party_remove_target() -> int:
+.\scenes\ingame\ingame.gd:2364: func _party_condition() -> Dictionary:
+.\scenes\ingame\ingame.gd:2379: func _update_party_buttons() -> void :
+.\scenes\ingame\ingame.gd:2387: func _update_command_bar() -> void :
+.\scenes\ingame\ingame.gd:2396: func _on_slot_hovered(slot: Dictionary, point: Vector2, price_line: int,
+.\scenes\ingame\ingame.gd:2420: func _on_slot_exited(tooltip: KoItemTooltip) -> void :
+.\scenes\ingame\ingame.gd:2428: func _tooltip_player() -> Dictionary:
+.\scenes\ingame\ingame.gd:2434: func _show_repair_tooltip(slot: Dictionary, screen_position: Vector2) -> void :
+.\scenes\ingame\ingame.gd:2448: func _toggle_window(window_name: String) -> void :
+.\scenes\ingame\ingame.gd:2463: func _toggle_inventory() -> void :
+.\scenes\ingame\ingame.gd:2497: func _toggle_skill_tree() -> void :
+.\scenes\ingame\ingame.gd:2520: func _toggle_various() -> void :
+.\scenes\ingame\ingame.gd:2530: func _update_inventory() -> void :
+.\scenes\ingame\ingame.gd:2539: func _update_inventory_window() -> void :
+.\scenes\ingame\ingame.gd:2546: func _refresh_skill_usability() -> void :
+.\scenes\ingame\ingame.gd:2552: func _update_state_page() -> void :
+.\scenes\ingame\ingame.gd:2574: func _on_command_entered(command: String) -> void :
+.\scenes\ingame\ingame.gd:2677: func _request_trade_with_target() -> void :
+.\scenes\ingame\ingame.gd:2728: func _update_state_bar(immediate: bool = false, exp_immediate: bool = false) -> void :
+.\scenes\ingame\ingame.gd:2740: func _build_hud() -> void :
+.\scenes\ingame\ingame.gd:2766: func _load_zone() -> bool:
+.\scenes\ingame\ingame.gd:2841: func _reset_zone_terrain() -> void :
+.\scenes\ingame\ingame.gd:2865: func _fetch_zone_packs(zone_name: String) -> bool:
+.\scenes\ingame\ingame.gd:2879: func _build_zone_terrain(previous: int, zone_name: String) -> bool:
+.\scenes\ingame\ingame.gd:2898: func _ask_zone_load_failed() -> int:
+.\scenes\ingame\ingame.gd:2906: func _abandon_zone_load(outcome: KoZoneLoadGuard.Cmd) -> void :
+.\scenes\ingame\ingame.gd:2921: func _finish_zone_loading() -> void :
+.\scenes\ingame\ingame.gd:2937: func _on_pack_progress(pack: String, received: int, total: int) -> void :
+.\scenes\ingame\ingame.gd:2944: func _zone_entry(server_zone: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:2955: func _zone_name(server_zone: int) -> String:
+.\scenes\ingame\ingame.gd:2961: func _build_static_objects(zone_name: String) -> void :
+.\scenes\ingame\ingame.gd:2977: func _build_water(zone_name: String) -> void :
+.\scenes\ingame\ingame.gd:2985: func _build_sky(zone_name: String) -> void :
+.\scenes\ingame\ingame.gd:2995: func _load_minimap() -> void :
+.\scenes\ingame\ingame.gd:3016: func _write(message: String) -> void :
+.\scenes\ingame\ingame.gd:3022: func _exit_tree() -> void :
+.\scenes\ingame\ingame.gd:3047: func _process(delta: float) -> void :
+.\scenes\ingame\ingame.gd:3223: func _perf_set(enabled: bool) -> void :
+.\scenes\ingame\ingame.gd:3234: func _perf_scene_counts() -> Dictionary:
+.\scenes\ingame\ingame.gd:3255: func _perf_scene_info() -> Dictionary:
+.\scenes\ingame\ingame.gd:3273: func _perf_refreshed(lines: PackedStringArray) -> void :
+.\scenes\ingame\ingame.gd:3278: func _maybe_capture(delta: float) -> void :
+.\scenes\ingame\ingame.gd:3313: func _update_movement(delta: float) -> void :
+.\scenes\ingame\ingame.gd:3625: func _stick_movement() -> Vector2:
+.\scenes\ingame\ingame.gd:3635: func _face_stick(stick: Vector2) -> void :
+.\scenes\ingame\ingame.gd:3649: func _stick_heading_stale() -> bool:
+.\scenes\ingame\ingame.gd:3659: func _place_player(position: Vector3) -> void :
+.\scenes\ingame\ingame.gd:3682: func _init_player_position(position: Vector3) -> void :
+.\scenes\ingame\ingame.gd:3722: func _regenerate_player_collision() -> void :
+.\scenes\ingame\ingame.gd:3731: func _step(direction: Vector3, distance: float) -> bool:
+.\scenes\ingame\ingame.gd:3754: func _check_collision(next: Vector3, direction: Vector3, distance: float):
+.\scenes\ingame\ingame.gd:3801: func _body_blocks(avatar: Node3D, next: Vector3) -> bool:
+.\scenes\ingame\ingame.gd:3813: func _tick_object_collision(delta: float) -> void :
+.\scenes\ingame\ingame.gd:3823: func _move_speed() -> float:
+.\scenes\ingame\ingame.gd:3838: func _toggle_run() -> void :
+.\scenes\ingame\ingame.gd:3846: func _set_move_buttons_down(down: bool) -> void :
+.\scenes\ingame\ingame.gd:3867: func _command_sit_down(limit_interval: bool, sit_down: bool,
+.\scenes\ingame\ingame.gd:3923: func _send_move(moving: bool, continuous: bool) -> void :
+.\scenes\ingame\ingame.gd:3982: func _send_rotate() -> void :
+.\scenes\ingame\ingame.gd:3997: func send_chat(chat_type: int, text: String) -> void :
+.\scenes\ingame\ingame.gd:4014: func send_chat_target(target_id: String, open_box: = true) -> void :
+.\scenes\ingame\ingame.gd:4030: func send_warp(x: float, z: float) -> void :
+.\scenes\ingame\ingame.gd:4038: func _recv_warp(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:4059: func send_home() -> void :
+.\scenes\ingame\ingame.gd:4078: func send_private_chat_block(blocked: bool) -> void :
+.\scenes\ingame\ingame.gd:4090: func _recv_chat_target(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:4117: func _chat_message(text: String, color: Color = Color.WHITE,
+.\scenes\ingame\ingame.gd:4128: func _system_message(text: String, color: Color = Color.WHITE) -> void :
+.\scenes\ingame\ingame.gd:4161: func _recv_chat(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:4218: func _translate(line: String, mode: int, nation: int, sender_id: int) -> String:
+.\scenes\ingame\ingame.gd:4239: func _show_balloon(mode: int, sender_id: int, line: String) -> void :
+.\scenes\ingame\ingame.gd:4264: func _input(event: InputEvent) -> void :
+.\scenes\ingame\ingame.gd:4298: func _tick_sign_tooltip(point: Vector2, over_ui: bool) -> void :
+.\scenes\ingame\ingame.gd:4331: func _perf_toggle_key(event: InputEvent) -> bool:
+.\scenes\ingame\ingame.gd:4343: func _unhandled_input(event: InputEvent) -> void :
+.\scenes\ingame\ingame.gd:4415: func _shortcut_input(event: InputEvent) -> void :
+.\scenes\ingame\ingame.gd:4433: func _hotkey_blocked() -> bool:
+.\scenes\ingame\ingame.gd:4440: func _trigger_hotkey(slot: int) -> void :
+.\scenes\ingame\ingame.gd:4448: func _toggle_player_names() -> void :
+.\scenes\ingame\ingame.gd:4453: func _key_held(key: Key) -> bool:
+.\scenes\ingame\ingame.gd:4458: func _mouse_held(button: MouseButton) -> bool:
+.\scenes\ingame\ingame.gd:4463: func _key_turn() -> float:
+.\scenes\ingame\ingame.gd:4472: func _keyboard_muted() -> bool:
+.\scenes\ingame\ingame.gd:4476: func _is_typing() -> bool:
+.\scenes\ingame\ingame.gd:4484: func _chat_enter_key(event: InputEvent) -> bool:
+.\scenes\ingame\ingame.gd:4497: func _on_world_key(keycode: Key) -> void :
+.\scenes\ingame\ingame.gd:4602: func _on_left_press(screen_position: Vector2, double_click: bool) -> void :
+.\scenes\ingame\ingame.gd:4691: func _on_left_double_click(screen_position: Vector2) -> void :
+.\scenes\ingame\ingame.gd:4740: func _merchant_at_pointer(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:4749: func _try_start_attack() -> bool:
+.\scenes\ingame\ingame.gd:4768: func _attack_or_approach(id: int, always_stop: = false) -> void :
+.\scenes\ingame\ingame.gd:4786: func _on_right_press(screen_position: Vector2, double_click: bool) -> void :
+.\scenes\ingame\ingame.gd:4845: func _note_right_press(screen_position: Vector2, double_click: bool) -> void :
+.\scenes\ingame\ingame.gd:4852: func _player_at_pointer(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:4859: func _on_right_release(screen_position: Vector2) -> void :
+.\scenes\ingame\ingame.gd:4875: func _on_player_menu_chosen(button: int, id: int, name_text: String) -> void :
+.\scenes\ingame\ingame.gd:4892: func send_equip_view(id: int) -> void :
+.\scenes\ingame\ingame.gd:4903: func _recv_equip_view(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:4920: func _close_player_windows_of_gone() -> void :
+.\scenes\ingame\ingame.gd:4928: func _request_shape_event(event: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:4948: func _request_object_npc_event(npc_id: int) -> void :
+.\scenes\ingame\ingame.gd:4972: func _shape_event_distance(event_id: int) -> float:
+.\scenes\ingame\ingame.gd:4978: func _shape_event_limit(event_id: int) -> float:
+.\scenes\ingame\ingame.gd:4983: func _object_event_by_id(event_id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:4996: func _look_drag_allowed() -> bool:
+.\scenes\ingame\ingame.gd:5007: func _apply_look_drag(relative: Vector2) -> void :
+.\scenes\ingame\ingame.gd:5045: func _look_turn(radians: float) -> void :
+.\scenes\ingame\ingame.gd:5059: func _camera_zoom_step(amount: float) -> void :
+.\scenes\ingame\ingame.gd:5063: func _camera_zoom_by(amount: float, seconds: float) -> void :
+.\scenes\ingame\ingame.gd:5076: func _tick_mb_rotate(delta: float) -> void :
+.\scenes\ingame\ingame.gd:5112: func _tick_edge_rotate(delta: float) -> void :
+.\scenes\ingame\ingame.gd:5188: func _command_camera_change() -> void :
+.\scenes\ingame\ingame.gd:5202: func _pick_character_at(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:5207: func _pick_npc_at(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:5217: func _pick_corpse_at(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:5262: func _pick_item_box_at(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:5288: func _ray_hits_item_box(origin: Vector3, direction: Vector3, id: int) -> bool:
+.\scenes\ingame\ingame.gd:5294: func _is_merchant_stall_at(id: int, screen_position: Vector2) -> bool:
+.\scenes\ingame\ingame.gd:5307: func _pick_merchant_stall_at(screen_position: Vector2) -> int:
+.\scenes\ingame\ingame.gd:5319: func _ray_hits_shape(origin: Vector3, direction: Vector3, shape: Node3D) -> bool:
+.\scenes\ingame\ingame.gd:5344: func _mesh_hit(mesh_node: MeshInstance3D, origin: Vector3, direction: Vector3) -> bool:
+.\scenes\ingame\ingame.gd:5368: func _nearest_on_screen(screen_position: Vector2, accept: Callable,
+.\scenes\ingame\ingame.gd:5414: func _hidden_from_picking(avatar: Node3D) -> bool:
+.\scenes\ingame\ingame.gd:5426: func _ray_hits_body(origin: Vector3, direction: Vector3,
+.\scenes\ingame\ingame.gd:5444: func _body_boxes(avatar: Node3D) -> Array:
+.\scenes\ingame\ingame.gd:5460: func _pick_object_event(screen_position: Vector2) -> Dictionary:
+.\scenes\ingame\ingame.gd:5468: func _pick_terrain_at(screen_position: Vector2) -> Vector3:
+.\scenes\ingame\ingame.gd:5476: func _screen_distance(entry: Dictionary, screen_position: Vector2) -> float:
+.\scenes\ingame\ingame.gd:5496: func _target_select(id: int) -> void :
+.\scenes\ingame\ingame.gd:5528: func _can_retarget_while_reading() -> bool:
+.\scenes\ingame\ingame.gd:5533: func _is_manager(id: int) -> bool:
+.\scenes\ingame\ingame.gd:5541: func _target_nearest(accept: Callable, max_distance: float) -> void :
+.\scenes\ingame\ingame.gd:5563: func _is_party_member(id: int) -> bool:
+.\scenes\ingame\ingame.gd:5570: func _in_my_party(id: int) -> bool:
+.\scenes\ingame\ingame.gd:5581: func _is_hostile_id(id: int) -> bool:
+.\scenes\ingame\ingame.gd:5585: func _is_hostile_npc(id: int) -> bool:
+.\scenes\ingame\ingame.gd:5591: func _hostility_record(id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:5601: func _is_hostile_between(viewer_id: int, other_id: int) -> bool:
+.\scenes\ingame\ingame.gd:5612: func _is_hostile_from(viewer: Dictionary, viewer_id: int, other_id: int) -> bool:
+.\scenes\ingame\ingame.gd:5681: func _radius_limit(target: int) -> float:
+.\scenes\ingame\ingame.gd:5686: func _attackable_distance(target: int) -> float:
+.\scenes\ingame\ingame.gd:5700: func _my_blink() -> int:
+.\scenes\ingame\ingame.gd:5704: func _blink_of_body(body: Node3D) -> int:
+.\scenes\ingame\ingame.gd:5709: func _is_attackable(id: int, measure_angle: bool = true) -> bool:
+.\scenes\ingame\ingame.gd:5755: func _command_toggle_attack() -> void :
+.\scenes\ingame\ingame.gd:5765: func _start_auto_attack(id: int) -> void :
+.\scenes\ingame\ingame.gd:5806: func _stop_auto_attack(keep_stance: = false) -> void :
+.\scenes\ingame\ingame.gd:5825: func _attack_target_valid() -> bool:
+.\scenes\ingame\ingame.gd:5832: func _attack_after_move_command() -> void :
+.\scenes\ingame\ingame.gd:5863: func _command_move_forward_start() -> bool:
+.\scenes\ingame\ingame.gd:5885: func _set_move_target_pos(point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:5897: func _set_move_target_id(id: int) -> void :
+.\scenes\ingame\ingame.gd:5910: func _place_target_pointer(point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:5920: func _clear_target_pointer() -> void :
+.\scenes\ingame\ingame.gd:5930: func _command_move_stop() -> void :
+.\scenes\ingame\ingame.gd:5948: func _toggle_move_continuous() -> void :
+.\scenes\ingame\ingame.gd:5964: func _on_move_key_pressed() -> void :
+.\scenes\ingame\ingame.gd:5980: func _held_move_keys(stick: Vector2) -> int:
+.\scenes\ingame\ingame.gd:6001: func _move_tap_pending() -> bool:
+.\scenes\ingame\ingame.gd:6010: func _move_key_pressed() -> void :
+.\scenes\ingame\ingame.gd:6025: func _move_tap_filter(held: int) -> int:
+.\scenes\ingame\ingame.gd:6043: func _move_keys_down() -> bool:
+.\scenes\ingame\ingame.gd:6053: func _target_or_pos_move_direction() -> Vector3:
+.\scenes\ingame\ingame.gd:6103: func _tick_hold_move() -> void :
+.\scenes\ingame\ingame.gd:6128: func _stand_up() -> void :
+.\scenes\ingame\ingame.gd:6132: func _rotate_toward(point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:6139: func _now() -> float:
+.\scenes\ingame\ingame.gd:6144: func _select_nearest_npc() -> void :
+.\scenes\ingame\ingame.gd:6175: func _clear_target(keep_stance: = false) -> void :
+.\scenes\ingame\ingame.gd:6187: func _face_my_target() -> void :
+.\scenes\ingame\ingame.gd:6193: func _face_selected(id: int) -> void :
+.\scenes\ingame\ingame.gd:6220: func _enemy_in_battle_music_range() -> bool:
+.\scenes\ingame\ingame.gd:6237: func _play_battle_music() -> bool:
+.\scenes\ingame\ingame.gd:6246: func _update_bgm() -> void :
+.\scenes\ingame\ingame.gd:6263: func _recv_dead(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:6278: func _my_death() -> void :
+.\scenes\ingame\ingame.gd:6295: func _ask_regene() -> void :
+.\scenes\ingame\ingame.gd:6306: func _own_revival_scroll_skill() -> int:
+.\scenes\ingame\ingame.gd:6320: func _revives_own_dead(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:6326: func _use_own_revival_scroll() -> void :
+.\scenes\ingame\ingame.gd:6337: func _begin_own_revival(skill_id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:6347: func _tick_own_revival(delta: float) -> void :
+.\scenes\ingame\ingame.gd:6366: func _end_own_revival(ask_again: bool) -> void :
+.\scenes\ingame\ingame.gd:6377: func _own_revival_refused(reason: int, skill_id: int, entry: Dictionary, detail: int) -> void :
+.\scenes\ingame\ingame.gd:6387: func _character_dying(id: int) -> void :
+.\scenes\ingame\ingame.gd:6426: func _drop_skills_on_death() -> void :
+.\scenes\ingame\ingame.gd:6448: func _ask(action: String, message: String, style: int, title: String = "", ui_style: int = 0) -> void :
+.\scenes\ingame\ingame.gd:6457: func _on_message_box_confirmed(action: String) -> void :
+.\scenes\ingame\ingame.gd:6542: func _on_message_box_cancelled(action: String) -> void :
+.\scenes\ingame\ingame.gd:6573: func send_regene() -> void :
+.\scenes\ingame\ingame.gd:6586: func _recv_regene(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:6616: func _avatar_of(id: int) -> Node3D:
+.\scenes\ingame\ingame.gd:6623: func _built_avatar_of(id: int) -> Node3D:
+.\scenes\ingame\ingame.gd:6633: func _record_of(id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:6642: func _update_combat(delta: float) -> void :
+.\scenes\ingame\ingame.gd:6726: func _equipped_id(slot: int) -> int:
+.\scenes\ingame\ingame.gd:6749: func _bow_auto_attack_skill() -> int:
+.\scenes\ingame\ingame.gd:6761: func _archery_skill() -> int:
+.\scenes\ingame\ingame.gd:6765: func _archery_interval() -> float:
+.\scenes\ingame\ingame.gd:6773: func _tick_bow_auto_attack() -> void :
+.\scenes\ingame\ingame.gd:6807: func _weapon_id() -> int:
+.\scenes\ingame\ingame.gd:6812: func _attack_interval() -> float:
+.\scenes\ingame\ingame.gd:6818: func _attack_range() -> float:
+.\scenes\ingame\ingame.gd:6832: func _send_attack(distance: float) -> void :
+.\scenes\ingame\ingame.gd:6874: func _recv_attack(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:6985: func _on_player_strike_frame() -> void :
+.\scenes\ingame\ingame.gd:6989: func _on_avatar_strike_frame(id: int) -> void :
+.\scenes\ingame\ingame.gd:7000: func _process_attack(attacker_id: int, attacker: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:7076: func _strike_point(attacker: KoCharacter, victim: Node3D) -> Vector3:
+.\scenes\ingame\ingame.gd:7123: func _body_hit_point(from: Vector3, to: Vector3, avatar: Node3D):
+.\scenes\ingame\ingame.gd:7133: func _strike_fx(attacker: KoCharacter, victim_id: int, world_point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:7157: func _weapon_element_fx(item_id: int, victim_id: int, world_point: Vector3) -> bool:
+.\scenes\ingame\ingame.gd:7168: func _request_target_hp(immediate: bool) -> void :
+.\scenes\ingame\ingame.gd:7178: func _tell_target_cleared() -> void :
+.\scenes\ingame\ingame.gd:7190: func _recv_target_hp(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:7227: func _target_color(id: int) -> Color:
+.\scenes\ingame\ingame.gd:7242: func _tick_target_bar(delta: float) -> void :
+.\scenes\ingame\ingame.gd:7265: func _update_target_bar() -> void :
+.\scenes\ingame\ingame.gd:7301: func cycle_viewpoint() -> void :
+.\scenes\ingame\ingame.gd:7313: func _update_camera() -> void :
+.\scenes\ingame\ingame.gd:7396: func _rotate_offset(distance: float, yaw: float, pitch: float) -> Vector3:
+.\scenes\ingame\ingame.gd:7407: func _add_camera_pitch(step: float) -> void :
+.\scenes\ingame\ingame.gd:7437: func _render_size() -> Vector2:
+.\scenes\ingame\ingame.gd:7443: func _render_projection() -> Projection:
+.\scenes\ingame\ingame.gd:7450: func _world_to_design(point: Vector3) -> Vector2:
+.\scenes\ingame\ingame.gd:7476: func _viewport_to_ray(point: Vector2) -> Array:
+.\scenes\ingame\ingame.gd:7494: func _tick_camera_keys() -> void :
+.\scenes\ingame\ingame.gd:7518: func _update_avatars(delta: float) -> void :
+.\scenes\ingame\ingame.gd:7545: func _apply_pending_lods() -> void :
+.\scenes\ingame\ingame.gd:7573: func _recv_event_module(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:7580: func _tick_event_modules(delta: float) -> void :
+.\scenes\ingame\ingame.gd:7593: func _tick_event_revival() -> void :
+.\scenes\ingame\ingame.gd:7609: func _tick_event_looks() -> void :
+.\scenes\ingame\ingame.gd:7622: func _apply_event_looks(id: int, character: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:7628: func _note_event_hold() -> void :
+.\scenes\ingame\ingame.gd:7635: func _move_held() -> bool:
+.\scenes\ingame\ingame.gd:7640: func _may_help_id(id: int) -> bool:
+.\scenes\ingame\ingame.gd:7645: func _event_position(id: int) -> Variant:
+.\scenes\ingame\ingame.gd:7652: func _event_self() -> Dictionary:
+.\scenes\ingame\ingame.gd:7657: func _event_record(id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:7665: func _event_act_on_target() -> bool:
+.\scenes\ingame\ingame.gd:7673: func _event_touch_controls() -> Array[Rect2]:
+.\scenes\ingame\ingame.gd:7686: func _event_whisper_echo(target_name: String, text: String) -> void :
+.\scenes\ingame\ingame.gd:7696: func _on_channel_cancel() -> void :
+.\scenes\ingame\ingame.gd:7710: func _event_skill_refused(skill_id: int, target: int) -> bool:
+.\scenes\ingame\ingame.gd:7741: func _recv_harpy_ban(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:7772: func _hold_me_for_harpy() -> void :
+.\scenes\ingame\ingame.gd:7785: func _tick_harpy_bans(delta: float) -> void :
+.\scenes\ingame\ingame.gd:7792: func _end_harpy_ban(id: int) -> void :
+.\scenes\ingame\ingame.gd:7804: func _nameplate_body(id: int) -> Node3D:
+.\scenes\ingame\ingame.gd:7831: func _corpse_add(id: int, record: Dictionary, body: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:7846: func _corpse_add_user(id: int) -> void :
+.\scenes\ingame\ingame.gd:7858: func _free_corpse(id: int) -> void :
+.\scenes\ingame\ingame.gd:7869: func _tick_corpses() -> void :
+.\scenes\ingame\ingame.gd:7887: func _update_sound_range(character: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:7900: func _set_player_sound(character: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:7908: func _my_plug_set(item_id: int) -> void :
+.\scenes\ingame\ingame.gd:7917: func _release_sound() -> void :
+.\scenes\ingame\ingame.gd:7925: func _tick_item_box(id: int, body: KoCharacter, record: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:7940: func _tick_corpse_body(body: KoCharacter, record: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:7955: func _nameplate_color(id: int, entry: Dictionary, is_player: bool) -> Color:
+.\scenes\ingame\ingame.gd:7972: func _is_party_leader(entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:7977: func _own_name_color() -> Color:
+.\scenes\ingame\ingame.gd:7981: func _own_party_leader() -> bool:
+.\scenes\ingame\ingame.gd:7987: func _refresh_party_name_colors() -> void :
+.\scenes\ingame\ingame.gd:7993: func _refresh_party_mark(id: int) -> void :
+.\scenes\ingame\ingame.gd:8007: func _is_clan_chief(id: int) -> bool:
+.\scenes\ingame\ingame.gd:8014: func _refresh_chief_mark(id: int) -> void :
+.\scenes\ingame\ingame.gd:8022: func _rank_symbol_of(id: int) -> int:
+.\scenes\ingame\ingame.gd:8030: func _refresh_rank_symbol(id: int) -> void :
+.\scenes\ingame\ingame.gd:8035: func _add_nameplate(id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:8060: func _info_line_text(id: int) -> Array:
+.\scenes\ingame\ingame.gd:8091: func _refresh_info_line(id: int) -> void :
+.\scenes\ingame\ingame.gd:8107: func _update_minimap_marks() -> void :
+.\scenes\ingame\ingame.gd:8168: func _apply_spawn_state(id: int, entry: Dictionary, character: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:8200: func _apply_clan_look(character: KoCharacter, clan_id: int,
+.\scenes\ingame\ingame.gd:8217: func _update_shadows() -> void :
+.\scenes\ingame\ingame.gd:8251: func _refresh_own_nameplate() -> void :
+.\scenes\ingame\ingame.gd:8273: func _remove_nameplate(id: int) -> void :
+.\scenes\ingame\ingame.gd:8281: func _update_nameplates(delta: float) -> void :
+.\scenes\ingame\ingame.gd:8380: func _update_target_symbol() -> void :
+.\scenes\ingame\ingame.gd:8412: func _update_object_target_symbol() -> void :
+.\scenes\ingame\ingame.gd:8425: func _avatar_radius(avatar: Node3D) -> float:
+.\scenes\ingame\ingame.gd:8441: func _avatar_height(avatar: Node3D) -> float:
+.\scenes\ingame\ingame.gd:8461: func _make_avatar(entry: Dictionary, color: Color) -> Node3D:
+.\scenes\ingame\ingame.gd:8568: func _make_fallback_avatar(entry: Dictionary, kind: String, resource_id: int,
+.\scenes\ingame\ingame.gd:8584: func _apply_npc_scale_and_weapons(character: KoCharacter, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:8594: func _attach_npc_weapons(character: KoCharacter, weapons: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:8604: func _make_capsule(color: Color) -> Node3D:
+.\scenes\ingame\ingame.gd:8672: func _cull_avatar(avatar: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:8701: func _cull_avatar_now(avatar: KoCharacter) -> float:
+.\scenes\ingame\ingame.gd:8747: func _update_own_lod() -> void :
+.\scenes\ingame\ingame.gd:8762: func _lod_level(lod_value: float, delta: int) -> int:
+.\scenes\ingame\ingame.gd:8790: func _view_inputs() -> Array:
+.\scenes\ingame\ingame.gd:8801: func _out_of_frustum(point: Vector3, margin: float) -> bool:
+.\scenes\ingame\ingame.gd:8825: func _admit_body(id: int) -> void :
+.\scenes\ingame\ingame.gd:8833: func _build_pending_bodies() -> void :
+.\scenes\ingame\ingame.gd:8863: func _build_pending(id: int) -> Node3D:
+.\scenes\ingame\ingame.gd:8886: func _ensure_avatar(id: int) -> Node3D:
+.\scenes\ingame\ingame.gd:8950: func _show_replaced_objects(body: KoEventModules.Body, shown: bool) -> void :
+.\scenes\ingame\ingame.gd:8957: func _add_body_title(id: int, body: KoEventModules.Body) -> void :
+.\scenes\ingame\ingame.gd:8969: func _nearest_shape_height(point: Vector3) -> float:
+.\scenes\ingame\ingame.gd:8973: func _sync_avatars(source: Dictionary, avatars: Dictionary, delta: float) -> void :
+.\scenes\ingame\ingame.gd:9067: func _walk_remote(entry: Dictionary, character: KoCharacter, body: Vector3, is_player: bool, dt: float) -> Vector3:
+.\scenes\ingame\ingame.gd:9089: func _drop_orphan_avatars() -> void :
+.\scenes\ingame\ingame.gd:9096: func _drop_orphan_avatar(id: int) -> void :
+.\scenes\ingame\ingame.gd:9100: func _drop_orphan_body(id: int, source: Dictionary, avatars: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:9117: func _fx_owner_gone(id: int) -> void :
+.\scenes\ingame\ingame.gd:9126: func _on_disconnected() -> void :
+.\scenes\ingame\ingame.gd:9154: func _tick_link_notice() -> void :
+.\scenes\ingame\ingame.gd:9164: func _close_link_notice() -> void :
+.\scenes\ingame\ingame.gd:9169: func _on_packet(opcode: int, reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9410: func _recv_effect(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9433: func _recv_hp_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9458: func _recv_msp_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9490: func _recv_exp_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9512: func _recv_notice(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9530: func _approach_warp_gate() -> void :
+.\scenes\ingame\ingame.gd:9577: func _approach_npc(_delta: float) -> void :
+.\scenes\ingame\ingame.gd:9621: func _interact_with_target() -> void :
+.\scenes\ingame\ingame.gd:9648: func _npc_event_limit(id: int) -> float:
+.\scenes\ingame\ingame.gd:9657: func _npc_event_distance(id: int, avatar: Node3D) -> float:
+.\scenes\ingame\ingame.gd:9668: func send_npc_event(id: int) -> void :
+.\scenes\ingame\ingame.gd:9709: func _target_is_live_npc() -> bool:
+.\scenes\ingame\ingame.gd:9714: func _recv_trade_npc(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9724: func _on_shop_open() -> void :
+.\scenes\ingame\ingame.gd:9766: func _recv_item_trade(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:9825: func _shop_revert_buy(job: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:9840: func _shop_revert_sell(job: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:9851: func _update_shop() -> void :
+.\scenes\ingame\ingame.gd:9870: func _shop_dest_slot(item_id: int, drop_index: int) -> int:
+.\scenes\ingame\ingame.gd:9886: func _shop_buy_slot(item_id: int, drop_index: int, count: int) -> int:
+.\scenes\ingame\ingame.gd:9893: func _magic_bag_takes(item_id: int, count: int) -> bool:
+.\scenes\ingame\ingame.gd:9899: func _shop_buy_total(item_id: int, count: int) -> int:
+.\scenes\ingame\ingame.gd:9907: func _shop_tariff_percent() -> int:
+.\scenes\ingame\ingame.gd:9917: func _shop_sell_paid(item_id: int, count: int) -> int:
+.\scenes\ingame\ingame.gd:9925: func _on_shop_buy_dropped(item_id: int, drop_index: int) -> void :
+.\scenes\ingame\ingame.gd:9946: func _on_shop_sell_dropped(slot_index: int) -> void :
+.\scenes\ingame\ingame.gd:9960: func _on_shop_sell_all(slot_index: int) -> void :
+.\scenes\ingame\ingame.gd:9966: func _shop_begin_sell(slot_index: int) -> bool:
+.\scenes\ingame\ingame.gd:9995: func _shop_ask_sell() -> void :
+.\scenes\ingame\ingame.gd:10008: func _shop_sale_refused() -> bool:
+.\scenes\ingame\ingame.gd:10019: func _on_shop_move_dropped(from_index: int, to_index: int) -> void :
+.\scenes\ingame\ingame.gd:10047: func _recv_shop_move_result(success: bool) -> void :
+.\scenes\ingame\ingame.gd:10063: func _shop_count_answered(accepted: bool) -> void :
+.\scenes\ingame\ingame.gd:10113: func _shop_ask_buy() -> void :
+.\scenes\ingame\ingame.gd:10129: func _on_shop_confirm_answered(accepted: bool) -> void :
+.\scenes\ingame\ingame.gd:10160: func _shop_send_job() -> void :
+.\scenes\ingame\ingame.gd:10209: func _shop_cancel_pending() -> void :
+.\scenes\ingame\ingame.gd:10217: func _shop_test_buy(item_id: int) -> void :
+.\scenes\ingame\ingame.gd:10270: func _set_merchant_state(state: MerchantState) -> void :
+.\scenes\ingame\ingame.gd:10278: func _merchant_busy() -> bool:
+.\scenes\ingame\ingame.gd:10284: func _own_stall_active() -> bool:
+.\scenes\ingame\ingame.gd:10292: func _merchant_locked() -> bool:
+.\scenes\ingame\ingame.gd:10300: func _world_input_locked() -> bool:
+.\scenes\ingame\ingame.gd:10319: func _merchant_locked_input(event: InputEvent) -> void :
+.\scenes\ingame\ingame.gd:10350: func _merchant_secure_code_begin() -> void :
+.\scenes\ingame\ingame.gd:10370: func _merchant_finalize() -> void :
+.\scenes\ingame\ingame.gd:10383: func _on_merchant_buy_window_hidden() -> void :
+.\scenes\ingame\ingame.gd:10393: func _on_merchant_sell_window_hidden() -> void :
+.\scenes\ingame\ingame.gd:10406: func _merchant_stall_clicked(point: Vector2) -> bool:
+.\scenes\ingame\ingame.gd:10424: func _merchant_show_sell_window() -> void :
+.\scenes\ingame\ingame.gd:10434: func _merchant_request_open() -> void :
+.\scenes\ingame\ingame.gd:10447: func _on_merchant_kind_chosen(kind: int) -> void :
+.\scenes\ingame\ingame.gd:10454: func _merchant_request_sell_open() -> void :
+.\scenes\ingame\ingame.gd:10471: func _merchant_request_buy_open() -> void :
+.\scenes\ingame\ingame.gd:10504: func _merchant_request_item_list(seller_id: int) -> void :
+.\scenes\ingame\ingame.gd:10529: func _on_merchant_sign_button(button: int, sign: KoMerchantSign) -> void :
+.\scenes\ingame\ingame.gd:10550: func _merchant_close_buy_window() -> void :
+.\scenes\ingame\ingame.gd:10559: func _note_merchant_view_action() -> void :
+.\scenes\ingame\ingame.gd:10570: func _tick_merchant_view() -> void :
+.\scenes\ingame\ingame.gd:10585: func _merchant_request_close_and_move(point: Vector2) -> void :
+.\scenes\ingame\ingame.gd:10595: func _merchant_request_close() -> void :
+.\scenes\ingame\ingame.gd:10609: func _on_merchant_ok() -> void :
+.\scenes\ingame\ingame.gd:10633: func _on_merchant_escape() -> void :
+.\scenes\ingame\ingame.gd:10640: func _merchant_on_seller_gone(seller_id: int) -> void :
+.\scenes\ingame\ingame.gd:10648: func _recv_merchant(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10676: func _recv_merchant_open(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10708: func _recv_merchant_insert(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10734: func _recv_merchant_close(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10756: func _recv_merchant_item_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10794: func _recv_merchant_item_buy(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10817: func _recv_merchant_item_purchased(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10831: func _recv_merchant_in_out(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:10860: func _set_merchant(id: int, advert: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:10891: func _build_merchant_nodes(entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:10922: func _remove_merchant(id: int) -> void :
+.\scenes\ingame\ingame.gd:10936: func _merchant_stalls_batched() -> bool:
+.\scenes\ingame\ingame.gd:10941: func _merchant_stall_batch(shape_name: String, create: bool = false) -> KoStaticObjects.ShapeBatch:
+.\scenes\ingame\ingame.gd:10954: func _drop_merchant_stall(entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:10968: func _update_merchants() -> void :
+.\scenes\ingame\ingame.gd:11079: func _merchant_message(result: int, allowed: int = -1) -> void :
+.\scenes\ingame\ingame.gd:11096: func _recv_merchant_trade_cancel() -> void :
+.\scenes\ingame\ingame.gd:11106: func _buy_merchant_message(sub: int, result: int, slot: int = KoBuyStallRules.NO_SLOT) -> void :
+.\scenes\ingame\ingame.gd:11113: func _recv_merchant_buy_open(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11126: func _recv_merchant_buy_insert(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11144: func _recv_merchant_buy_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11170: func _recv_merchant_buy_sell(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11184: func _recv_merchant_buy_sold(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11197: func send_merchant_buy_open() -> void :
+.\scenes\ingame\ingame.gd:11204: func send_merchant_buy_insert() -> void :
+.\scenes\ingame\ingame.gd:11232: func send_merchant_buy_list(owner_id: int) -> void :
+.\scenes\ingame\ingame.gd:11239: func send_merchant_buy_sell(stall_slot: int, item_id: int, inv_pos: int, count: int) -> void :
+.\scenes\ingame\ingame.gd:11255: func send_merchant_open() -> void :
+.\scenes\ingame\ingame.gd:11261: func send_merchant_close() -> void :
+.\scenes\ingame\ingame.gd:11269: func send_merchant_insert() -> void :
+.\scenes\ingame\ingame.gd:11305: func send_merchant_item_list(seller_id: int) -> void :
+.\scenes\ingame\ingame.gd:11314: func _update_trade_gold() -> void :
+.\scenes\ingame\ingame.gd:11324: func send_merchant_item_buy(stall_slot: int, item_id: int, count: int) -> void :
+.\scenes\ingame\ingame.gd:11339: func send_merchant_view_alive() -> void :
+.\scenes\ingame\ingame.gd:11346: func send_merchant_trade_cancel() -> void :
+.\scenes\ingame\ingame.gd:11357: func _recv_quest(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11365: func _recv_quest_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11385: func _recv_quest_update(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11402: func _recv_select_msg(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11437: func _recv_npc_say(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11451: func _on_quest_page_shown(page: KoQuestPage) -> void :
+.\scenes\ingame\ingame.gd:11456: func _on_quest_opened(quest_id: int, state: int) -> void :
+.\scenes\ingame\ingame.gd:11462: func send_quest_list() -> void :
+.\scenes\ingame\ingame.gd:11473: func send_select_menu(index: int) -> void :
+.\scenes\ingame\ingame.gd:11487: func _recv_knights(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11539: func _clan_symbol_result_message(result: int) -> String:
+.\scenes\ingame\ingame.gd:11546: func send_knights_mark_version_req() -> void :
+.\scenes\ingame\ingame.gd:11552: func _recv_knights_mark_version_req(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11566: func _on_clan_symbol_preview_requested() -> void :
+.\scenes\ingame\ingame.gd:11582: func _on_clan_symbol_file_picked(bytes: PackedByteArray, error: int) -> void :
+.\scenes\ingame\ingame.gd:11603: func _on_clan_symbol_apply(image: PackedByteArray) -> void :
+.\scenes\ingame\ingame.gd:11608: func _clan_symbol_register_confirmed() -> void :
+.\scenes\ingame\ingame.gd:11620: func send_knights_mark_register(image: PackedByteArray) -> void :
+.\scenes\ingame\ingame.gd:11631: func _recv_knights_mark_register(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11637: func _send_knights_mark_req(clan_id: int) -> void :
+.\scenes\ingame\ingame.gd:11646: func _recv_knights_mark(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11660: func _recv_knights_mark_version_notify(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11669: func _tick_clan_symbols() -> void :
+.\scenes\ingame\ingame.gd:11684: func _on_clan_symbol_changed(clan_id: int) -> void :
+.\scenes\ingame\ingame.gd:11692: func _apply_own_clan_symbol() -> void :
+.\scenes\ingame\ingame.gd:11703: func _apply_cape_symbol(avatar: Node3D, clan_id: int) -> void :
+.\scenes\ingame\ingame.gd:11708: func _on_clan_requested() -> void :
+.\scenes\ingame\ingame.gd:11726: func _on_clan_name_entered(clan_name: String) -> void :
+.\scenes\ingame\ingame.gd:11740: func send_knights_create(clan_name: String) -> void :
+.\scenes\ingame\ingame.gd:11750: func _knights_create_failed(reason: int) -> void :
+.\scenes\ingame\ingame.gd:11764: func _inn_message(text_id: int) -> void :
+.\scenes\ingame\ingame.gd:11772: func _recv_knights_create(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11804: func _recv_knights_join(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11834: func _recv_knights_withdraw(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11871: func _recv_knights_leave(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11896: func _recv_knights_destroy(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11907: func _recv_knights_members(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11930: func _recv_knights_duty(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11957: func _recv_knights_appoint(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:11975: func _recv_knights_grade_all(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12011: func _recv_knights_join_req(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12028: func _set_user_knights(id: int, clan_id: int, clan_name: String,
+.\scenes\ingame\ingame.gd:12064: func _knights_info_set(id: int, clan_name: String, grade: int, rank: int) -> void :
+.\scenes\ingame\ingame.gd:12087: func _update_knights_info() -> void :
+.\scenes\ingame\ingame.gd:12098: func _knights_page_refresh() -> void :
+.\scenes\ingame\ingame.gd:12107: func send_knights_member_info() -> void :
+.\scenes\ingame\ingame.gd:12114: func send_knights_admit(id: int) -> void :
+.\scenes\ingame\ingame.gd:12122: func send_knights_join_reply(accepted: bool) -> void :
+.\scenes\ingame\ingame.gd:12131: func send_knights_withdraw() -> void :
+.\scenes\ingame\ingame.gd:12137: func _send_knights_member(sub: int, member_name: String) -> void :
+.\scenes\ingame\ingame.gd:12147: func _on_knights_action(action: String, member_name: String) -> void :
+.\scenes\ingame\ingame.gd:12176: func _recv_level_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12222: func _play_levelup_fx(id: int, nation: int) -> void :
+.\scenes\ingame\ingame.gd:12245: func send_point_change(stat_type: int) -> bool:
+.\scenes\ingame\ingame.gd:12257: func _point_hold_allowed() -> bool:
+.\scenes\ingame\ingame.gd:12262: func _recv_point_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12285: func _recv_party_bbs(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12323: func _party_string_set(seeking: bool) -> void :
+.\scenes\ingame\ingame.gd:12330: func send_party_bbs_page(page_index: int) -> void :
+.\scenes\ingame\ingame.gd:12348: func _open_party_bbs() -> void :
+.\scenes\ingame\ingame.gd:12359: func send_party_bbs_register(register: bool) -> void :
+.\scenes\ingame\ingame.gd:12367: func _on_party_bbs_action(action: String, member_name: String) -> void :
+.\scenes\ingame\ingame.gd:12380: func _recv_weather(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12395: func _recv_class_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12421: func _recv_class_promotion(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12437: func _class_change_hotkey_flush() -> void :
+.\scenes\ingame\ingame.gd:12446: func _on_class_reset_requested(all_points: bool) -> void :
+.\scenes\ingame\ingame.gd:12461: func _has_equipped_item() -> bool:
+.\scenes\ingame\ingame.gd:12468: func send_point_reset(all_points: bool) -> void :
+.\scenes\ingame\ingame.gd:12477: func _recv_point_reset(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12507: func _recv_skill_reset(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12540: func _recv_market_bbs(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12591: func _read_text_i16(reader: PacketReader) -> String:
+.\scenes\ingame\ingame.gd:12597: func _market_bbs_failed(sub: int, reason: int) -> void :
+.\scenes\ingame\ingame.gd:12613: func send_market_bbs_open(kind: int) -> void :
+.\scenes\ingame\ingame.gd:12620: func send_market_bbs_page(page_index: int) -> void :
+.\scenes\ingame\ingame.gd:12631: func _on_market_bbs_refresh() -> void :
+.\scenes\ingame\ingame.gd:12641: func send_market_bbs_register(title: String, message: String,
+.\scenes\ingame\ingame.gd:12655: func send_market_bbs_delete(post_index: int) -> void :
+.\scenes\ingame\ingame.gd:12667: func send_market_bbs_trade() -> void :
+.\scenes\ingame\ingame.gd:12682: func _on_market_bbs_action(action: String, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:12708: func _on_market_bbs_register() -> void :
+.\scenes\ingame\ingame.gd:12720: func _on_market_bbs_unregister() -> void :
+.\scenes\ingame\ingame.gd:12736: func _recv_loyalty_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12766: func _recv_zone_ability(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12786: func _recv_durability_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12808: func _on_friends_page_shown(page: KoFriendsPage) -> void :
+.\scenes\ingame\ingame.gd:12814: func send_friend_list() -> void :
+.\scenes\ingame\ingame.gd:12826: func _send_friend_name(sub: int, friend_name: String) -> void :
+.\scenes\ingame\ingame.gd:12837: func _on_friend_add_requested() -> void :
+.\scenes\ingame\ingame.gd:12847: func _on_friend_action(action: String, friend_name: String) -> void :
+.\scenes\ingame\ingame.gd:12863: func _friend_teleport(friend_name: String) -> bool:
+.\scenes\ingame\ingame.gd:12883: func _friend_teleport_item() -> int:
+.\scenes\ingame\ingame.gd:12890: func _recv_friend_teleport(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12902: func _recv_friend(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12915: func _recv_friend_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12933: func _friend_member_add(friend_name: String, status: int) -> void :
+.\scenes\ingame\ingame.gd:12948: func _bytes_less(a: PackedByteArray, b: PackedByteArray) -> bool:
+.\scenes\ingame\ingame.gd:12955: func _friends_update_list() -> void :
+.\scenes\ingame\ingame.gd:12963: func _recv_friend_add(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:12996: func _recv_friend_remove(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13020: func _recv_warehouse(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13066: func _recv_item_lock(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13087: func _set_item_lock_flag(container: int, slot: int, flag: int) -> bool:
+.\scenes\ingame\ingame.gd:13120: func _recv_warehouse_open(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13157: func send_warehouse_open() -> void :
+.\scenes\ingame\ingame.gd:13164: func _on_warehouse_left(items: Array) -> void :
+.\scenes\ingame\ingame.gd:13173: func _send_warehouse_shift(item_id: int, page: int, start_pos: int, dest_pos: int,
+.\scenes\ingame\ingame.gd:13184: func _open_ware_count_edit(district: String) -> void :
+.\scenes\ingame\ingame.gd:13195: func _send_warehouse_move(sub: int, item_id: int, page: int, start_pos: int,
+.\scenes\ingame\ingame.gd:13212: func _open_ware_gold_edit(district: String) -> void :
+.\scenes\ingame\ingame.gd:13221: func _ware_gold_ok(to_ware: bool) -> void :
+.\scenes\ingame\ingame.gd:13243: func _ware_gold_cancel() -> void :
+.\scenes\ingame\ingame.gd:13251: func _recv_ware_move_result(to_ware: bool, success: bool) -> void :
+.\scenes\ingame\ingame.gd:13287: func _per_trading() -> bool:
+.\scenes\ingame\ingame.gd:13291: func _per_trade_phase() -> KoPerTradeRules.Phase:
+.\scenes\ingame\ingame.gd:13306: func _per_trade_accepts(reply: KoPerTradeRules.Reply) -> bool:
+.\scenes\ingame\ingame.gd:13310: func _ui_edit_locked() -> bool:
+.\scenes\ingame\ingame.gd:13320: func _recv_trade(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13368: func _recv_trade_request(other_id: int) -> void :
+.\scenes\ingame\ingame.gd:13400: func _per_trade_enter_wait_my_decision(other_id: int) -> void :
+.\scenes\ingame\ingame.gd:13417: func _per_trade_enter_wait(other_name: String, other_id: int) -> void :
+.\scenes\ingame\ingame.gd:13427: func _per_trade_bbs_request(other_name: String, other_id: int) -> void :
+.\scenes\ingame\ingame.gd:13448: func _per_trade_post(message: String, style: int, action: String) -> void :
+.\scenes\ingame\ingame.gd:13453: func _per_trade_close_box() -> void :
+.\scenes\ingame\ingame.gd:13460: func _per_trade_secure_code_begin() -> void :
+.\scenes\ingame\ingame.gd:13472: func _per_trade_leave(result: PerTradeResult) -> void :
+.\scenes\ingame\ingame.gd:13490: func _per_trade_proceed(my_agree: bool) -> void :
+.\scenes\ingame\ingame.gd:13501: func _per_trade_core_start() -> void :
+.\scenes\ingame\ingame.gd:13525: func _empty_item_slot() -> Dictionary:
+.\scenes\ingame\ingame.gd:13530: func _per_trade_leave_window() -> void :
+.\scenes\ingame\ingame.gd:13541: func _per_trade_complete_success() -> void :
+.\scenes\ingame\ingame.gd:13550: func _per_trade_complete_cancel() -> void :
+.\scenes\ingame\ingame.gd:13558: func _per_trade_finalize() -> void :
+.\scenes\ingame\ingame.gd:13570: func _on_trade_close_pressed() -> void :
+.\scenes\ingame\ingame.gd:13580: func _on_trade_decide_pressed() -> void :
+.\scenes\ingame\ingame.gd:13589: func _per_trade_my_decision() -> void :
+.\scenes\ingame\ingame.gd:13597: func _per_trade_request_item_count_edit() -> void :
+.\scenes\ingame\ingame.gd:13604: func _on_trade_edit_answered(accepted: bool) -> void :
+.\scenes\ingame\ingame.gd:13612: func _per_trade_item_count_edit_ok() -> void :
+.\scenes\ingame\ingame.gd:13632: func _per_trade_item_count_edit_cancel() -> void :
+.\scenes\ingame\ingame.gd:13639: func _on_trade_count_edit_requested() -> void :
+.\scenes\ingame\ingame.gd:13646: func _on_countable_edit_answered(accepted: bool) -> void :
+.\scenes\ingame\ingame.gd:13683: func _recv_trade_add(result: int) -> void :
+.\scenes\ingame\ingame.gd:13700: func _recv_trade_done(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13731: func _recv_trade_blocked(other_id: int, reason: int) -> void :
+.\scenes\ingame\ingame.gd:13738: func _trade_refused(other_id: int, reason: int) -> void :
+.\scenes\ingame\ingame.gd:13746: func _output_request_refused(other_id: int, text_id: int) -> void :
+.\scenes\ingame\ingame.gd:13754: func _recv_trade_cancel() -> void :
+.\scenes\ingame\ingame.gd:13765: func send_trade_request(id: int, near: bool) -> void :
+.\scenes\ingame\ingame.gd:13773: func send_trade_agree(accept: bool) -> void :
+.\scenes\ingame\ingame.gd:13781: func send_trade_add(inventory_pos: int, item_id: int, count: int) -> void :
+.\scenes\ingame\ingame.gd:13790: func send_trade_decide() -> void :
+.\scenes\ingame\ingame.gd:13796: func send_trade_cancel() -> void :
+.\scenes\ingame\ingame.gd:13805: func _recv_party(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13838: func _recv_party_buff_end(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13847: func _recv_party_permit(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13867: func _recv_party_insert(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13929: func _send_next_party_invite() -> void :
+.\scenes\ingame\ingame.gd:13940: func _recv_party_remove(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13961: func _recv_party_hp(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:13991: func _recv_party_status(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:14019: func _note_slow_mark(skill_id: int, target: int, data: Array[int]) -> void :
+.\scenes\ingame\ingame.gd:14035: func _slow_marked(id: int) -> bool:
+.\scenes\ingame\ingame.gd:14044: func _expire_target_slow_mark() -> void :
+.\scenes\ingame\ingame.gd:14052: func _recv_my_status(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:14064: func _clear_my_suffering() -> void :
+.\scenes\ingame\ingame.gd:14068: func _refresh_my_suffering() -> void :
+.\scenes\ingame\ingame.gd:14076: func _refresh_target_suffering() -> void :
+.\scenes\ingame\ingame.gd:14095: func _recv_party_field(reader: PacketReader, field: String, is_byte: bool) -> void :
+.\scenes\ingame\ingame.gd:14108: func _party_member(id: int, first_only: bool = false) -> Dictionary:
+.\scenes\ingame\ingame.gd:14118: func _play_regen_fx() -> void :
+.\scenes\ingame\ingame.gd:14133: func _request_party_promote() -> void :
+.\scenes\ingame\ingame.gd:14147: func send_party_promote() -> void :
+.\scenes\ingame\ingame.gd:14159: func _recv_party_promote(id: int) -> void :
+.\scenes\ingame\ingame.gd:14171: func send_request_block(kind: KoRequestBlockRules.Kind, blocked: bool) -> void :
+.\scenes\ingame\ingame.gd:14178: func _clear_party_members() -> void :
+.\scenes\ingame\ingame.gd:14189: func _update_party() -> void :
+.\scenes\ingame\ingame.gd:14202: func _on_party_member_clicked(index: int) -> void :
+.\scenes\ingame\ingame.gd:14208: func send_party_permit(accept: bool) -> void :
+.\scenes\ingame\ingame.gd:14221: func send_party_create(name: String) -> bool:
+.\scenes\ingame\ingame.gd:14241: func _party_invite_and_report(name: String) -> void :
+.\scenes\ingame\ingame.gd:14250: func send_party_remove() -> void :
+.\scenes\ingame\ingame.gd:14264: func _recv_time(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:14277: func _recv_game_start(_reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:14396: func _recv_my_info(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:14543: func _release_myself() -> void :
+.\scenes\ingame\ingame.gd:14565: func _view_point_change(view_point: int) -> void :
+.\scenes\ingame\ingame.gd:14575: func _read_item_array(reader: PacketReader, count: int) -> Array:
+.\scenes\ingame\ingame.gd:14589: func _apply_player_model() -> void :
+.\scenes\ingame\ingame.gd:14661: func _refresh_player_equipment() -> void :
+.\scenes\ingame\ingame.gd:14693: func _redress_inventory_model() -> void :
+.\scenes\ingame\ingame.gd:14706: func _refresh_inventory_model() -> void :
+.\scenes\ingame\ingame.gd:14720: func _dress_copy(character: KoCharacter, race: int) -> void :
+.\scenes\ingame\ingame.gd:14731: func _dump_plugs(character: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:14750: func _equip_hands(character: KoCharacter, items: Array,
+.\scenes\ingame\ingame.gd:14777: func _apply_weapon_fx(character: KoCharacter, plug_position: int, item_id: int) -> void :
+.\scenes\ingame\ingame.gd:14884: func _queue_skill(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:14890: func _clear_skill_queue(reason: String) -> void :
+.\scenes\ingame\ingame.gd:14900: func _tick_skill_queue(delta: float) -> void :
+.\scenes\ingame\ingame.gd:14960: func _clear_skill_cooldown(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:14967: func _set_skill_cooldown(skill_id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:15000: func _own_cooldown_seconds(skill_id: int, entry: Dictionary) -> float:
+.\scenes\ingame\ingame.gd:15007: func _tick_skill_timers(delta: float) -> void :
+.\scenes\ingame\ingame.gd:15058: func _is_recovery_item(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15066: func _type_gap_slots(skill_id: int, entry: Dictionary) -> Array[int]:
+.\scenes\ingame\ingame.gd:15071: func _is_instant_heal(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15080: func _is_casting() -> bool:
+.\scenes\ingame\ingame.gd:15087: func _auto_attack_held() -> bool:
+.\scenes\ingame\ingame.gd:15092: func _in_spell_stance() -> bool:
+.\scenes\ingame\ingame.gd:15130: func _arrow_tail_held() -> bool:
+.\scenes\ingame\ingame.gd:15135: func _reading_arrow() -> bool:
+.\scenes\ingame\ingame.gd:15141: func _reading_warp() -> bool:
+.\scenes\ingame\ingame.gd:15164: func _note_step(was_moving: bool, delta: float, path_move: = false) -> void :
+.\scenes\ingame\ingame.gd:15193: func _release_drawn_arrow(cause: String) -> void :
+.\scenes\ingame\ingame.gd:15216: func _step_takes_back_read() -> void :
+.\scenes\ingame\ingame.gd:15226: func _queue_lock_left_min() -> float:
+.\scenes\ingame\ingame.gd:15235: func _arrow_press_lock_left() -> float:
+.\scenes\ingame\ingame.gd:15244: func _reading_auto_shot() -> bool:
+.\scenes\ingame\ingame.gd:15252: func _auto_shot_gives_way() -> void :
+.\scenes\ingame\ingame.gd:15265: func _own_recast_lock_left(skill_id: int, entry: Dictionary) -> float:
+.\scenes\ingame\ingame.gd:15274: func _queued_skill_ready(pressed: int) -> bool:
+.\scenes\ingame\ingame.gd:15284: func _is_skill_locked() -> bool:
+.\scenes\ingame\ingame.gd:15290: func _is_rapid_spell(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15295: func _is_read_heal(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15303: func _is_drain_spell(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15309: func _is_mage_attack_spell(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15314: func _is_stealth_skill(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15319: func _is_priest_read_skill(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15323: func _is_warp_skill(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15327: func _cast_leaves_no_gap(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15333: func _cast_leaves_no_lock(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:15342: func _set_cast_tail(skill_id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:15348: func _stun(seconds: float) -> void :
+.\scenes\ingame\ingame.gd:15355: func _stun_release() -> void :
+.\scenes\ingame\ingame.gd:15360: func _recv_magic(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:15439: func _end_sleep(id: int) -> void :
+.\scenes\ingame\ingame.gd:15450: func _recv_magic_flying(skill_id: int, source: int, target: int,
+.\scenes\ingame\ingame.gd:15484: func _recv_magic_casting(skill_id: int, source: int, target: int) -> void :
+.\scenes\ingame\ingame.gd:15530: func _recv_magic_effecting(skill_id: int, source: int, target: int,
+.\scenes\ingame\ingame.gd:15667: func _effecting_unseen_caster(skill_id: int, data: Array[int]) -> void :
+.\scenes\ingame\ingame.gd:15682: func _recv_magic_fail(skill_id: int, source: int, target: int,
+.\scenes\ingame\ingame.gd:15834: func _end_read_broken_by_hit(skill_id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:15850: func _own_fail_message(reason: int, skill_id: int, entry: Dictionary, detail: int = 0) -> void :
+.\scenes\ingame\ingame.gd:15880: func _recv_kill_flying(skill_id: int, entry: Dictionary, source: int,
+.\scenes\ingame\ingame.gd:15915: func _effecting_type3(skill_id: int, told_stun: int) -> void :
+.\scenes\ingame\ingame.gd:15938: func _effecting_type7(skill_id: int, target: int, applied: int) -> void :
+.\scenes\ingame\ingame.gd:15950: func _stun_myself(skill_id: int, told_stun: int) -> void :
+.\scenes\ingame\ingame.gd:15982: func _apply_attack_speed() -> void :
+.\scenes\ingame\ingame.gd:15988: func _apply_move_speed() -> void :
+.\scenes\ingame\ingame.gd:15999: func _apply_type4(skill_id: int, packet_speed: int = 0) -> void :
+.\scenes\ingame\ingame.gd:16044: func _remove_type4(buff_type: int) -> void :
+.\scenes\ingame\ingame.gd:16094: func _recv_stealth(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:16109: func _operator_drawn(id: int) -> int:
+.\scenes\ingame\ingame.gd:16120: func _unseen(id: int) -> bool:
+.\scenes\ingame\ingame.gd:16125: func _apply_operator_view(id: int) -> void :
+.\scenes\ingame\ingame.gd:16155: func _watch_group(is_player: bool) -> Dictionary:
+.\scenes\ingame\ingame.gd:16165: func _watch_state(id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:16170: func _watch_packet(id: int, flag: int) -> void :
+.\scenes\ingame\ingame.gd:16181: func _watch_step(id: int, entry: Dictionary, character: KoCharacter, is_player: bool,
+.\scenes\ingame\ingame.gd:16214: func _watch_tick(delta: float) -> void :
+.\scenes\ingame\ingame.gd:16236: func _stealth_hidden(id: int) -> bool:
+.\scenes\ingame\ingame.gd:16255: func _tick_stealth_view() -> void :
+.\scenes\ingame\ingame.gd:16286: func _on_cast_target_lost(id: int, loss: int) -> void :
+.\scenes\ingame\ingame.gd:16313: func _target_loss_name(loss: int) -> String:
+.\scenes\ingame\ingame.gd:16318: func _stealth_key(state: int) -> int:
+.\scenes\ingame\ingame.gd:16326: func _effecting_type9(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:16346: func _remove_stealth_skill(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:16371: func _type_gate_owner(skill_id: int) -> int:
+.\scenes\ingame\ingame.gd:16385: func _type_gate(skill_id: int, entry: Dictionary) -> Vector2:
+.\scenes\ingame\ingame.gd:16398: func _type_gate_left(skill_id: int, entry: Dictionary) -> float:
+.\scenes\ingame\ingame.gd:16403: func _has_skill_tree_weapons(entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:16415: func _recv_item_buff_state(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:16446: func _clear_type4(keep_item_buffs: bool = false) -> void :
+.\scenes\ingame\ingame.gd:16487: func _sync_ani_deltas() -> void :
+.\scenes\ingame\ingame.gd:16505: func _remote_spell_end(skill_id: int, entry: Dictionary, source: int,
+.\scenes\ingame\ingame.gd:16522: func _spell_debug(source: int, stage: String, caster: KoCharacter) -> void :
+.\scenes\ingame\ingame.gd:16534: func _begin_cast(source: int, caster: KoCharacter, skill_id: int, entry: Dictionary, read_seconds: float) -> void :
+.\scenes\ingame\ingame.gd:16549: func _end_cast(source: int, caster: KoCharacter, read_heal: bool, end_animation: int, stage: String) -> void :
+.\scenes\ingame\ingame.gd:16572: func _tick_clip_debug() -> void :
+.\scenes\ingame\ingame.gd:16603: func _cast_animation(skill_id: int, entry: Dictionary, caster: KoCharacter,
+.\scenes\ingame\ingame.gd:16620: func _cast_start_motion(skill_id: int, entry: Dictionary, caster: KoCharacter) -> int:
+.\scenes\ingame\ingame.gd:16626: func _aims_at_enemy(entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:16639: func _mob_casting(skill_id: int, entry: Dictionary, source: int) -> void :
+.\scenes\ingame\ingame.gd:16655: func _play_second_self_fx(skill_id: int, entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:16664: func _play_cast_fx(skill_id: int, entry: Dictionary, source: int) -> void :
+.\scenes\ingame\ingame.gd:16679: func _reading_with_cast_fx(entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:16683: func _stop_cast_fx(entry: Dictionary, source: int) -> void :
+.\scenes\ingame\ingame.gd:16696: func send_magic(stage: int, skill_id: int, target: int,
+.\scenes\ingame\ingame.gd:16778: func _preload_fx() -> void :
+.\scenes\ingame\ingame.gd:16786: func _mana_left() -> int:
+.\scenes\ingame\ingame.gd:16792: func _check_valid_condition(target: int, skill_id: int,
+.\scenes\ingame\ingame.gd:16885: func _has_heal_over_time() -> bool:
+.\scenes\ingame\ingame.gd:16891: func _duration_effect_free(target: int, skill_id: int,
+.\scenes\ingame\ingame.gd:16982: func _skill_line_of_sight(target: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:16990: func _skill_sight_clear(target: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:17020: func _object_blocks_skill(target: int) -> bool:
+.\scenes\ingame\ingame.gd:17025: func _inventory_count(item_id: int) -> int:
+.\scenes\ingame\ingame.gd:17038: func _has_required_exhaust_item(skill_id: int, entry: Dictionary) -> Array:
+.\scenes\ingame\ingame.gd:17059: func _caster_holds_skill_item(skill_id: int, entry: Dictionary) -> bool:
+.\scenes\ingame\ingame.gd:17066: func _check_valid_skill_magic(skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:17124: func _region_fx_id() -> int:
+.\scenes\ingame\ingame.gd:17129: func _begin_region_aim(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:17154: func _cancel_region_aim() -> void :
+.\scenes\ingame\ingame.gd:17160: func _cancel_zone_pointer() -> void :
+.\scenes\ingame\ingame.gd:17169: func _tick_region_magic(delta: float) -> void :
+.\scenes\ingame\ingame.gd:17198: func _update_region_point(mouse: Vector2) -> void :
+.\scenes\ingame\ingame.gd:17222: func _update_zone_pointer() -> void :
+.\scenes\ingame\ingame.gd:17235: func _skill_in_range(skill_id: int, entry: Dictionary, target_position: Vector3,
+.\scenes\ingame\ingame.gd:17253: func _skill_reaches(skill_id: int, entry: Dictionary, target_position: Vector3,
+.\scenes\ingame\ingame.gd:17283: func _skill_cooldown_state(skill_id: int) -> Vector3:
+.\scenes\ingame\ingame.gd:17320: func use_skill(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:17327: func _skill_reject(reason: String) -> bool:
+.\scenes\ingame\ingame.gd:17337: func _refused_as_passive(skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:17345: func _msg_send_magic_process(target: int, skill_id: int, from_player: bool = false) -> bool:
+.\scenes\ingame\ingame.gd:17525: func _chr_position(id: int) -> Vector3:
+.\scenes\ingame\ingame.gd:17531: func _ground_position(at: Vector3) -> Vector3:
+.\scenes\ingame\ingame.gd:17544: func _use_teleport_scroll(skill_id: int, entry: Dictionary, target: int) -> bool:
+.\scenes\ingame\ingame.gd:17556: func _teleport_to_party_member(id: int) -> bool:
+.\scenes\ingame\ingame.gd:17564: func _has_record(id: int) -> bool:
+.\scenes\ingame\ingame.gd:17568: func _is_avatar_dead(id: int) -> bool:
+.\scenes\ingame\ingame.gd:17575: func _start_party_warp(skill_id: int, entry: Dictionary, target: int, selected: int) -> bool:
+.\scenes\ingame\ingame.gd:17608: func _start_at_range_checked(skill_id: int, entry: Dictionary,
+.\scenes\ingame\ingame.gd:17626: func _start_at_target(skill_id: int, entry: Dictionary, target: int) -> void :
+.\scenes\ingame\ingame.gd:17699: func _start_at_pos(skill_id: int, entry: Dictionary, point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:17753: func _queue_combo(avatar: Node3D, skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:17770: func _face_avatar(avatar: KoCharacter, target: int) -> void :
+.\scenes\ingame\ingame.gd:17790: func _process_casting(delta: float) -> void :
+.\scenes\ingame\ingame.gd:17827: func _success_cast(entry: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:17905: func _add_flying_idx(skill_id: int, count: int = 1) -> int:
+.\scenes\ingame\ingame.gd:17923: func _on_flying_missed(source_id: int, target_id: int, idx: int) -> void :
+.\scenes\ingame\ingame.gd:17933: func _launch_flying(skill_id: int, entry: Dictionary, source: int,
+.\scenes\ingame\ingame.gd:17958: func _flying_type2(skill_id: int, entry: Dictionary, source: int, target: int, idx: int) -> void :
+.\scenes\ingame\ingame.gd:18005: func _fx_kept_ids() -> Dictionary:
+.\scenes\ingame\ingame.gd:18014: func _fx_character(id: int, alive_only: bool) -> Node3D:
+.\scenes\ingame\ingame.gd:18026: func _fx_flying_collision(source: int, target: int, position: Vector3, direction: Vector3,
+.\scenes\ingame\ingame.gd:18094: func _on_flying_hit(owner_id: int, idx: int, target_id: int, point: Vector3) -> void :
+.\scenes\ingame\ingame.gd:18112: func _tick_non_action(delta: float) -> void :
+.\scenes\ingame\ingame.gd:18141: func _fail_cast(quiet: = false) -> void :
+.\scenes\ingame\ingame.gd:18176: func _recv_skill_data(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:18274: func _tick_skill_tests() -> void :
+.\scenes\ingame\ingame.gd:18299: func _test_drag_skill(tree_slot: int, hotkey_slot: int) -> void :
+.\scenes\ingame\ingame.gd:18322: func _drag_mouse(from: Vector2, to: Vector2,
+.\scenes\ingame\ingame.gd:18378: func _run_acts(acts: Array[Dictionary]) -> void :
+.\scenes\ingame\ingame.gd:18491: func _tick_target_name_test() -> void :
+.\scenes\ingame\ingame.gd:18506: func _tick_trade_name_test() -> void :
+.\scenes\ingame\ingame.gd:18523: func _act_point(token: String) -> Vector2:
+.\scenes\ingame\ingame.gd:18642: func _act_layer_to_window(point: Vector2) -> Vector2:
+.\scenes\ingame\ingame.gd:18646: func _act_viewport_to_window(point: Vector2) -> Vector2:
+.\scenes\ingame\ingame.gd:18650: func _act_project(entry: Dictionary) -> Vector2:
+.\scenes\ingame\ingame.gd:18657: func _act_click(at: Vector2, double_click: bool,
+.\scenes\ingame\ingame.gd:18670: func _act_hold(at: Vector2, seconds: float) -> void :
+.\scenes\ingame\ingame.gd:18682: func _act_button(at: Vector2, pressed: bool, double_click: = false,
+.\scenes\ingame\ingame.gd:18695: func _act_motion(at: Vector2) -> void :
+.\scenes\ingame\ingame.gd:18704: func _act_pinch(pixels: float) -> void :
+.\scenes\ingame\ingame.gd:18736: func send_skill_data_load() -> void :
+.\scenes\ingame\ingame.gd:18755: func _build_auto_loot_ui(screen: Vector2) -> void :
+.\scenes\ingame\ingame.gd:18771: func _command_toggle_auto_loot() -> void :
+.\scenes\ingame\ingame.gd:18776: func _command_toggle_drop_search() -> void :
+.\scenes\ingame\ingame.gd:18785: func _command_toggle_event_schedule() -> void :
+.\scenes\ingame\ingame.gd:18797: func _event_list_position(box: Vector2) -> Vector2:
+.\scenes\ingame\ingame.gd:18812: func _event_list_font_px() -> int:
+.\scenes\ingame\ingame.gd:18817: func _show_auto_loot() -> void :
+.\scenes\ingame\ingame.gd:18822: func _tick_auto_loot(delta: float) -> void :
+.\scenes\ingame\ingame.gd:18830: func _flush_auto_loot() -> void :
+.\scenes\ingame\ingame.gd:18838: func _auto_loot_refuse_without_premium() -> void :
+.\scenes\ingame\ingame.gd:18845: func _send_auto_loot_changes() -> void :
+.\scenes\ingame\ingame.gd:18854: func send_auto_loot_set(on: bool) -> void :
+.\scenes\ingame\ingame.gd:18861: func send_loot_filter_set(skip: int) -> void :
+.\scenes\ingame\ingame.gd:18868: func send_skill_data_save() -> void :
+.\scenes\ingame\ingame.gd:18876: func send_skill_point(tree: int) -> void :
+.\scenes\ingame\ingame.gd:18885: func _on_skill_point(tree: int) -> bool:
+.\scenes\ingame\ingame.gd:18926: func _on_skill_picked(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:18939: func _on_hotkey_slots_changed() -> void :
+.\scenes\ingame\ingame.gd:18947: func _on_buff_cancel(skill_id: int, icon: Control) -> void :
+.\scenes\ingame\ingame.gd:18959: func _is_positive_magic(skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:19026: func _update_skill_tree(keep_tab: bool = false) -> void :
+.\scenes\ingame\ingame.gd:19099: func _is_valid_race_and_class(item_id: int) -> bool:
+.\scenes\ingame\ingame.gd:19112: func _equip_failure(item_id: int) -> int:
+.\scenes\ingame\ingame.gd:19140: func _item_type_known(item_id: int) -> bool:
+.\scenes\ingame\ingame.gd:19149: func _item_is_plug(item_id: int) -> bool:
+.\scenes\ingame\ingame.gd:19166: func _valid_inv_to_arm(item_id: int, slot: int) -> int:
+.\scenes\ingame\ingame.gd:19195: func _hand_target(attach: int, one_hand: int, two_hand: int,
+.\scenes\ingame\ingame.gd:19217: func _valid_arm_to_arm(item_id: int, slot: int) -> bool:
+.\scenes\ingame\ingame.gd:19237: func _arm_destination(bag_index: int) -> int:
+.\scenes\ingame\ingame.gd:19282: func _on_inventory_right_clicked(area: String, index: int) -> void :
+.\scenes\ingame\ingame.gd:19343: func _usable_item_skill(bag_index: int) -> int:
+.\scenes\ingame\ingame.gd:19357: func _on_hotkey_item_dropped(slot: int, bag_index: int) -> void :
+.\scenes\ingame\ingame.gd:19374: func _inventory_slots(area: String) -> Array:
+.\scenes\ingame\ingame.gd:19381: func _first_empty_bag_slot() -> int:
+.\scenes\ingame\ingame.gd:19389: func _set_server_wait(value: bool) -> void :
+.\scenes\ingame\ingame.gd:19399: func _inv_ops_something(from_area: String, from_index: int, to_area: String,
+.\scenes\ingame\ingame.gd:19501: func _on_item_upgrade_open() -> void :
+.\scenes\ingame\ingame.gd:19505: func _on_ring_upgrade_open() -> void :
+.\scenes\ingame\ingame.gd:19508: func _open_upgrade_window(window: KoItemUpgradeWindow, pending: Array[int], label: String) -> void :
+.\scenes\ingame\ingame.gd:19528: func _recv_item_upgrade(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19550: func _recv_item_upgrade_result(reader: PacketReader, window: KoItemUpgradeWindow) -> void :
+.\scenes\ingame\ingame.gd:19593: func _apply_item_upgrade_result(result: int, item_id: int, item_pos: int,
+.\scenes\ingame\ingame.gd:19641: func _send_item_upgrade(npc_id: int, item_id: int, item_pos: int, materials: Array,
+.\scenes\ingame\ingame.gd:19664: func _on_repair_open() -> void :
+.\scenes\ingame\ingame.gd:19695: func _on_repair_requested(area: String, index: int) -> void :
+.\scenes\ingame\ingame.gd:19717: func _send_item_repair(area: String, index: int, item_id: int) -> void :
+.\scenes\ingame\ingame.gd:19737: func _recv_item_repair(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19766: func send_item_remove(area: String, index: int) -> void :
+.\scenes\ingame\ingame.gd:19788: func _recv_item_remove(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19809: func _recv_item_move(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19837: func _recv_ability_totals(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19861: func _my_plug_move_sounds(move: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:19875: func _recv_item_count_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19918: func _apply_item_count_change(district: int, slot_index: int, item_id: int,
+.\scenes\ingame\ingame.gd:19955: func _recv_server_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:19983: func _on_game_connected(server_version: int) -> void :
+.\scenes\ingame\ingame.gd:20005: func _on_connection_failed(_failed_target: Net.Target, code: int) -> void :
+.\scenes\ingame\ingame.gd:20015: func _recv_character_select(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20050: func _recv_zone_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20062: func _zone_teleport(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20125: func _web_window_may_open(window: KoWebPageWindow, unavailable_text: int, available: bool) -> bool:
+.\scenes\ingame\ingame.gd:20139: func _command_toggle_shopping_mall() -> void :
+.\scenes\ingame\ingame.gd:20152: func _command_toggle_guide() -> void :
+.\scenes\ingame\ingame.gd:20160: func _recv_guide(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20172: func _send_shopping_mall(sub: int) -> void :
+.\scenes\ingame\ingame.gd:20178: func send_shopping_mall_buy(item_num: int) -> void :
+.\scenes\ingame\ingame.gd:20186: func _recv_shopping_mall(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20230: func _mall_buy_next() -> void :
+.\scenes\ingame\ingame.gd:20239: func _notification(what: int) -> void :
+.\scenes\ingame\ingame.gd:20260: func _on_window_close_request() -> void :
+.\scenes\ingame\ingame.gd:20272: func _request_exit() -> void :
+.\scenes\ingame\ingame.gd:20277: func _open_cmd_edit(command_name: String) -> void :
+.\scenes\ingame\ingame.gd:20293: func _init_zone(zone: int, position: Vector3) -> bool:
+.\scenes\ingame\ingame.gd:20325: func _clear_world() -> void :
+.\scenes\ingame\ingame.gd:20341: func _send_zone_change(sub: int) -> void :
+.\scenes\ingame\ingame.gd:20348: func send_object_event(event_id: int, npc_id: int = 0) -> void :
+.\scenes\ingame\ingame.gd:20355: func _recv_warp_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20399: func send_warp_select(info: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:20417: func _warp_message(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20450: func _recv_item_bundle_drop(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20473: func _add_item_box(id: int) -> void :
+.\scenes\ingame\ingame.gd:20496: func _remove_item_box(id: int) -> void :
+.\scenes\ingame\ingame.gd:20503: func send_bundle_open(id: int) -> void :
+.\scenes\ingame\ingame.gd:20535: func _recv_bundle_open(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20570: func _loot_test_take() -> void :
+.\scenes\ingame\ingame.gd:20582: func send_item_get(item_id: int) -> void :
+.\scenes\ingame\ingame.gd:20601: func _recv_item_get(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20718: func _add_dropped_to_inventory(slot_index: int, item_id: int, amount: int) -> void :
+.\scenes\ingame\ingame.gd:20744: func _recv_user_look_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20824: func _apply_look_durability(character: KoCharacter, items: Array) -> void :
+.\scenes\ingame\ingame.gd:20834: func _equip_armor(character: KoCharacter, items: Array, race: int) -> void :
+.\scenes\ingame\ingame.gd:20846: func _recv_region_list(reader: PacketReader, request_opcode: int) -> void :
+.\scenes\ingame\ingame.gd:20912: func _report_debug_string(text: String) -> void :
+.\scenes\ingame\ingame.gd:20926: func _request_entity_info(request_opcode: int, ids: Array[int]) -> void :
+.\scenes\ingame\ingame.gd:20939: func _recv_user_in_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20950: func _recv_npc_in_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20962: func _recv_user_in_out(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:20975: func _user_in(reader: PacketReader, with_fx: bool) -> void :
+.\scenes\ingame\ingame.gd:21002: func _make_room_for_user_in(id: int) -> bool:
+.\scenes\ingame\ingame.gd:21020: func _user_out(id: int) -> void :
+.\scenes\ingame\ingame.gd:21034: func _recv_npc_in_out(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21042: func _npc_out(id: int) -> void :
+.\scenes\ingame\ingame.gd:21050: func _npc_in(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21063: func _revive_npc_in_place(id: int, at: Vector3) -> void :
+.\scenes\ingame\ingame.gd:21081: func _dying_npc_count() -> int:
+.\scenes\ingame\ingame.gd:21090: func _recv_move(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21130: func _alive_record(id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:21148: func _apply_remote_move(entry: Dictionary, id: int, position: Vector3,
+.\scenes\ingame\ingame.gd:21173: func _recv_npc_move(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21198: func _on_character_select_requested() -> void :
+.\scenes\ingame\ingame.gd:21212: func _on_quit_requested() -> void :
+.\scenes\ingame\ingame.gd:21231: func send_gender_change_open() -> void :
+.\scenes\ingame\ingame.gd:21235: func send_gender_change_confirm(race: int, face: int, hair: int) -> void :
+.\scenes\ingame\ingame.gd:21241: func _recv_gender_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21272: func send_commander_mount() -> void :
+.\scenes\ingame\ingame.gd:21276: func _recv_system_line(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21286: func _recv_commander_mount(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21312: func _recv_premium(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21326: func _set_premium(type: int, seconds: int) -> void :
+.\scenes\ingame\ingame.gd:21336: func premium_remaining_seconds() -> int:
+.\scenes\ingame\ingame.gd:21342: func premium_effective_type() -> int:
+.\scenes\ingame\ingame.gd:21346: func premium_hud_text() -> String:
+.\scenes\ingame\ingame.gd:21349: func _refresh_premium_hud() -> void :
+.\scenes\ingame\ingame.gd:21357: func premium_box_height() -> float:
+.\scenes\ingame\ingame.gd:21363: func _tick_premium_hud(delta: float) -> void :
+.\scenes\ingame\ingame.gd:21374: func _word_wrap_latest(action: String) -> void :
+.\scenes\ingame\ingame.gd:21378: func _set_auto_loot_right(free: bool, seconds: int) -> void :
+.\scenes\ingame\ingame.gd:21384: func auto_loot_seconds_left() -> int:
+.\scenes\ingame\ingame.gd:21389: func _show_auto_loot_right() -> void :
+.\scenes\ingame\ingame.gd:21402: func premium_features_allowed() -> bool:
+.\scenes\ingame\ingame.gd:21406: func send_premium_feature(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21410: func _premium_feature_refused() -> bool:
+.\scenes\ingame\ingame.gd:21427: func _recv_premium_char_ask() -> void :
+.\scenes\ingame\ingame.gd:21435: func _premium_char_confirmed() -> void :
+.\scenes\ingame\ingame.gd:21442: func send_premium_char_claim(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21458: func _premium_coupon_ask(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21466: func send_premium_coupon(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21469: func _premium_coupon_confirmed() -> void :
+.\scenes\ingame\ingame.gd:21477: func _recv_premium_coupon(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21517: func _magic_bag_slots() -> Array:
+.\scenes\ingame\ingame.gd:21525: func send_magic_bag(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21529: func _magic_bag_ask(writer: PacketWriter) -> void :
+.\scenes\ingame\ingame.gd:21536: func _magic_bag_activate_confirmed() -> void :
+.\scenes\ingame\ingame.gd:21543: func _magic_bag_now() -> int:
+.\scenes\ingame\ingame.gd:21547: func _magic_bag_expired() -> bool:
+.\scenes\ingame\ingame.gd:21550: func _magic_bag_set_time(until: int, server_now: int) -> void :
+.\scenes\ingame\ingame.gd:21556: func _update_magic_bag_window() -> void :
+.\scenes\ingame\ingame.gd:21561: func _magic_bag_right_clicked(index: int) -> void :
+.\scenes\ingame\ingame.gd:21582: func _magic_bag_move(from_area: String, from_index: int, to_area: String, to_index: int) -> bool:
+.\scenes\ingame\ingame.gd:21616: func _magic_bag_swap(from_area: String, from_index: int, to_area: String, to_index: int) -> void :
+.\scenes\ingame\ingame.gd:21630: func _recv_magic_bag(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21679: func _recv_magic_bag_move(sub: int, answer: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:21709: func _recv_authority_change(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21720: func _return_to_character_select() -> void :
+.\scenes\ingame\ingame.gd:21736: func _open_options() -> void :
+.\scenes\ingame\ingame.gd:21747: func _on_option_closed(options_changed: bool) -> void :
+.\scenes\ingame\ingame.gd:21755: func _recv_knights_cape(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21766: func _apply_cape_to_knights(clan_id: int, cape_id: int) -> void :
+.\scenes\ingame\ingame.gd:21789: func _reapply_cape(character: KoCharacter, race: int, cape_id: int) -> void :
+.\scenes\ingame\ingame.gd:21822: func _recv_cape(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21841: func _recv_cape_buy(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:21859: func send_cape_buy(cape_id: int) -> void :
+.\scenes\ingame\ingame.gd:21870: func _on_cape_preview(cape_id: int) -> void :
+.\scenes\ingame\ingame.gd:21876: func _on_cape_purchase(cape_id: int) -> void :
+.\scenes\ingame\ingame.gd:21897: func _make_folded(role: String, node_name: String,
+.\scenes\ingame\ingame.gd:21913: func _toggle_chat_fold() -> void :
+.\scenes\ingame\ingame.gd:21917: func _toggle_message_fold() -> void :
+.\scenes\ingame\ingame.gd:21923: func _build_gm_pm_watch() -> void :
+.\scenes\ingame\ingame.gd:21949: func _watch_gm_pm_limits() -> void :
+.\scenes\ingame\ingame.gd:21960: func _gm_pm_position() -> Vector2:
+.\scenes\ingame\ingame.gd:21965: func _gm_pm_left() -> float:
+.\scenes\ingame\ingame.gd:21971: func _gm_pm_top() -> float:
+.\scenes\ingame\ingame.gd:21985: func _gm_pm_extra_height(top: float, left: float) -> float:
+.\scenes\ingame\ingame.gd:22006: func _place_gm_pm_window() -> void :
+.\scenes\ingame\ingame.gd:22015: func _refit_gm_pm_window_later() -> void :
+.\scenes\ingame\ingame.gd:22023: func _refit_gm_pm_window() -> void :
+.\scenes\ingame\ingame.gd:22030: func _place_gm_pm_window_later() -> void :
+.\scenes\ingame\ingame.gd:22033: func _toggle_gm_pm_fold() -> void :
+.\scenes\ingame\ingame.gd:22038: func _recv_gm_pm_watch(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:22046: func _swap_folded(full: KoWindow, folded: KoWindow) -> void :
+.\scenes\ingame\ingame.gd:22059: func _layout_chat(screen: Vector2) -> void :
+.\scenes\ingame\ingame.gd:22086: func _follow_folded(full: KoWindow, folded: KoWindow) -> void :
+.\scenes\ingame\ingame.gd:22098: func _dump_processing_nodes() -> void :
+.\scenes\ingame\ingame.gd:22131: func _dump_performance() -> void :
+.\scenes\ingame\ingame.gd:22163: func _dump_growth() -> void :
+.\scenes\ingame\ingame.gd:22173: func _growth_members_text() -> String:
+.\scenes\ingame\ingame.gd:22235: func _memory_tick(delta: float) -> void :
+.\scenes\ingame\ingame.gd:22270: func _memory_long_frame(now: float, usec: int, draws: int) -> void :
+.\scenes\ingame\ingame.gd:22282: func _memory_note_packs(now: float) -> void :
+.\scenes\ingame\ingame.gd:22294: func _memory_sample() -> void :
+.\scenes\ingame\ingame.gd:22395: func _memory_crowd() -> Dictionary:
+.\scenes\ingame\ingame.gd:22417: func _trim_caches(level: int, where: String) -> void :
+.\scenes\ingame\ingame.gd:22438: func _memory_note_trim(level: int, where: String, dropped: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:22453: func _memory_command(name: String, parts: PackedStringArray) -> bool:
+.\scenes\ingame\ingame.gd:22477: func _memory_header() -> Dictionary:
+.\scenes\ingame\ingame.gd:22496: func _perf_command(name: String, parts: PackedStringArray) -> bool:
+.\scenes\ingame\ingame.gd:22520: func _on_whisper_sent(target_name: String, message: String) -> void :
+.\scenes\ingame\ingame.gd:22525: func _on_chat_requested(chat_type: int, message: String) -> void :
+.\scenes\ingame\ingame.gd:22537: func _whisper_send(target_name: String, message: String) -> void :
+.\scenes\ingame\ingame.gd:22558: func _on_private_pressed() -> void :
+.\scenes\ingame\ingame.gd:22569: func _whisper_recv_chat_msg(sender_id: int, sender: String, line: String) -> void :
+.\scenes\ingame\ingame.gd:22586: func _whisper_true_name(true_name: String) -> void :
+.\scenes\ingame\ingame.gd:22600: func _whisper_target_confirmed(target_name: String) -> void :
+.\scenes\ingame\ingame.gd:22611: func _whisper_activate(window: KoWhisperWindow) -> void :
+.\scenes\ingame\ingame.gd:22622: func _whisper_typing() -> bool:
+.\scenes\ingame\ingame.gd:22631: func _whisper_open(target_name: String) -> KoWhisperWindow:
+.\scenes\ingame\ingame.gd:22672: func _whisper_remove(key: String) -> void :
+.\scenes\ingame\ingame.gd:22712: func _invite_target_to_clan() -> void :
+.\scenes\ingame\ingame.gd:22721: func send_knights_remove(member_name: String) -> void :
+.\scenes\ingame\ingame.gd:22728: func send_knights_appoint(member_name: String) -> void :
+.\scenes\ingame\ingame.gd:22744: func send_knights_handover_list() -> void :
+.\scenes\ingame\ingame.gd:22748: func send_knights_handover(member_name: String) -> void :
+.\scenes\ingame\ingame.gd:22752: func _recv_knights_handover_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:22761: func _on_clan_handover_chosen(member_name: String) -> void :
+.\scenes\ingame\ingame.gd:22767: func _clan_handover_confirmed() -> void :
+.\scenes\ingame\ingame.gd:22775: func _recv_knights_handover(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:22822: func _tick_main_timers() -> void :
+.\scenes\ingame\ingame.gd:22868: func _tick_exit_after_battle(elapsed: float) -> void :
+.\scenes\ingame\ingame.gd:22903: func _battle_delays_exit() -> void :
+.\scenes\ingame\ingame.gd:22922: func _send_speed_check(init: bool) -> void :
+.\scenes\ingame\ingame.gd:22936: func send_game_save() -> void :
+.\scenes\ingame\ingame.gd:22948: func _gesture_command(name: String) -> void :
+.\scenes\ingame\ingame.gd:22959: func _send_recruit_party_state() -> void :
+.\scenes\ingame\ingame.gd:22968: func send_gesture(action: int) -> void :
+.\scenes\ingame\ingame.gd:22986: func _recv_user_state(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23133: func _play_gesture(character: KoCharacter, state: int) -> void :
+.\scenes\ingame\ingame.gd:23143: func _show_loading(info: String, percent: int) -> void :
+.\scenes\ingame\ingame.gd:23159: func _hide_loading() -> void :
+.\scenes\ingame\ingame.gd:23173: func _toggle_level_guide() -> void :
+.\scenes\ingame\ingame.gd:23197: func _toggle_help() -> void :
+.\scenes\ingame\ingame.gd:23205: func _quit_game() -> void :
+.\scenes\ingame\ingame.gd:23315: func _build_siege_windows(screen: Vector2) -> void :
+.\scenes\ingame\ingame.gd:23396: func _siege_finalize() -> void :
+.\scenes\ingame\ingame.gd:23414: func _recv_siege(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23438: func _recv_siege_npc_menu(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23467: func _apply_pending_siege_entry(kind: int) -> void :
+.\scenes\ingame\ingame.gd:23476: func _recv_siege_challenger_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23507: func _recv_siege_registration_result(opcode: int, reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23520: func _recv_siege_castle_keep(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23539: func _recv_siege_schedule(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23563: func _recv_siege_base_build(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23570: func _recv_siege_tax_info(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23602: func _recv_siege_tax_set(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23625: func _recv_siege_tax_collect(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23646: func _siege_result_message(result: int) -> void :
+.\scenes\ingame\ingame.gd:23654: func send_siege(opcode: int) -> void :
+.\scenes\ingame\ingame.gd:23665: func _request_tax_info(purpose: int) -> void :
+.\scenes\ingame\ingame.gd:23670: func _on_siege_menu_selected(kind: int, index: int) -> void :
+.\scenes\ingame\ingame.gd:23705: func _on_tax_notice_action(kind: int) -> void :
+.\scenes\ingame\ingame.gd:23717: func _request_challenge_cancel() -> void :
+.\scenes\ingame\ingame.gd:23724: func _request_tax_change(kind: int, value: int) -> void :
+.\scenes\ingame\ingame.gd:23734: func send_siege_tax_set() -> void :
+.\scenes\ingame\ingame.gd:23747: func send_siege_base_build() -> void :
+.\scenes\ingame\ingame.gd:23820: func _recv_knights_ally(sub: int, reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23841: func _recv_ally_req(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23853: func _recv_ally_insert(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23861: func _recv_ally_remove(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23870: func _recv_ally_punish(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23879: func _recv_ally_destroy(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:23890: func _apply_alliance_to_knights(knights: int, alliance: int) -> void :
+.\scenes\ingame\ingame.gd:23904: func _apply_alliance_destroyed(main_knights: int) -> void :
+.\scenes\ingame\ingame.gd:23918: func _knights_name_of(knights: int) -> String:
+.\scenes\ingame\ingame.gd:23935: func _output_knights_failure(result: int, reader: PacketReader, overrides: Dictionary = {}) -> void :
+.\scenes\ingame\ingame.gd:23946: func send_knights_ally(sub: int, argument: int = -1) -> void :
+.\scenes\ingame\ingame.gd:23955: func send_ally_answer(accept: bool) -> void :
+.\scenes\ingame\ingame.gd:23970: func _request_ally_create() -> void :
+.\scenes\ingame\ingame.gd:23980: func _request_ally_punish() -> void :
+.\scenes\ingame\ingame.gd:23993: func _request_ally_quit() -> void :
+.\scenes\ingame\ingame.gd:24005: func _command_hint(hint_text_id: int, command_text_id: int) -> void :
+.\scenes\ingame\ingame.gd:24032: func _transform_scale(entry: Dictionary) -> float:
+.\scenes\ingame\ingame.gd:24039: func _apply_transform(skill_id: int, source: int, data: Array[int]) -> void :
+.\scenes\ingame\ingame.gd:24061: func _recv_transform_list(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24074: func _on_disguise_chosen(row: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:24092: func _on_genie_disguise_chosen(slot: int, row: Dictionary) -> void :
+.\scenes\ingame\ingame.gd:24106: func _on_disguise_window_visibility() -> void :
+.\scenes\ingame\ingame.gd:24111: func _reopen_genie_window_on_support() -> void :
+.\scenes\ingame\ingame.gd:24121: func _recv_cancel_transformation(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24132: func _recv_fail_transformation(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24142: func _transform_set(id: int, look_id: int, size_percent: int) -> void :
+.\scenes\ingame\ingame.gd:24161: func _transform_clear(id: int) -> void :
+.\scenes\ingame\ingame.gd:24187: func _rebuild_avatar(id: int) -> void :
+.\scenes\ingame\ingame.gd:24209: func send_cancel_transformation() -> void :
+.\scenes\ingame\ingame.gd:24219: func _apply_transform_model() -> void :
+.\scenes\ingame\ingame.gd:24265: func _recv_rotation(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24282: func _recv_object_event(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24324: func _object_npc_collision_in(shape_id: int, status: int) -> void :
+.\scenes\ingame\ingame.gd:24352: func _object_event_collision(kind: int, shape_id: int, activated: bool) -> void :
+.\scenes\ingame\ingame.gd:24373: func _apply_object_state(kind: int, npc_id: int, activated: bool) -> void :
+.\scenes\ingame\ingame.gd:24399: func send_class_change(class_id: int) -> void :
+.\scenes\ingame\ingame.gd:24413: func _restore_previous_class() -> void :
+.\scenes\ingame\ingame.gd:24420: func _recv_class_change_result(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24460: func _gm_command(name: String, parts: PackedStringArray, rest: String) -> bool:
+.\scenes\ingame\ingame.gd:24502: func _argument(parts: PackedStringArray, index: int) -> int:
+.\scenes\ingame\ingame.gd:24507: func send_visibility(value: int) -> void :
+.\scenes\ingame\ingame.gd:24515: func send_weather(kind: int, percent: int) -> void :
+.\scenes\ingame\ingame.gd:24528: func send_game_time(hour: int, minute: int) -> void :
+.\scenes\ingame\ingame.gd:24539: func send_operator(sub: int, parts: PackedStringArray) -> void :
+.\scenes\ingame\ingame.gd:24635: func _build_genie_ui() -> void :
+.\scenes\ingame\ingame.gd:24666: func _genie_entitled() -> bool:
+.\scenes\ingame\ingame.gd:24670: func _command_toggle_genie() -> void :
+.\scenes\ingame\ingame.gd:24679: func _genie_seconds_now() -> int:
+.\scenes\ingame\ingame.gd:24682: func _on_genie_settings_changed() -> void :
+.\scenes\ingame\ingame.gd:24687: func send_genie_settings() -> void :
+.\scenes\ingame\ingame.gd:24695: func send_genie_start() -> void :
+.\scenes\ingame\ingame.gd:24710: func send_genie_stop() -> void :
+.\scenes\ingame\ingame.gd:24716: func send_genie_town(reason: int) -> void :
+.\scenes\ingame\ingame.gd:24722: func _recv_genie_settings(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24737: func _genie_fit_slots_to_class() -> void :
+.\scenes\ingame\ingame.gd:24748: func _genie_need_skill_of(skill_id: int) -> int:
+.\scenes\ingame\ingame.gd:24752: func _recv_genie_state(reader: PacketReader) -> void :
+.\scenes\ingame\ingame.gd:24796: func _genie_refusal_text(refusal: int) -> String:
+.\scenes\ingame\ingame.gd:24808: func _genie_stop_text(reason: int) -> int:
+.\scenes\ingame\ingame.gd:24827: func _genie_anchor_at(at: Vector3) -> void :
+.\scenes\ingame\ingame.gd:24838: func _genie_move_anchor(to: Vector3) -> void :
+.\scenes\ingame\ingame.gd:24847: func _genie_update_anchor() -> void :
+.\scenes\ingame\ingame.gd:24859: func _genie_holds_place() -> bool:
+.\scenes\ingame\ingame.gd:24865: func _genie_on_warp(before: Vector3, after: Vector3) -> void :
+.\scenes\ingame\ingame.gd:24873: func _genie_on_monster_hit(npc_id: int, victim: int) -> void :
+.\scenes\ingame\ingame.gd:24879: func _refresh_genie_bar() -> void :
+.\scenes\ingame\ingame.gd:24888: func _refresh_genie_mark(id: int) -> void :
+.\scenes\ingame\ingame.gd:24899: func _genie_slot_accepts(kind: int, skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:24926: func _genie_transform_pick(slot: int, skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:24936: func _genie_transform_row(skill_id: int) -> Dictionary:
+.\scenes\ingame\ingame.gd:24947: func _genie_transform_unfit(skill_id: int) -> String:
+.\scenes\ingame\ingame.gd:24961: func _disguise_allowed_here() -> bool:
+.\scenes\ingame\ingame.gd:24968: func _genie_transform_ready(skill_id: int) -> bool:
+.\scenes\ingame\ingame.gd:24976: func _genie_put_on_transform(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:24982: func _genie_transform_refused(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:24987: func _apply_pending_genie() -> void :
+.\scenes\ingame\ingame.gd:25019: func _tick_genie(delta: float) -> void :
+.\scenes\ingame\ingame.gd:25090: func _genie_show_wait(reason: int) -> void :
+.\scenes\ingame\ingame.gd:25106: func _genie_send_wait_log(event: String, reason: int, seconds: float, stop_reason: int) -> void :
+.\scenes\ingame\ingame.gd:25113: func _genie_held_kind() -> int:
+.\scenes\ingame\ingame.gd:25118: func _genie_mana_short() -> bool:
+.\scenes\ingame\ingame.gd:25126: func _genie_skill_refused(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:25140: func _genie_support_answer(skill_id: int, member: int, answer: int, effect_seconds: float = 0.0) -> void :
+.\scenes\ingame\ingame.gd:25151: func _genie_member_waits(skill_id: int, member: int) -> bool:
+.\scenes\ingame\ingame.gd:25160: func _genie_on_party_buff_end(member: int, buff_type: int, reason: int) -> void :
+.\scenes\ingame\ingame.gd:25174: func _genie_forget_member(member: int) -> void :
+.\scenes\ingame\ingame.gd:25182: func _genie_forget_party() -> void :
+.\scenes\ingame\ingame.gd:25190: func _genie_group_support_reached(skill_id: int, buff_type: int) -> Array:
+.\scenes\ingame\ingame.gd:25208: func _genie_group_support_cast(skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:25218: func _genie_heal_awaited(target: int) -> bool:
+.\scenes\ingame\ingame.gd:25231: func _genie_held() -> bool:
+.\scenes\ingame\ingame.gd:25250: func _genie_skill_state(skill_id: int, target: int) -> int:
+.\scenes\ingame\ingame.gd:25290: func _genie_skill_ready(skill_id: int, target: int) -> bool:
+.\scenes\ingame\ingame.gd:25296: func _genie_skill_reaches(skill_id: int, entry: Dictionary, target: int) -> bool:
+.\scenes\ingame\ingame.gd:25306: func _genie_skill_place(skill_id: int, target: int, at_state: int) -> int:
+.\scenes\ingame\ingame.gd:25313: func _genie_potion_count(skill_id: int) -> int:
+.\scenes\ingame\ingame.gd:25322: func _genie_out_of_arrows() -> bool:
+.\scenes\ingame\ingame.gd:25336: func _genie_hand(slot: int) -> Array:
+.\scenes\ingame\ingame.gd:25343: func _genie_party_in_sight() -> Array:
+.\scenes\ingame\ingame.gd:25354: func _genie_reach() -> float:
+.\scenes\ingame\ingame.gd:25361: func _genie_flat_distance(a: Vector3, b: Vector3) -> float:
+.\scenes\ingame\ingame.gd:25366: func _genie_attacks_us(npc_id: int) -> bool:
+.\scenes\ingame\ingame.gd:25372: func _genie_reaches_from_here(id: int) -> bool:
+.\scenes\ingame\ingame.gd:25385: func _genie_pick_target() -> int:
+.\scenes\ingame\ingame.gd:25431: func _genie_monsters_in_sight() -> Array:
+.\scenes\ingame\ingame.gd:25448: func _genie_names_in_sight() -> Array[String]:
+.\scenes\ingame\ingame.gd:25464: func _monster_ids_in_sight() -> Array:
+.\scenes\ingame\ingame.gd:25476: func _genie_recover_target(skill_id: int) -> Array:
+.\scenes\ingame\ingame.gd:25510: func _genie_group_recover(skill_id: int) -> Array:
+.\scenes\ingame\ingame.gd:25523: func _genie_support_target(slot: int, skill_id: int) -> Array:
+.\scenes\ingame\ingame.gd:25569: func _genie_snapshot() -> Dictionary:
+.\scenes\ingame\ingame.gd:25662: func _genie_act(action: Array) -> void :
+.\scenes\ingame\ingame.gd:25707: func _genie_skills_only() -> bool:
+.\scenes\ingame\ingame.gd:25713: func _genie_clear_way() -> void :
+.\scenes\ingame\ingame.gd:25721: func _genie_attack_skill(target: int, skill_id: int) -> void :
+.\scenes\ingame\ingame.gd:25735: func _genie_await_skill(target: int) -> void :
+.\scenes\ingame\ingame.gd:25741: func _genie_give_up(target: int) -> void :
+.\scenes\ingame\ingame.gd:25752: func _genie_give_up_if_stuck(target: int) -> bool:
+.\scenes\ingame\ingame.gd:25762: func _genie_blocked(target: int) -> void :
+.\scenes\ingame\ingame.gd:25770: func _genie_attack(target: int) -> void :
+.\scenes\ingame\ingame.gd:25791: func _genie_approach(target: int) -> void :
+.\scenes\ingame\ingame.gd:25808: func _genie_go_back() -> void :
+.\scenes\ingame\zone_load_guard.gd:67: func begin() -> Cmd:
+.\scenes\ingame\zone_load_guard.gd:75: func fetched(ok: bool) -> Cmd:
+.\scenes\ingame\zone_load_guard.gd:83: func built(ok: bool) -> Cmd:
+.\scenes\ingame\zone_load_guard.gd:91: func answered(answer: int) -> Cmd:
+.\scenes\login\login.gd:95: func _ready() -> void :
+.\scenes\login\login.gd:133: func _process(delta: float) -> void :
+.\scenes\login\login.gd:155: func _apply_command_line() -> void :
+.\scenes\login\login.gd:201: func _run_self_test() -> void :
+.\scenes\login\login.gd:210: func _check_scripts() -> int:
+.\scenes\login\login.gd:233: func _capture(path: String) -> void :
+.\scenes\login\login.gd:242: func _build_ui() -> void :
+.\scenes\login\login.gd:292: func _on_option_requested() -> void :
+.\scenes\login\login.gd:298: func _execute_option() -> void :
+.\scenes\login\login.gd:304: func _on_option_closed(_options_changed: bool) -> void :
+.\scenes\login\login.gd:311: func _ask(action: String, message: String, title: String = "",
+.\scenes\login\login.gd:325: func _on_message_box_confirmed(action: String) -> void :
+.\scenes\login\login.gd:334: func _quit_game() -> void :
+.\scenes\login\login.gd:340: func _exit_tree() -> void :
+.\scenes\login\login.gd:343: func _notification(what: int) -> void :
+.\scenes\login\login.gd:348: func _write(message: String) -> void :
+.\scenes\login\login.gd:352: func _notify(message: String, title: String = "",
+.\scenes\login\login.gd:360: func _on_edit_return() -> void :
+.\scenes\login\login.gd:368: func _on_connect_pressed() -> void :
+.\scenes\login\login.gd:406: func _on_server_chosen() -> void :
+.\scenes\login\login.gd:425: func _on_login_connected() -> void :
+.\scenes\login\login.gd:438: func _on_game_connected(server_version: int) -> void :
+.\scenes\login\login.gd:465: func _on_connection_failed(failed_target: Net.Target, code: int) -> void :
+.\scenes\login\login.gd:485: func _on_disconnected() -> void :
+.\scenes\login\login.gd:502: func _restore_login() -> void :
+.\scenes\login\login.gd:512: func _on_packet(opcode: int, reader: PacketReader) -> void :
+.\scenes\login\login.gd:525: func _recv_server_list(reader: PacketReader) -> void :
+.\scenes\login\login.gd:542: func _recv_account_login(reader: PacketReader) -> void :
+.\scenes\login\login.gd:586: func _recv_already_online(reader: PacketReader, title: String) -> void :
+.\scenes\login\login.gd:612: func _recv_news(reader: PacketReader) -> void :
+.\scenes\login\login.gd:627: func _read_news(reader: PacketReader) -> PackedByteArray:
+.\scenes\login\login.gd:637: func _parse_news(content: PackedByteArray, titles: PackedStringArray,
+.\scenes\login\login.gd:657: func _find_bytes(data: PackedByteArray, pattern: PackedByteArray,
+.\scenes\login\login.gd:673: func _recv_game_login(reader: PacketReader) -> void :
+.\world\birds.gd:43: func load_zone(zone_name: String) -> int:
+.\world\birds.gd:56: func _load_bird(entry: Dictionary) -> Bird:
+.\world\birds.gd:76: func release() -> void :
+.\world\birds.gd:83: func _exit_tree() -> void :
+.\world\birds.gd:86: func _process(delta: float) -> void :
+.\world\birds.gd:92: func _tick(bird: Bird, dt: float) -> void :
+.\world\character_shadow.gd:80: func _ready() -> void :
+.\world\character_shadow.gd:88: func update(candidates: Dictionary, sun_radian: float, _camera: Camera3D) -> void :
+.\world\character_shadow.gd:208: func _update_posers(candidates: Dictionary) -> void :
+.\world\character_shadow.gd:258: func skin_count() -> int:
+.\world\character_shadow.gd:266: func trim_skins() -> int:
+.\world\character_shadow.gd:286: func _weak_skins() -> Array:
+.\world\character_shadow.gd:293: func _freeze(proxy: Skeleton3D, skeleton: Skeleton3D) -> Skeleton3D:
+.\world\character_shadow.gd:312: func _skin_skeleton(mesh: ArrayMesh) -> Skeleton3D:
+.\world\character_shadow.gd:323: func _bind(character: KoCharacter) -> void :
+.\world\character_shadow.gd:333: func _release(character) -> void :
+.\world\character_shadow.gd:354: func warm_up() -> SubViewport:
+.\world\character_shadow.gd:378: func _make_slot() -> Dictionary:
+.\world\character_shadow.gd:400: func _new_viewport() -> SubViewport:
+.\world\character_shadow.gd:445: func _sync_clones(slot: Dictionary, character: KoCharacter, signature: Array) -> bool:
+.\world\character_shadow.gd:488: func _update_slot(slot: Dictionary, character: KoCharacter, light: Vector3) -> void :
+.\world\character_shadow.gd:524: func _place_quad(quad: MeshInstance3D, foot: Vector3, center: Vector3,
+.\world\chr_fx_plug.gd:37: func _exit_tree() -> void :
+.\world\chr_fx_plug.gd:42: func _process(delta: float) -> void :
+.\world\chr_fx_plug.gd:56: func _tick_part(part: Dictionary, dt: float) -> void :
+.\world\clan_symbol_cache.gd:30: func _init(send: Callable) -> void :
+.\world\clan_symbol_cache.gd:35: func told(clan_id: int, version: int) -> void :
+.\world\clan_symbol_cache.gd:49: func seen(clan_id: int) -> void :
+.\world\clan_symbol_cache.gd:55: func answer(clan_id: int, version: int, image: PackedByteArray) -> void :
+.\world\clan_symbol_cache.gd:70: func tick(now: float, wanted: Array) -> void :
+.\world\clan_symbol_cache.gd:102: func texture_of(clan_id: int) -> ImageTexture:
+.\world\clan_symbol_cache.gd:116: func _entry(clan_id: int) -> Entry:
+.\world\clan_symbol_cache.gd:124: func _drawn(entry: Entry) -> ImageTexture:
+.\world\clan_symbol_cache.gd:127: func _emit_if_changed(clan_id: int, entry: Entry, before: ImageTexture) -> void :
+.\world\event_modules.gd:57: func pick_boxes() -> Array:
+.\world\event_modules.gd:60: func body_height() -> float:
+.\world\event_modules.gd:63: func body_radius() -> float:
+.\world\event_modules.gd:67: func title_line() -> Control:
+.\world\event_modules.gd:83: func writer() -> PacketWriter:
+.\world\event_modules.gd:88: func send(packet: PacketWriter) -> bool:
+.\world\event_modules.gd:100: func self_position() -> Variant:
+.\world\event_modules.gd:104: func self_nation() -> int:
+.\world\event_modules.gd:111: func record_of(id: int) -> Dictionary:
+.\world\event_modules.gd:119: func act_on_target() -> bool:
+.\world\event_modules.gd:123: func body_of(_entry: Dictionary) -> Body:
+.\world\event_modules.gd:128: func defers(_npc: int, _action: Callable) -> bool:
+.\world\event_modules.gd:134: func noah() -> int:
+.\world\event_modules.gd:142: func tooltip_player() -> Dictionary:
+.\world\event_modules.gd:147: func claims_npc(_id: int) -> bool:
+.\world\event_modules.gd:151: func npc_reach(_id: int) -> float:
+.\world\event_modules.gd:156: func on_npc_event(_id: int) -> void :
+.\world\event_modules.gd:161: func on_npc_action(_id: int) -> bool:
+.\world\event_modules.gd:167: func skill_refusal(_id: int) -> String:
+.\world\event_modules.gd:171: func channel() -> Dictionary:
+.\world\event_modules.gd:175: func on_channel_cancelled() -> void :
+.\world\event_modules.gd:179: func attach(_layer: Node) -> void :
+.\world\event_modules.gd:183: func receive(_reader: PacketReader) -> String:
+.\world\event_modules.gd:187: func tick(_delta: float, _area: Rect2, _top_clear: float) -> void :
+.\world\event_modules.gd:191: func relation(_viewer_id: int, _other_id: int, _self_id: int) -> int:
+.\world\event_modules.gd:195: func holds_in_place() -> bool:
+.\world\event_modules.gd:199: func owns_revival() -> bool:
+.\world\event_modules.gd:204: func revival_countdown() -> float:
+.\world\event_modules.gd:208: func on_revived() -> void :
+.\world\event_modules.gd:212: func cape_colour(_id: int) -> Color:
+.\world\event_modules.gd:216: func blinks(_id: int) -> bool:
+.\world\event_modules.gd:220: func appearance_serial() -> int:
+.\world\event_modules.gd:229: func camera_override(_base: Vector3) -> Dictionary:
+.\world\event_modules.gd:233: func toggle_camera() -> bool:
+.\world\event_modules.gd:237: func zoom_camera(_amount: float) -> bool:
+.\world\event_modules.gd:241: func on_zone_changed(_zone: int) -> void :
+.\world\event_modules.gd:247: func on_command(_word: String, _args: String) -> bool:
+.\world\event_modules.gd:254: func position_of(id: int) -> Variant:
+.\world\event_modules.gd:261: func tell(text: String, color: Color) -> void :
+.\world\event_modules.gd:270: func touch_rects() -> Array[Rect2]:
+.\world\event_modules.gd:281: func echo_whisper(target_name: String, text: String) -> void :
+.\world\event_modules.gd:291: func caption_minimap(text: String) -> void :
+.\world\event_modules.gd:299: func _init(modules: Dictionary = {}) -> void :
+.\world\event_modules.gd:321: func receive(reader: PacketReader) -> String:
+.\world\event_modules.gd:332: func attach(layer: Node) -> void :
+.\world\event_modules.gd:337: func set_locate(locate: Callable) -> void :
+.\world\event_modules.gd:342: func set_inform(inform: Callable) -> void :
+.\world\event_modules.gd:347: func set_send(sender: Callable) -> void :
+.\world\event_modules.gd:352: func set_self(whoami: Callable) -> void :
+.\world\event_modules.gd:357: func set_record(lookup: Callable) -> void :
+.\world\event_modules.gd:362: func set_act_on_target(action: Callable) -> void :
+.\world\event_modules.gd:367: func set_touch_controls(query: Callable) -> void :
+.\world\event_modules.gd:372: func set_whisper_echo(echo: Callable) -> void :
+.\world\event_modules.gd:377: func set_minimap_caption(caption: Callable) -> void :
+.\world\event_modules.gd:382: func body_of(entry: Dictionary) -> Body:
+.\world\event_modules.gd:390: func defers(npc: int, action: Callable) -> bool:
+.\world\event_modules.gd:397: func set_wallet(wallet: Callable) -> void :
+.\world\event_modules.gd:402: func set_item_viewer(viewer: Callable) -> void :
+.\world\event_modules.gd:407: func _claimer(id: int) -> Module:
+.\world\event_modules.gd:414: func claims_npc(id: int) -> bool:
+.\world\event_modules.gd:418: func npc_reach(id: int) -> float:
+.\world\event_modules.gd:423: func on_npc_action(id: int) -> bool:
+.\world\event_modules.gd:428: func skill_refusal(id: int) -> String:
+.\world\event_modules.gd:436: func channel() -> Dictionary:
+.\world\event_modules.gd:444: func on_channel_cancelled() -> void :
+.\world\event_modules.gd:448: func tick(delta: float, area: Rect2, top_clear: float) -> void :
+.\world\event_modules.gd:453: func relation(viewer_id: int, other_id: int, self_id: int) -> int:
+.\world\event_modules.gd:460: func holds_in_place() -> bool:
+.\world\event_modules.gd:463: func owns_revival() -> bool:
+.\world\event_modules.gd:467: func revival_countdown() -> float:
+.\world\event_modules.gd:474: func on_revived() -> void :
+.\world\event_modules.gd:479: func cape_colour(id: int) -> Color:
+.\world\event_modules.gd:486: func blinks(id: int) -> bool:
+.\world\event_modules.gd:490: func appearance_serial() -> int:
+.\world\event_modules.gd:496: func camera_override(base: Vector3) -> Dictionary:
+.\world\event_modules.gd:503: func toggle_camera() -> bool:
+.\world\event_modules.gd:506: func zoom_camera(amount: float) -> bool:
+.\world\event_modules.gd:509: func on_zone_changed(zone: int) -> void :
+.\world\event_modules.gd:514: func on_npc_event(id: int) -> void :
+.\world\event_modules.gd:519: func on_command(word: String, args: String) -> bool:
+.\world\fx.gd:185: func _init() -> void :
+.\world\fx.gd:201: func _ready() -> void :
+.\world\fx.gd:205: func _enter_tree() -> void :
+.\world\fx.gd:209: func _exit_tree() -> void :
+.\world\fx.gd:229: func bundle_count() -> int:
+.\world\fx.gd:244: func warm_up(camera: Camera3D, plain: Array, both_forms: Array, instanced: Array, skinned: Array) -> Node3D:
+.\world\fx.gd:355: func trigger(source_id: int, source_joint: int, fx_id: int, target_id: int, target_joint: int,
+.\world\fx.gd:360: func _trigger_run(source_id: int, source_joint: int, fx_id: int, target_id: int, target_joint: int,
+.\world\fx.gd:444: func _live_copies(fx_id: int, target_id: int, target_joint: int, idx: int) -> Array[FxBundleRun]:
+.\world\fx.gd:452: func _activate(bundle: FxBundleRun) -> void :
+.\world\fx.gd:460: func _deactivate(bundle: FxBundleRun) -> void :
+.\world\fx.gd:483: func _hidden(id: int) -> bool:
+.\world\fx.gd:510: func own_anvil_result() -> void :
+.\world\fx.gd:514: func own_anvil_event() -> bool:
+.\world\fx.gd:521: func trigger_anvil(anvil_id: int, succeeded: bool, mine: bool) -> void :
+.\world\fx.gd:534: func anvil_others_live() -> int:
+.\world\fx.gd:542: func trigger_at(source_id: int, source_joint: int, fx_id: int, target_position: Vector3,
+.\world\fx.gd:547: func _trigger_at_run(source_id: int, source_joint: int, fx_id: int, target_position: Vector3,
+.\world\fx.gd:590: func trigger_skill(skill_id: int, source_id: int, source_joint: int, fx_id: int, target_id: int, target_joint: int,
+.\world\fx.gd:599: func trigger_skill_at(skill_id: int, source_id: int, source_joint: int, fx_id: int, target_position: Vector3,
+.\world\fx.gd:611: func plug_fx_source(fx_id: int) -> Dictionary:
+.\world\fx.gd:626: func plug_tail_bundles(fx_id: int, count: int, scale: float) -> Array[FxBundleRun]:
+.\world\fx.gd:641: func plug_bundle(bundle_name: String) -> FxBundleRun:
+.\world\fx.gd:655: func stop(source_id: int, fx_id: int, idx: int, immediately: bool = false) -> void :
+.\world\fx.gd:661: func active_count() -> int:
+.\world\fx.gd:667: func stop_unending(target_id: int) -> void :
+.\world\fx.gd:728: func set_bundle_pos(fx_id: int, idx: int, position: Vector3) -> void :
+.\world\fx.gd:735: func stop_mine() -> void :
+.\world\fx.gd:741: func clear_all() -> void :
+.\world\fx.gd:755: func _process(delta: float) -> void :
+.\world\fx.gd:815: func _collides_for_me(bundle: FxBundleRun) -> bool:
+.\world\fx.gd:825: func _owner_culled(bundle: FxBundleRun, hides: bool) -> bool:
+.\world\fx.gd:837: func _apply_draw_budget() -> void :
+.\world\fx.gd:914: func _capture_camera(camera: Camera3D) -> void :
+.\world\fx.gd:924: func out_of_frustum(world_position: Vector3, radius: float) -> bool:
+.\world\fx.gd:928: func view_rotate(v: Vector3) -> Vector3:
+.\world\fx.gd:935: func append_view_rect(rects: PackedFloat32Array, points: PackedVector3Array) -> void :
+.\world\fx.gd:987: func _alpha_render() -> void :
+.\world\fx.gd:1245: func _duplicate(fx_id: int, idx: int, move_type: int, source_joint: int) -> FxBundleRun:
+.\world\fx.gd:1300: func _recycle(bundle: FxBundleRun) -> void :
+.\world\fx.gd:1317: func _trim_pools(now: int) -> void :
+.\world\fx.gd:1340: func pooled_count() -> int:
+.\world\fx.gd:1344: func shape_data(shape_name: String) -> Dictionary:
+.\world\fx.gd:1353: func texture_array(path: String) -> TextureLayered:
+.\world\fx.gd:1362: func mesh(mesh_name: String) -> ArrayMesh:
+.\world\fx.gd:1371: func mesh_surface(mesh_name: String) -> Array:
+.\world\fx.gd:1387: func preload_bundles(requests: Array[Vector2i]) -> void :
+.\world\fx.gd:1396: func before_cache_trim(level: int) -> void :
+.\world\fx.gd:1410: func preload_bundle(fx_id: int, move_type: int) -> void :
+.\world\fx.gd:1437: func _preload_entry(cache: KoSessionCache, reader: Callable, key: String) -> Variant:
+.\world\fx.gd:1445: func particle_pool(data: Dictionary, part: FxShaderParticles) -> FxParticlePool:
+.\world\fx.gd:1454: func ground_height(x: float, z: float) -> float:
+.\world\fx.gd:1460: func play_sound(sound_id: int, world_position: Vector3) -> void :
+.\world\fx.gd:1465: func char_position(node: Node3D) -> Vector3:
+.\world\fx.gd:1469: func char_direction(node: Node3D) -> Vector3:
+.\world\fx.gd:1473: func char_shape_box(node: Node3D) -> Array:
+.\world\fx.gd:1484: func char_min_max(node: Node3D) -> Array:
+.\world\fx.gd:1493: func char_joint(node: Node3D, joint: int) -> Variant:
+.\world\fx.gd:1553: func _init(owner: KoFx, node: Node3D, data: Dictionary, id: int, index: int, move: int,
+.\world\fx.gd:1579: func _fresh_state(id: int, index: int, move: int, joint: int, sound: int) -> void :
+.\world\fx.gd:1610: func trim_layers() -> void :
+.\world\fx.gd:1618: func renew(id: int, index: int, move: int, joint: int, sound: int) -> void :
+.\world\fx.gd:1624: func drawn_count() -> int:
+.\world\fx.gd:1633: func free_nodes() -> void :
+.\world\fx.gd:1641: func _source_position(source: Node3D) -> Vector3:
+.\world\fx.gd:1650: func trigger_target(source: int, target: int, joint: int) -> bool:
+.\world\fx.gd:1691: func trigger_position(source: int, target_position: Vector3) -> void :
+.\world\fx.gd:1703: func _trigger_base(source: int, target: int, joint: int) -> void :
+.\world\fx.gd:1708: func trigger_plain(source: int, target: int, joint: int) -> void :
+.\world\fx.gd:1717: func stop(immediately: bool) -> void :
+.\world\fx.gd:1728: func init_bundle() -> void :
+.\world\fx.gd:1737: func _target_node() -> Node3D:
+.\world\fx.gd:1741: func tick(dt: float) -> bool:
+.\world\fx.gd:1766: func base_tick(dt: float) -> bool:
+.\world\fx.gd:1773: func _tick_parts(dt: float) -> bool:
+.\world\fx.gd:1786: func _move(dt: float, target: Node3D, box: Array) -> void :
+.\world\fx.gd:1824: func _all_parts_dead() -> bool:
+.\world\fx.gd:1831: func spent() -> bool:
+.\world\fx.gd:1841: func unending() -> bool:
+.\world\fx.gd:1850: func emitting() -> bool:
+.\world\fx.gd:1860: func render(hidden: bool) -> void :
+.\world\fx.gd:1906: func _init(owner: FxBundleRun, data: Dictionary) -> void :
+.\world\fx.gd:1930: func _fresh_part() -> void :
+.\world\fx.gd:1938: func renew() -> void :
+.\world\fx.gd:1942: func release() -> void :
+.\world\fx.gd:1947: func layer_sets() -> Array:
+.\world\fx.gd:1951: func init_part() -> void :
+.\world\fx.gd:1956: func start_part() -> void :
+.\world\fx.gd:1960: func spent() -> bool:
+.\world\fx.gd:1964: func ends_alone() -> bool:
+.\world\fx.gd:1968: func stop() -> void :
+.\world\fx.gd:1973: func tick(dt: float) -> bool:
+.\world\fx.gd:1985: func is_dead() -> bool:
+.\world\fx.gd:1989: func textured(frame: int) -> bool:
+.\world\fx.gd:1993: func set_fx_all(color: Color, layer: int, has_texture: bool) -> void :
+.\world\fx.gd:2004: func fade_color() -> Color:
+.\world\fx.gd:2015: func render() -> void :
+.\world\fx.gd:2018: func hide() -> void :
+.\world\fx.gd:2022: func drawn_count() -> int:
+.\world\fx.gd:2026: func additive() -> bool:
+.\world\fx.gd:2030: func alpha_submit(nodes: FxLayerNodes, key: float, bounds: AABB) -> void :
+.\world\fx.gd:2066: func _init(owner: FxBundleRun, data: Dictionary) -> void :
+.\world\fx.gd:2091: func _fresh_units() -> void :
+.\world\fx.gd:2095: func renew() -> void :
+.\world\fx.gd:2100: func init_part() -> void :
+.\world\fx.gd:2112: func tick(dt: float) -> bool:
+.\world\fx.gd:2135: func spent() -> bool:
+.\world\fx.gd:2138: func ends_alone() -> bool:
+.\world\fx.gd:2141: func is_dead() -> bool:
+.\world\fx.gd:2145: func render() -> void :
+.\world\fx.gd:2222: func hide() -> void :
+.\world\fx.gd:2225: func drawn_count() -> int:
+.\world\fx.gd:2228: func layer_sets() -> Array:
+.\world\fx.gd:2258: func _init(owner: FxBundleRun, data: Dictionary) -> void :
+.\world\fx.gd:2276: func _initial_vertices() -> void :
+.\world\fx.gd:2283: func renew() -> void :
+.\world\fx.gd:2288: func init_part() -> void :
+.\world\fx.gd:2300: func tick(dt: float) -> bool:
+.\world\fx.gd:2330: func is_dead() -> bool:
+.\world\fx.gd:2333: func spent() -> bool:
+.\world\fx.gd:2336: func ends_alone() -> bool:
+.\world\fx.gd:2340: func render() -> void :
+.\world\fx.gd:2367: func hide() -> void :
+.\world\fx.gd:2370: func drawn_count() -> int:
+.\world\fx.gd:2373: func layer_sets() -> Array:
+.\world\fx.gd:2454: func _init(owner: FxBundleRun, data: Dictionary) -> void :
+.\world\fx.gd:2492: func _fresh_slots() -> void :
+.\world\fx.gd:2543: func renew() -> void :
+.\world\fx.gd:2551: func _setup_drawing(_data: Dictionary) -> void :
+.\world\fx.gd:2561: func init_part() -> void :
+.\world\fx.gd:2589: func native_params() -> Dictionary:
+.\world\fx.gd:2608: func grain_state() -> Dictionary:
+.\world\fx.gd:2624: func live_grains() -> int:
+.\world\fx.gd:2628: func _reset_grain(slot: int) -> void :
+.\world\fx.gd:2642: func tick(dt: float) -> bool:
+.\world\fx.gd:2697: func _create_particles() -> void :
+.\world\fx.gd:2715: func _emit_axis() -> Vector3:
+.\world\fx.gd:2723: func _emit(slot: int, emit: Vector3, to_emit: Transform3D) -> void :
+.\world\fx.gd:2765: func _destroy(index: int) -> void :
+.\world\fx.gd:2777: func _tick_grains(dt: float) -> void :
+.\world\fx.gd:2861: func is_dead() -> bool:
+.\world\fx.gd:2867: func render() -> void :
+.\world\fx.gd:2893: func _sort_draw() -> bool:
+.\world\fx.gd:2930: func build(runs: Array[PackedInt32Array]) -> Array:
+.\world\fx.gd:3036: func _slot_instances(layer: int, needed: int) -> int:
+.\world\fx.gd:3043: func _upload(layer: int, buffer: PackedFloat32Array, written: int) -> void :
+.\world\fx.gd:3048: func hide() -> void :
+.\world\fx.gd:3052: func drawn_count() -> int:
+.\world\fx.gd:3055: func layer_sets() -> Array:
+.\world\fx.gd:3089: func _setup_drawing(data: Dictionary) -> void :
+.\world\fx.gd:3093: func _fresh_slots() -> void :
+.\world\fx.gd:3100: func release() -> void :
+.\world\fx.gd:3108: func render() -> void :
+.\world\fx.gd:3157: func hide() -> void :
+.\world\fx.gd:3161: func drawn_count() -> int:
+.\world\fx.gd:3166: func grain_state() -> Dictionary:
+.\world\fx.gd:3213: func _init(owner: KoFx, part: FxShaderParticles) -> void :
+.\world\fx.gd:3225: func _order_image() -> Image:
+.\world\fx.gd:3230: func idle() -> bool:
+.\world\fx.gd:3237: func take_peak() -> int:
+.\world\fx.gd:3246: func trim_nodes(keep: int) -> void :
+.\world\fx.gd:3260: func release() -> void :
+.\world\fx.gd:3268: func add_runs(all_entries: PackedFloat32Array, starts: PackedInt32Array, keys: PackedFloat32Array, bounds: AABB,
+.\world\fx.gd:3304: func _make_node() -> void :
+.\world\fx.gd:3321: func finish_frame() -> void :
+.\world\fx.gd:3376: func _init(owner: FxBundleRun, data: Dictionary) -> void :
+.\world\fx.gd:3419: func renew() -> void :
+.\world\fx.gd:3425: func init_part() -> void :
+.\world\fx.gd:3435: func start_part() -> void :
+.\world\fx.gd:3440: func tick(dt: float) -> bool:
+.\world\fx.gd:3480: func is_dead() -> bool:
+.\world\fx.gd:3484: func render() -> void :
+.\world\fx.gd:3548: func hide() -> void :
+.\world\fx.gd:3553: func drawn_count() -> int:
+.\world\fx.gd:3559: func layer_sets() -> Array:
+.\world\fx.gd:3608: func _init(owner: KoFx, data: Dictionary, drawn_shape: bool, part_fps: float = 0.0,
+.\world\fx.gd:3642: func renew() -> void :
+.\world\fx.gd:3659: func set_position(value: Vector3) -> void :
+.\world\fx.gd:3663: func _recalc() -> void :
+.\world\fx.gd:3675: func tick(dt: float, view: bool = true) -> void :
+.\world\fx.gd:3719: func center_pos() -> Vector3:
+.\world\fx.gd:3745: func _init(key: Dictionary, quaternion: bool) -> void :
+.\world\fx.gd:3756: func _index(frame: float) -> int:
+.\world\fx.gd:3763: func _ratio(frame: float, index: int) -> float:
+.\world\fx.gd:3770: func vector_at(frame: float) -> Variant:
+.\world\fx.gd:3782: func quaternion_at(frame: float) -> Variant:
+.\world\fx.gd:3933: func _init(owner: Node3D, pass_materials: Array, maker: Callable) -> void :
+.\world\fx.gd:3939: func resource(layer: int) -> Resource:
+.\world\fx.gd:3965: func show(count: int) -> void :
+.\world\fx.gd:3977: func trim(keep: int) -> void :
+.\world\fx.gd:3989: func slot_nodes(layer: int) -> Array:
+.\world\fx.gd:3993: func drawn_count() -> int:
+.\world\fx.gd:3997: func drawn_nodes() -> Array:
+.\world\fx.gd:4004: func set_transform(transform: Transform3D) -> void :
+.\world\fx.gd:4015: func set_bounds(bounds: AABB) -> void :
+.\world\fx.gd:4025: func draw_surface(fx: KoFx, arrays: Array, corners: PackedVector3Array, rebuild: bool,
+.\world\harpy_ban_scene.gd:55: func _ready() -> void :
+.\world\harpy_ban_scene.gd:76: func _prepare_body() -> void :
+.\world\harpy_ban_scene.gd:93: func tick(delta: float) -> bool:
+.\world\harpy_ban_scene.gd:114: func finish() -> void :
+.\world\harpy_ban_scene.gd:119: func _grab() -> void :
+.\world\harpy_ban_scene.gd:133: func _place(t: float) -> void :
+.\world\harpy_ban_scene.gd:149: func _scene_offset(t: float) -> Vector3:
+.\world\harpy_ban_scene.gd:153: func _talon_point() -> Vector3:
+.\world\harpy_ban_scene.gd:157: func _shoulder_point() -> Vector3:
+.\world\ko_collision.gd:55: func load_file(path: String) -> bool:
+.\world\ko_collision.gd:230: func _main_cell(x: int, z: int):
+.\world\ko_collision.gd:246: func sub_cell(x: float, z: float) -> PackedInt32Array:
+.\world\ko_collision.gd:261: func sub_cells_path_thru(from: Vector3, to: Vector3) -> Array:
+.\world\ko_collision.gd:339: func check_collision(position: Vector3, direction: Vector3, distance: float) -> Dictionary:
+.\world\ko_collision.gd:396: func check_shape_mesh(event_id: int, from: Vector3, to: Vector3) -> Dictionary:
+.\world\ko_collision.gd:457: func height_nearest_normal(point: Vector3) -> Array:
+.\world\ko_collision.gd:481: func height_nearest(point: Vector3) -> float:
+.\world\ko_collision.gd:485: func height_highest(x: float, z: float) -> float:
+.\world\ko_collision.gd:502: func check_collision_camera(eye: Vector3, look_at: Vector3, near_plane: float) -> Vector3:
+.\world\ko_collision.gd:516: func _shape_by_event(event_id: int) -> int:
+.\world\ko_collision.gd:527: func is_extra_shape(event_id: int) -> bool:
+.\world\ko_collision.gd:532: func event_type(event_id: int) -> int:
+.\world\ko_collision.gd:540: func rendered_event_ids() -> Dictionary:
+.\world\ko_collision.gd:551: func object_target_box(event_id: int) -> Array:
+.\world\ko_collision.gd:560: func set_shape_visible(event_id: int, visible: bool) -> void :
+.\world\ko_collision.gd:567: func rotate_part(event_id: int, part: int, axis: Vector3, radian_to_reach: float,
+.\world\ko_collision.gd:585: func part_rotations(event_id: int) -> Array:
+.\world\ko_collision.gd:595: func collidable_shapes() -> Array:
+.\world\ko_collision.gd:607: func set_render_list(indices: PackedInt32Array) -> void :
+.\world\ko_collision.gd:610: func out_of_frustum(position: Vector3, radius: float) -> bool:
+.\world\ko_collision.gd:617: func tick(eye: Vector3, far: float, frustum: Array[Plane], dt: float) -> void :
+.\world\ko_collision.gd:638: func _tick_shape(shape: Dictionary, dt: float) -> void :
+.\world\ko_collision.gd:661: func _tick_rotations(shape: Dictionary, max_scale: float, dt: float) -> void :
+.\world\ko_collision.gd:691: func _part_matrix(shape: Dictionary, part_index: int) -> Transform3D:
+.\world\ko_collision.gd:703: func _make_collision_by_part_boxes(shape: Dictionary) -> void :
+.\world\ko_collision.gd:738: func _find_min_max(shape: Dictionary) -> void :
+.\world\ko_color_change.gd:21: func change_color(argb: int, seconds: float = 0.0) -> void :
+.\world\ko_color_change.gd:38: func tick(delta: float) -> void :
+.\world\ko_color_change.gd:63: func set_percentage(percentage: float) -> void :
+.\world\ko_color_change.gd:78: func argb() -> int:
+.\world\ko_color_change.gd:83: func color() -> Color:
+.\world\ko_delta_change.gd:19: func change_delta(value: float, seconds: float = 0.0) -> void :
+.\world\ko_delta_change.gd:35: func tick(delta: float) -> void :
+.\world\ko_delta_change.gd:54: func set_percentage(percentage: float) -> void :
+.\world\ko_delta_change.gd:69: func delta() -> float:
+.\world\ko_texture_loader.gd:22: func _get_recognized_extensions() -> PackedStringArray:
+.\world\ko_texture_loader.gd:25: func _handles_type(type: StringName) -> bool:
+.\world\ko_texture_loader.gd:29: func _get_resource_type(path: String) -> String:
+.\world\ko_texture_loader.gd:32: func _load(path: String, _original_path: String, _use_sub_threads: bool,
+.\world\memory_log.gd:212: func _init() -> void :
+.\world\memory_log.gd:215: func add(usec: int, draws: int) -> void :
+.\world\memory_log.gd:230: func percentile(fraction: float) -> int:
+.\world\memory_log.gd:242: func columns() -> Dictionary:
+.\world\memory_log.gd:255: func reset() -> void :
+.\world\name_change_flow.gd:77: func setup(nation: int, add_window: Callable, message: Callable, leave: Callable) -> void :
+.\world\name_change_flow.gd:95: func is_open() -> bool:
+.\world\name_change_flow.gd:102: func receive(reader: PacketReader) -> void :
+.\world\name_change_flow.gd:130: func _on_name_entered(text: String) -> void :
+.\world\name_change_flow.gd:143: func _on_confirmed(_text: String) -> void :
+.\world\name_change_flow.gd:149: func _on_done(_text: String) -> void :
+.\world\name_change_flow.gd:153: func _close_all() -> void :
+.\world\name_change_flow.gd:158: func _show(text_id: int) -> void :
+.\world\perf_monitor.gd:404: func _physics_process(_delta: float) -> void :
+.\world\perf_monitor.gd:412: func _process(_delta: float) -> void :
+.\world\perf_monitor.gd:426: func _build(host: Node, scene_counts: Callable, refreshed: Callable, scene_info: Callable) -> void :
+.\world\perf_monitor.gd:509: func close() -> void :
+.\world\perf_monitor.gd:542: func layer() -> CanvasLayer:
+.\world\perf_monitor.gd:548: func _set_text(text: String) -> void :
+.\world\perf_monitor.gd:577: func _draw_text() -> void :
+.\world\perf_monitor.gd:596: func begin() -> void :
+.\world\perf_monitor.gd:601: func mark(section: String) -> void :
+.\world\perf_monitor.gd:622: func frame(delta: float) -> void :
+.\world\perf_monitor.gd:654: func _on_physics_begin() -> void :
+.\world\perf_monitor.gd:665: func _on_physics_first() -> void :
+.\world\perf_monitor.gd:668: func _on_physics_last() -> void :
+.\world\perf_monitor.gd:674: func _on_physics_flushed() -> void :
+.\world\perf_monitor.gd:682: func _close_step(end: int) -> void :
+.\world\perf_monitor.gd:691: func _on_process_begin() -> void :
+.\world\perf_monitor.gd:717: func _on_process_first() -> void :
+.\world\perf_monitor.gd:722: func _on_process_last() -> void :
+.\world\perf_monitor.gd:727: func _on_draw_begin() -> void :
+.\world\perf_monitor.gd:755: func _on_draw_end() -> void :
+.\world\perf_monitor.gd:765: func _close_interval() -> void :
+.\world\perf_monitor.gd:798: func _refresh() -> void :
+.\world\perf_monitor.gd:890: func _take_counters(now_msec: int) -> Dictionary:
+.\world\perf_monitor.gd:1011: func save() -> String:
+.\world\perf_monitor.gd:1050: func _ring_oldest() -> int:
+.\world\perf_monitor.gd:1055: func _wall_worst_ms(now_msec: int, span_msec: int) -> float:
+.\world\perf_monitor.gd:1062: func _gpu_take() -> void :
+.\world\perf_monitor.gd:1081: func _gpu_drop_old(now_msec: int) -> void :
+.\world\perf_monitor.gd:1093: func _client_info() -> Dictionary:
+.\world\perf_monitor.gd:1640: func world_entered(zone: int) -> void :
+.\world\perf_monitor.gd:1650: func _hook_tree(node: Node) -> void :
+.\world\perf_monitor.gd:1655: func _on_node_added(node: Node) -> void :
+.\world\perf_monitor.gd:1660: func _hook(node: Node) -> void :
+.\world\perf_monitor.gd:1677: func _unhook() -> void :
+.\world\perf_monitor.gd:1685: func _connect_stamp(node: Node, kind: int, source: String, after: bool) -> void :
+.\world\perf_monitor.gd:1691: func _draws_in_script(node: Node) -> bool:
+.\world\perf_monitor.gd:1705: func _open_window(kind: int, now: int) -> void :
+.\world\perf_monitor.gd:1713: func _close_window(now: int) -> void :
+.\world\perf_monitor.gd:1719: func _on_stamp(source: String, kind: int, after: bool) -> void :
+.\world\perf_monitor.gd:1737: func _on_draw_marker() -> void :
+.\world\perf_monitor.gd:1748: func _add_deferred(source: String, usec: int, kind: int) -> void :
+.\world\perf_monitor.gd:1753: func _subviewport_rows() -> Array:
+.\world\perf_monitor.gd:1774: func _census(info: Dictionary) -> Dictionary:
+.\world\perf_monitor.gd:1830: func _context(info: Dictionary) -> Dictionary:
+.\world\perf_monitor.gd:1872: func walk(node: Node, category: String) -> void :
+.\world\perf_monitor.gd:1884: func count_canvas(item: CanvasItem, source: String) -> void :
+.\world\perf_monitor.gd:1895: func add(node: GeometryInstance3D, category: String) -> void :
+.\world\perf_monitor.gd:1960: func mesh_shape(mesh: Mesh) -> Array:
+.\world\perf_monitor.gd:1966: func blends(node: GeometryInstance3D, mesh: Mesh) -> bool:
+.\world\plug_fx.gd:154: func setup(mesh: ArrayMesh, axis_world: Vector3) -> void :
+.\world\plug_fx.gd:165: func has_main(part: Dictionary) -> bool:
+.\world\plug_fx.gd:170: func set_main(part: Dictionary, texture: TextureLayered) -> void :
+.\world\plug_fx.gd:221: func _build_merged(texture: TextureLayered, src_blend: int) -> void :
+.\world\plug_fx.gd:240: func _drop_merged() -> void :
+.\world\plug_fx.gd:254: func _notification(what: int) -> void :
+.\world\plug_fx.gd:259: func _write_copy_models() -> void :
+.\world\plug_fx.gd:272: func set_tails(tails: Array[KoFx.FxBundleRun]) -> void :
+.\world\plug_fx.gd:293: func draws() -> bool:
+.\world\plug_fx.gd:296: func _exit_tree() -> void :
+.\world\plug_fx.gd:301: func _process(delta: float) -> void :
+.\world\plug_fx.gd:320: func _tick_tails(dt: float) -> void :
+.\world\plug_fx.gd:333: func _apply() -> void :
+.\world\plug_fx.gd:375: func _copy_frame(frame: int, copy: int) -> int:
+.\world\plug_fx.gd:378: func _copy_textured(copy_frame: int) -> bool:
+.\world\plug_fx.gd:384: func _apply_merged(frame: int, camera: Camera3D) -> void :
+.\world\self_test.gd:6470: func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
+.\world\self_test.gd:6829: func _init(host: Node, interval: float = 0.0) -> void :
+.\world\self_test.gd:6875: func step(dt: float) -> void :
+.\world\self_test.gd:6880: func run(dt: float, seconds: float) -> void :
+.\world\self_test.gd:6886: func with_clip(id: int, clip_name: String, seconds: float, blend: float, strike: float = 0.0) -> void :
+.\world\self_test.gd:6910: func until_basic(dt: float) -> float:
+.\world\self_test.gd:6920: func with_bow_frames() -> void :
+.\world\self_test.gd:6930: func with_quarrel_frames() -> void :
+.\world\self_test.gd:6941: func dispose() -> void :
+.\world\self_test.gd:22783: func receive(_reader: PacketReader) -> String:
+.\world\self_test.gd:22786: func claims_npc(id: int) -> bool:
+.\world\self_test.gd:22789: func skill_refusal(id: int) -> String:
+.\world\self_test.gd:22792: func npc_reach(_id: int) -> float:
+.\world\self_test.gd:22795: func on_npc_action(id: int) -> bool:
+.\world\self_test.gd:22799: func channel() -> Dictionary:
+.\world\self_test.gd:22802: func on_channel_cancelled() -> void :
+.\world\self_test.gd:23144: func _unhandled_input(event: InputEvent) -> void :
+.\world\self_test.gd:23413: func receive(reader: PacketReader) -> String:
+.\world\self_test.gd:23417: func revival_countdown() -> float:
+.\world\self_test.gd:23420: func on_revived() -> void :
+.\world\self_test.gd:23424: func cape_colour(id: int) -> Color:
+.\world\self_test.gd:23427: func blinks(id: int) -> bool:
+.\world\self_test.gd:23430: func appearance_serial() -> int:
+.\world\self_test.gd:23433: func relation(_viewer_id: int, _other_id: int, _self_id: int) -> int:
+.\world\self_test.gd:23436: func holds_in_place() -> bool:
+.\world\self_test.gd:23439: func owns_revival() -> bool:
+.\world\self_test.gd:23442: func toggle_camera() -> bool:
+.\world\self_test.gd:23446: func zoom_camera(amount: float) -> bool:
+.\world\self_test.gd:23450: func camera_override(_base: Vector3) -> Dictionary:
+.\world\self_test.gd:29683: func texture_array(path: String) -> TextureLayered:
+.\world\self_test.gd:29687: func shape_data(shape_name: String) -> Dictionary:
+.\world\self_test.gd:29691: func mesh(mesh_name: String) -> ArrayMesh:
+.\world\self_test.gd:29695: func mesh_surface(mesh_name: String) -> Array:
+.\world\self_test.gd:32911: func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+.\world\self_test.gd:36414: func status() -> KoConnection.Status:
+.\world\self_test.gd:36417: func write(bytes: PackedByteArray) -> void :
+.\world\self_test.gd:36426: func status() -> KoConnection.Status:
+.\world\self_test.gd:36429: func read() -> PackedByteArray:
+.\world\self_test.gd:37082: func _init(script: Array) -> void :
+.\world\self_test.gd:37085: func lazy_pack_state(_file: String) -> Dictionary:
+.\world\self_test.gd:37091: func lazy_pack_take(_file: String) -> PackedByteArray:
+.\world\self_test.gd:37097: func lazy_pack_release(file: String, mounted: bool) -> void :
+.\world\self_test.gd:37247: func open(url: String) -> void :
+.\world\self_test.gd:37253: func state() -> int:
+.\world\self_test.gd:37255: func messages() -> Array[PackedByteArray]:
+.\world\self_test.gd:37259: func send(bytes: PackedByteArray) -> void :
+.\world\self_test.gd:37262: func close_code() -> int:
+.\world\self_test.gd:37264: func close_info() -> Dictionary:
+.\world\self_test.gd:37266: func close() -> void :
+.\world\self_test.gd:37269: func set_farewell(bytes: PackedByteArray) -> void :
+.\world\self_test.gd:37273: func server_close(close_code_value: int) -> void :
+.\world\self_test.gd:37276: func finish_close() -> void :
+.\world\sent_casts.gd:26: func add(skill_id: int, target: int, now: float) -> void :
+.\world\sent_casts.gd:30: func count_of(skill_id: int) -> int:
+.\world\sent_casts.gd:38: func awaits(skill_id: int, target: int) -> bool:
+.\world\sent_casts.gd:47: func answer(skill_id: int, target: int) -> bool:
+.\world\sent_casts.gd:63: func expire(now: float) -> void :
+.\world\sent_casts.gd:67: func clear() -> void :
+.\world\sent_casts.gd:71: func owe_mana_of_last(mana: int) -> void :
+.\world\sent_casts.gd:81: func unpaid_mana() -> int:
+.\world\sent_casts.gd:90: func pay_mana(drop: int) -> void :
+.\world\sent_casts.gd:100: func forget_mana() -> void :
+.\world\sent_casts.gd:105: func is_empty() -> bool:
+.\world\session_cache.gd:32: func _init(name: String) -> void :
+.\world\session_cache.gd:36: func has(key: Variant) -> bool:
+.\world\session_cache.gd:39: func size() -> int:
+.\world\session_cache.gd:43: func fetch(key: Variant, fallback: Variant = null) -> Variant:
+.\world\session_cache.gd:49: func store(key: Variant, value: Variant) -> void :
+.\world\session_cache.gd:63: func lease(key: Variant) -> RefCounted:
+.\world\session_cache.gd:71: func _leased(key: Variant) -> bool:
+.\world\session_cache.gd:77: func trim(now_msec: int, idle_msec: int, limit: int) -> int:
+.\world\session_cache.gd:101: func _weak_value(key: Variant) -> WeakRef:
+.\world\sky.gd:129: func sun_radian() -> float:
+.\world\sky.gd:155: func release_sound() -> void :
+.\world\sky.gd:161: func _exit_tree() -> void :
+.\world\sky.gd:166: func _start_weather_sound(rain: bool, percent: int) -> void :
+.\world\sky.gd:205: func _init() -> void :
+.\world\sky.gd:234: func _ready() -> void :
+.\world\sky.gd:242: func warm_up() -> Node3D:
+.\world\sky.gd:248: func load_zone(zone_name: String) -> bool:
+.\world\sky.gd:254: func _read_zone(zone_name: String) -> bool:
+.\world\sky.gd:273: func _textures(names: Array) -> Array:
+.\world\sky.gd:279: func _texture(texture_name: String) -> Texture2D:
+.\world\sky.gd:287: func _build_day_changes(changes: Array) -> void :
+.\world\sky.gd:302: func set_fixed_sun_hour(hour: int) -> void :
+.\world\sky.gd:308: func set_game_time(year: int, month: int, day: int, hour: int, minute: int) -> void :
+.\world\sky.gd:319: func set_weather(kind: int, percent: int) -> void :
+.\world\sky.gd:335: func update(delta: float) -> void :
+.\world\sky.gd:393: func _set_angles(angle_time: float) -> void :
+.\world\sky.gd:399: func _game_time() -> int:
+.\world\sky.gd:414: func _run_day_changes(now: int) -> void :
+.\world\sky.gd:424: func _run_weather_changes(now: int) -> void :
+.\world\sky.gd:440: func _change_sky(change: Dictionary, take_time: float) -> void :
+.\world\sky.gd:482: func _set_check_game_time(seconds: int) -> void :
+.\world\sky.gd:517: func _latest_change(type: int, position: int) -> int:
+.\world\sky.gd:543: func _day_change_pos_after(now: int, real_seconds: float) -> int:
+.\world\sky.gd:560: func _set_sky_weather(kind: int, percent: int) -> void :
+.\world\sky.gd:642: func _queue_latest(type: int, after: int, when : int, default1: int,
+.\world\sky.gd:652: func _queue_weather(type: int, when : int, param1: int, param2: int) -> void :
+.\world\sky.gd:666: func _apply() -> void :
+.\world\sky.gd:706: func _apply_lights() -> void :
+.\world\sky_band.gd:18: func _init() -> void :
+.\world\sky_band.gd:51: func face(camera: Camera3D, fog: Color) -> void :
+.\world\sky_cloud.gd:53: func _init() -> void :
+.\world\sky_cloud.gd:98: func setup(textures: Array) -> void :
+.\world\sky_cloud.gd:112: func set_cloud(cloud1: int, cloud2: int, seconds: float) -> void :
+.\world\sky_cloud.gd:166: func tick(delta: float) -> void :
+.\world\sky_cloud.gd:209: func apply() -> void :
+.\world\sky_cloud.gd:228: func _draw(layer: int, cloud: int, argb: int, second_set: bool, offset: Vector2) -> void :
+.\world\sky_moon.gd:23: func _init() -> void :
+.\world\sky_moon.gd:28: func setup(texture: Texture2D) -> void :
+.\world\sky_moon.gd:33: func phase_index() -> int:
+.\world\sky_moon.gd:37: func set_phase(index: int) -> void :
+.\world\sky_moon.gd:48: func place(camera: Camera3D, size: Vector2) -> void :
+.\world\sky_sprite.gd:21: func _init(texture: Texture2D, additive: bool, priority: int) -> void :
+.\world\sky_sprite.gd:30: func show_rect(camera: Camera3D, left: int, top: int, right: int, bottom: int) -> void :
+.\world\sky_star.gd:23: func _init() -> void :
+.\world\sky_star.gd:47: func set_star(count: int, seconds: float) -> void :
+.\world\sky_star.gd:62: func tick(delta: float) -> void :
+.\world\sky_star.gd:77: func _set_count(count: int) -> void :
+.\world\sky_star.gd:84: func _rebuild() -> void :
+.\world\sky_sun.gd:24: func _init() -> void :
+.\world\sky_sun.gd:35: func setup(textures: Array) -> void :
+.\world\sky_sun.gd:44: func ratio(part: int) -> float:
+.\world\sky_sun.gd:48: func tick(delta: float) -> void :
+.\world\sky_sun.gd:55: func place(camera: Camera3D, size: Vector2) -> void :
+.\world\sound.gd:111: func is_started() -> bool:
+.\world\sound.gd:115: func is_buffered() -> bool:
+.\world\sound.gd:119: func play(world_position: Variant = null, start_delay: = 0.0, fade_in_time: = 0.0) -> void :
+.\world\sound.gd:160: func stop(fade_out_time: = 0.0) -> void :
+.\world\sound.gd:175: func set_max_volume(volume: float) -> void :
+.\world\sound.gd:181: func set_looping(loop: bool) -> void :
+.\world\sound.gd:203: func tick(elapsed: float) -> void :
+.\world\sound.gd:237: func attach_stream(source: AudioStream) -> void :
+.\world\sound.gd:251: func _player_play() -> void :
+.\world\sound.gd:257: func _player_stop() -> void :
+.\world\sound.gd:298: func _ready() -> void :
+.\world\sound.gd:305: func _process(delta: float) -> void :
+.\world\sound.gd:319: func sound_count() -> int:
+.\world\sound.gd:324: func active_source_count() -> int:
+.\world\sound.gd:328: func look_sounds(look_id: int) -> Dictionary:
+.\world\sound.gd:334: func set_listener(world_position: Vector3, world_direction: Vector3) -> void :
+.\world\sound.gd:347: func create_obj(sound_id: int, type: = TYPE_3D) -> SoundObject:
+.\world\sound.gd:353: func create_stream_obj(sound_id: int) -> SoundObject:
+.\world\sound.gd:359: func release_obj(object: SoundObject) -> void :
+.\world\sound.gd:371: func play_once_and_release(sound_id: int, world_position: Variant = null) -> bool:
+.\world\sound.gd:387: func _file_of(sound_id: int) -> String:
+.\world\sound.gd:391: func _create(file: String, type: int, tracked: = true) -> SoundObject:
+.\world\sound.gd:451: func _stream_may_arrive(path: String) -> bool:
+.\world\sound.gd:455: func _await_stream(object: SoundObject, path: String) -> void :
+.\world\sound.gd:461: func _shared_stream(path: String) -> AudioStream:
+.\world\sound.gd:484: func _destroy(object: SoundObject) -> void :
+.\world\sound.gd:509: func _acquire_source(object: SoundObject) -> bool:
+.\world\sound.gd:522: func _release_source(object: SoundObject) -> void :
+.\world\sound.gd:537: func _apply_gain(object: SoundObject) -> void :
+.\world\sound.gd:573: func play_ui(sound_id: int) -> void :
+.\world\sound.gd:583: func play_item_sound(item_id: int) -> void :
+.\world\sound.gd:595: func play_gold_sound() -> void :
+.\world\sound.gd:599: func play_repair_sound() -> void :
+.\world\sound.gd:606: func play_intro_music() -> void :
+.\world\sound.gd:617: func release_intro_music() -> void :
+.\world\sound.gd:624: func init_main_music(nation: int) -> void :
+.\world\sound.gd:639: func is_battle_started() -> bool:
+.\world\sound.gd:643: func play_battle_music() -> bool:
+.\world\sound.gd:653: func play_town_music() -> bool:
+.\world\sound.gd:663: func stop_music() -> void :
+.\world\sound.gd:671: func release_main_music() -> void :
+.\world\sound.gd:677: func _load_table(path: String) -> Dictionary:
+.\world\static_objects.gd:77: func load_zone(zone_name: String) -> bool:
+.\world\static_objects.gd:100: func _apply_initial_visibility() -> void :
+.\world\static_objects.gd:110: func _build_instances(mesh_names: Array, instances: Array) -> void :
+.\world\static_objects.gd:122: func _place_instances(mesh_names: Array, meshes: Dictionary, instances: Array) -> void :
+.\world\static_objects.gd:186: func set_instance_shown(mesh_name: String, at: Vector3, shown: bool, tolerance: float) -> int:
+.\world\static_objects.gd:214: func _group_instances(mesh_names: Array, meshes: Dictionary, instances: Array, keyed: Dictionary) -> Dictionary:
+.\world\static_objects.gd:294: func has_shape(event_id: int) -> bool:
+.\world\static_objects.gd:299: func shape_bounds(event_id: int) -> AABB:
+.\world\static_objects.gd:317: func shape_boxes(event_id: int) -> Array:
+.\world\static_objects.gd:327: func shape_radius(event_id: int) -> float:
+.\world\static_objects.gd:345: func shape_origin(event_id: int) -> Vector3:
+.\world\static_objects.gd:363: func set_shape_visible(event_id: int, visible: bool) -> void :
+.\world\static_objects.gd:367: func _set_render_visible(event_id: int, visible: bool) -> void :
+.\world\static_objects.gd:391: func _collect_doors() -> void :
+.\world\static_objects.gd:400: func _tick_doors() -> void :
+.\world\static_objects.gd:425: func pick_event(origin: Vector3, direction: Vector3) -> Dictionary:
+.\world\static_objects.gd:517: func _init() -> void :
+.\world\static_objects.gd:522: func shape_count() -> int:
+.\world\static_objects.gd:535: func add(shape: Node3D) -> void :
+.\world\static_objects.gd:572: func refresh(shape: Node3D) -> void :
+.\world\static_objects.gd:588: func remove(shape: Node3D) -> void :
+.\world\static_objects.gd:614: func _update_box() -> void :
+.\world\static_objects.gd:647: func _add_group_nodes(mesh: ArrayMesh, group: Dictionary, material: ShaderMaterial) -> Array:
+.\world\static_objects.gd:753: func _set_lod_range(node: GeometryInstance3D, mesh: ArrayMesh, transforms: Array,
+.\world\static_objects.gd:777: func _update_lod_ranges(fov: float) -> void :
+.\world\static_objects.gd:862: func _material_for_group(group: Dictionary, mesh: ArrayMesh) -> ShaderMaterial:
+.\world\static_objects.gd:899: func _process(delta: float) -> void :
+.\world\static_objects.gd:919: func _tick_textures(delta: float) -> void :
+.\world\static_objects.gd:948: func _add_wind(entry: Dictionary) -> void :
+.\world\static_objects.gd:957: func _schedule_wind(id: int) -> void :
+.\world\static_objects.gd:965: func _tick_wind() -> void :
+.\world\static_objects.gd:988: func _fire_wind(id: int) -> void :
+.\world\static_objects.gd:1007: func _keyed_shape(entry: Dictionary) -> Dictionary:
+.\world\static_objects.gd:1030: func _tick_keyed_shapes(delta: float, camera: Camera3D) -> void :
+.\world\stream_mesh.gd:44: func write(primitive: Mesh.PrimitiveType, arrays: Array, flags: int = 0) -> void :
+.\world\target_symbol.gd:40: func _build() -> bool:
+.\world\target_symbol.gd:79: func _capture_plane(mesh: ArrayMesh) -> void :
+.\world\target_symbol.gd:95: func _material(texture_name: String, flags: int) -> ShaderMaterial:
+.\world\target_symbol.gd:104: func update_target(world_position: Vector3, height: float,
+.\world\target_symbol.gd:111: func update_object_target(world_position: Vector3, extent: Vector3) -> void :
+.\world\target_symbol.gd:121: func _place(world_position: Vector3, xz_scale: float, y_scale: float) -> void :
+.\world\target_symbol.gd:159: func clear_target() -> void :
+.\world\terrain.gd:121: func _init() -> void :
+.\world\terrain.gd:161: func load_zone(zone_name: String) -> bool:
+.\world\terrain.gd:215: func _load_lights(zone_name: String) -> void :
+.\world\terrain.gd:250: func _load_color_map(color_path: String) -> Texture2D:
+.\world\terrain.gd:265: func _load_tile_array(tiles_path: String) -> Texture2DArray:
+.\world\terrain.gd:292: func pick(origin: Vector3, direction: Vector3, max_distance: float) -> Vector3:
+.\world\terrain.gd:318: func height_at(x: float, z: float) -> float:
+.\world\terrain.gd:375: func _height_cell(ix: int, iz: int) -> float:
+.\world\terrain.gd:385: func is_in_terrain(x: float, z: float) -> bool:
+.\world\terrain.gd:395: func normal_at(x: float, z: float) -> Vector3:
+.\world\terrain.gd:436: func check_incline(position: Vector3, direction: Vector3,
+.\world\terrain.gd:446: func update(eye: Vector3, far_plane: float) -> void :
+.\world\terrain.gd:462: func _set_lod_level(level: int) -> bool:
+.\world\terrain.gd:475: func _patch_level(dx: int, dz: int) -> int:
+.\world\terrain.gd:489: func _build_key_table() -> void :
+.\world\terrain.gd:514: func _dispose_patches() -> void :
+.\world\terrain.gd:544: func _window_changes(shift: Vector2i) -> Array:
+.\world\terrain.gd:574: func _patch_geometry(patch: Vector2i, key: int) -> Dictionary:
+.\world\terrain.gd:584: func _plan_tile_cache() -> void :
+.\world\terrain.gd:604: func _warm_tile_cache() -> void :
+.\world\terrain.gd:615: func _tile_geometry(patch: Vector2i) -> Dictionary:
+.\world\terrain.gd:680: func _append_light(vertices: PackedVector3Array, uvs: PackedVector2Array,
+.\world\terrain.gd:704: func _fan_geometry(patch: Vector2i, level: int, edges: int) -> Dictionary:
+.\world\terrain.gd:733: func _fan_template(level: int, edges: int) -> Dictionary:
+.\world\terrain.gd:787: func _tile_vertex(tx: int, tz: int) -> Vector3:
+.\world\terrain.gd:794: func _rebuild_chunks(dirty: Dictionary) -> void :
+.\world\terrain.gd:804: func _rebuild_chunk(chunk: Vector2i) -> void :
+.\world\terrain.gd:851: func _rebuild_light_layer(unit: Vector2i) -> void :
+.\world\view_cache.gd:42: func begin_frame(view_inputs: Array) -> void :
+.\world\view_cache.gd:54: func changed(key: int, inputs: Array) -> bool:
+.\world\view_cache.gd:71: func store(key: int, inputs: Array) -> void :
+.\world\view_cache.gd:77: func is_current(key: int, inputs: Array) -> bool:
+.\world\view_cache.gd:82: func set_result(key: int, value: Variant) -> void :
+.\world\view_cache.gd:87: func result(key: int) -> Variant:
+.\world\water.gd:101: func load_zone(zone_name: String) -> bool:
+.\world\water.gd:128: func _read_surface(file: FileAccess) -> Surface:
+.\world\water.gd:221: func _init_river(surface: Surface, positions: PackedVector3Array) -> void :
+.\world\water.gd:246: func _init_pond(surface: Surface, positions: PackedVector3Array, wave_variance: float) -> void :
+.\world\water.gd:319: func update(delta: float) -> void :
+.\world\water.gd:330: func _tick_rivers(sec_per_frame: float, eye: Vector3, far: float, frustum: Array[Plane]) -> void :
+.\world\water.gd:352: func _update_river_positions() -> void :
+.\world\water.gd:383: func _tick_ponds(sec_per_frame: float, eye: Vector3, far: float, frustum: Array[Plane]) -> void :
+.\world\water.gd:408: func _update_pond_positions(eye: Vector3, far: float, frustum: Array[Plane]) -> void :
+.\world\water.gd:465: func _advance_tex_index(index: float, sec_per_frame: float) -> float:
+.\world\water.gd:472: func _apply_caustic(surfaces: Array[Surface], index: float, current: int) -> int:
+.\world\water.gd:479: func _upload(surface: Surface) -> void :
+.\world\weather.gd:41: func _init() -> void :
+.\world\weather.gd:48: func _enter_tree() -> void :
+.\world\weather.gd:51: func _exit_tree() -> void :
+.\world\weather.gd:54: func _on_sibling_exiting(node: Node) -> void :
+.\world\weather.gd:77: func set_weather(kind: int, percent: int) -> void :
+.\world\weather.gd:131: func follow(_center: Vector3) -> void :
+.\world\weather.gd:152: func _tick(effect: GlobalEffect, delta: float, eye_y: float) -> GlobalEffect:
+.\world\weather.gd:161: func _drop(effect: GlobalEffect) -> GlobalEffect:
+.\world\weather.gd:185: func _init(textured: bool) -> void :
+.\world\weather.gd:219: func fade_set(seconds: float, fade_in: bool) -> void :
+.\world\weather.gd:225: func need_delete() -> bool:
+.\world\weather.gd:230: func _begin(density: float, box_width: float, box_height: float,
+.\world\weather.gd:241: func tick(delta: float, eye_y: float) -> void :
+.\world\weather.gd:262: func confine(p: Vector3, eye_y: float) -> Vector3:
+.\world\weather.gd:290: func render(cells: Array[Vector3]) -> void :
+.\world\weather.gd:314: func _init() -> void :
+.\world\weather.gd:318: func create(density: float, box_width: float, box_height: float,
+.\world\weather.gd:331: func _move(delta: float, eye_y: float) -> void :
+.\world\weather.gd:336: func _primitive() -> Mesh.PrimitiveType:
+.\world\weather.gd:340: func _arrays() -> Array:
+.\world\weather.gd:366: func _init() -> void :
+.\world\weather.gd:371: func create(density: float, box_width: float, box_height: float,
+.\world\weather.gd:395: func _move(delta: float, eye_y: float) -> void :
+.\world\weather.gd:412: func _primitive() -> Mesh.PrimitiveType:
+.\world\weather.gd:415: func _arrays() -> Array:
+.\world\zone_lights.gd:24: func _init() -> void :
+.\world\zone_lights.gd:30: func load_zone(zone_name: String) -> void :
+.\world\zone_lights.gd:51: func clear() -> void :
+.\world\zone_lights.gd:58: func tick(eye: Vector3) -> void :
+.\world\zone_lights.gd:96: func _publish() -> void :
+.\autoload\cursor.gd:120: func _ready() -> void :
+.\autoload\cursor.gd:127: func _load_table() -> void :
+.\autoload\cursor.gd:169: func current() -> Id:
+.\autoload\cursor.gd:177: func set_cursor(id: Id, locked: = false) -> void :
+.\autoload\cursor.gd:189: func restore() -> void :
+.\autoload\cursor.gd:195: func normal_for_nation() -> Id:
+.\autoload\cursor.gd:198: func click_for_nation() -> Id:
+.\autoload\cursor.gd:203: func text_edited() -> void :
+.\autoload\cursor.gd:208: func release_cursor() -> Id:
+.\autoload\cursor.gd:212: func looking() -> bool:
+.\autoload\cursor.gd:234: func ignores_left(button: InputEventMouseButton) -> bool:
+.\autoload\cursor.gd:238: func end_look() -> void :
+.\autoload\cursor.gd:248: func release_held_buttons() -> void :
+.\autoload\cursor.gd:269: func _process(_delta: float) -> void :
+.\autoload\cursor.gd:288: func _notification(what: int) -> void :
+.\autoload\cursor.gd:295: func _input(event: InputEvent) -> void :
+.\autoload\cursor.gd:332: func _apply(id: Id) -> void :
+.\autoload\cursor.gd:360: func _install(id: Id) -> void :
+.\autoload\cursor.gd:367: func _refresh_shape(shape: Input.CursorShape) -> void :
+.\autoload\game_data.gd:47: func _ready() -> void :
+.\autoload\game_data.gd:70: func player_look_part(race: int, kind: String) -> String:
+.\autoload\game_data.gd:76: func player_look_joint(race: int, kind: String) -> int:
+.\autoload\game_data.gd:84: func npc_look_joint(look_id: int, kind: String) -> int:
+.\autoload\game_data.gd:88: func npc_fx_plug(look_id: int) -> Array:
+.\autoload\game_data.gd:92: func new_character(race: int, character_class: int) -> Dictionary:
+.\autoload\game_data.gd:95: func _load_table(file_name: String) -> Dictionary:
+.\autoload\game_data.gd:111: func item(item_id: int) -> Variant:
+.\autoload\game_data.gd:120: func item_extension(item_id: int) -> Dictionary:
+.\autoload\game_data.gd:163: func item_trade_name(item_id: int) -> String:
+.\autoload\game_data.gd:173: func is_stackable(item_id: int) -> bool:
+.\autoload\game_data.gd:184: func item_max_durability(item_id: int) -> int:
+.\autoload\game_data.gd:193: func item_buy_price(item_id: int) -> int:
+.\autoload\game_data.gd:212: func repair_cost(item_id: int, durability: int, premium_type: = 0) -> int:
+.\autoload\game_data.gd:230: func needs_repair(item_id: int, durability: int) -> bool:
+.\autoload\game_data.gd:238: func f32(value: float) -> float:
+.\autoload\game_data.gd:242: func text(resource_id: int) -> String:
+.\autoload\game_data.gd:250: func is_item_magic(skill_id: int) -> bool:
+.\autoload\game_data.gd:257: func _fix_printf_precision() -> void :
+.\autoload\game_data.gd:265: func _display_carriage_returns() -> void :
+.\autoload\game_data.gd:293: func class_text(class_id: int) -> String:
+.\autoload\game_data.gd:298: func knights_duty_text(duty: int) -> String:
+.\autoload\game_data.gd:304: func quest_talk(talk_id: int) -> String:
+.\autoload\game_data.gd:307: func quest_menu(menu_id: int) -> String:
+.\autoload\game_data.gd:310: func _quest_text(table: String, row_id: int) -> String:
+.\autoload\game_data.gd:315: func quest_content(quest_id: int) -> Dictionary:
+.\autoload\game_data.gd:321: func skill(skill_id: int) -> Dictionary:
+.\autoload\game_data.gd:327: func skill_type(skill_id: int, table: int) -> Dictionary:
+.\autoload\game_data.gd:333: func disguise_rows(opener_item: int) -> Array:
+.\autoload\game_data.gd:350: func transform_kind_of_look(look_id: int) -> int:
+.\autoload\game_data.gd:361: func skill_tables(skill_id: int) -> Array[int]:
+.\autoload\game_data.gd:373: func format_number(value: int) -> String:
+.\autoload\game_data.gd:399: func item_slot_icon(item_id: int) -> Texture2D:
+.\autoload\game_data.gd:408: func unknown_item_icon() -> Texture2D:
+.\autoload\game_data.gd:430: func item_icon(item_id: int) -> Texture2D:
+.\autoload\game_data.gd:438: func _load_item_icon(item_id: int) -> Texture2D:
+.\autoload\game_data.gd:467: func skill_icon(skill_id: int) -> Texture2D:
+.\autoload\game_data.gd:484: func hotkey_icon(skill_id: int) -> Texture2D:
+.\autoload\game_data.gd:489: func hotkey_icon_item(skill_id: int) -> int:
+.\autoload\game_data.gd:495: func attack_interval(item_id: int, naked_interval: float = 1.0) -> float:
+.\autoload\game_data.gd:566: func skill_animation(skill_id: int, table_animation: int, right_class: int,
+.\autoload\game_data.gd:631: func is_weapon_class(item_class: int) -> bool:
+.\autoload\game_data.gd:635: func item_class(item_id: int) -> int:
+.\autoload\game_data.gd:686: func item_weight(item_id: int) -> float:
+.\autoload\game_data.gd:698: func breath_animation(right_class: int, right_weight: float,
+.\autoload\game_data.gd:745: func attack_animation(right_class: int, breath: int) -> int:
+.\autoload\game_data.gd:754: func cloak(cape_id: int) -> Dictionary:
+.\autoload\game_data.gd:759: func help_guide() -> Dictionary:
+.\autoload\game_data.gd:781: func represent_class(character_class: int) -> int:
+.\autoload\game_data.gd:798: func class_satisfies_need(character_class: int, need_class: int,
+.\autoload\game_data.gd:811: func tooltip_class_matches(character_class: int, need_class: int) -> bool:
+.\autoload\game_data.gd:818: func _class_in_need_group(character_class: int, need_class: int) -> bool:
+.\autoload\game_data.gd:837: func exhaust_item_allows(item_id: int, race: int, character_class: int,
+.\autoload\game_data.gd:884: func equip_requirements(item_id: int) -> Dictionary:
+.\autoload\net.gd:32: func connect_to_login(host: String = "") -> void :
+.\autoload\net.gd:36: func connect_to_game(host: String, port: int = Settings.GAME_PORT) -> void :
+.\autoload\net.gd:39: func disconnect_now() -> void :
+.\autoload\net.gd:44: func send(writer: PacketWriter) -> void :
+.\autoload\net.gd:50: func link_stall_ms() -> int:
+.\autoload\net.gd:55: func link_lost() -> bool:
+.\autoload\net.gd:61: func kick_existing_session(host: String, port: int, account: String) -> bool:
+.\autoload\net.gd:89: func _start_connection(new_target: Target, host: String, port: int) -> void :
+.\autoload\net.gd:123: func _process(delta: float) -> void :
+.\autoload\net.gd:175: func _poll_connecting(delta: float) -> void :
+.\autoload\net.gd:201: func _dispatch(payload: PackedByteArray) -> void :
+.\autoload\net.gd:223: func _unpack_compressed(reader: PacketReader) -> void :
+.\autoload\net.gd:239: func _unpack_batch(reader: PacketReader) -> void :
+.\autoload\net.gd:250: func _on_version_check(reader: PacketReader) -> void :
+.\autoload\packs.gd:94: func _init(pack_name: String, local_path: String, shell: Object) -> void :
+.\autoload\packs.gd:100: func _init() -> void :
+.\autoload\packs.gd:103: func _ready() -> void :
+.\autoload\packs.gd:110: func _drop_legacy_cache() -> void :
+.\autoload\packs.gd:119: func mount_boot_packs() -> void :
+.\autoload\packs.gd:135: func _mount_boot_pack(pack: String, probe: String) -> bool:
+.\autoload\packs.gd:144: func stage_ready(stage: int) -> bool:
+.\autoload\packs.gd:153: func wait_stage(stage: int) -> bool:
+.\autoload\packs.gd:174: func retry_stages() -> void :
+.\autoload\packs.gd:201: func ensure(pack: String, probe: String) -> bool:
+.\autoload\packs.gd:232: func _fetch_native_and_mount(pack: String, probe: String) -> int:
+.\autoload\packs.gd:302: func _fetch_and_mount(pack: String, probe: String) -> int:
+.\autoload\packs.gd:375: func _note_mounted(pack: String) -> void :
+.\autoload\packs.gd:381: func mounted_sizes() -> Dictionary:
+.\autoload\packs.gd:391: func transferring() -> bool:
+.\autoload\packs.gd:396: func build_id() -> String:
+.\autoload\platform.gd:8: func is_web() -> bool:
+.\autoload\platform.gd:18: func _js(code: String) -> Variant:
+.\autoload\platform.gd:29: func _js_counted(start: int, label: String) -> void :
+.\autoload\platform.gd:43: func web_policy_active() -> bool:
+.\autoload\platform.gd:53: func sleeps_unseen_characters() -> bool:
+.\autoload\platform.gd:65: func merges_character_parts() -> bool:
+.\autoload\platform.gd:76: func animation_interval(distance: float) -> float:
+.\autoload\platform.gd:95: func draws_plug_tails(distance: float) -> bool:
+.\autoload\platform.gd:98: func draws_plug_fx(distance: float) -> bool:
+.\autoload\platform.gd:112: func batches_blended_objects() -> bool:
+.\autoload\platform.gd:122: func draws_single_objects_plain() -> bool:
+.\autoload\platform.gd:136: func widens_map_cells() -> bool:
+.\autoload\platform.gd:144: func pond_step_limit() -> int:
+.\autoload\platform.gd:148: func minimap_mark_interval() -> float:
+.\autoload\platform.gd:152: func web_policy_forced() -> bool:
+.\autoload\platform.gd:159: func allows_automation_flags() -> bool:
+.\autoload\platform.gd:171: func uses_original_resolution() -> bool:
+.\autoload\platform.gd:192: func look_drag_scale() -> float:
+.\autoload\platform.gd:201: func mobile_browser() -> bool:
+.\autoload\platform.gd:212: func uses_skill_fan() -> bool:
+.\autoload\platform.gd:219: func uses_view_switch() -> bool:
+.\autoload\platform.gd:228: func finger_pixel(viewport: Viewport) -> float:
+.\autoload\platform.gd:240: func safe_insets() -> Array[float]:
+.\autoload\platform.gd:266: func virtual_keyboard_height(viewport: Viewport) -> float:
+.\autoload\platform.gd:283: func _watch_web_keyboard() -> void :
+.\autoload\platform.gd:296: func _on_web_viewport_changed(_args: Array) -> void :
+.\autoload\platform.gd:325: func _watch_web_selection() -> void :
+.\autoload\platform.gd:332: func _on_web_selection_changed(_args: Array) -> void :
+.\autoload\platform.gd:353: func _apply_web_selection() -> void :
+.\autoload\platform.gd:360: func _focused_uif_edit() -> KoUifEdit:
+.\autoload\platform.gd:399: func is_background_hidden() -> bool:
+.\autoload\platform.gd:404: func _watch_web_visibility() -> void :
+.\autoload\platform.gd:412: func _on_web_visibility_changed(_args: Array) -> void :
+.\autoload\platform.gd:436: func _watch_web_touch() -> void :
+.\autoload\platform.gd:444: func _on_web_touch_cancel(args: Array) -> void :
+.\autoload\platform.gd:449: func _on_web_page_blur(_args: Array) -> void :
+.\autoload\platform.gd:453: func take_touch_canceled(index: int) -> bool:
+.\autoload\platform.gd:459: func web_page_has_focus() -> bool:
+.\autoload\platform.gd:464: func set_background_hidden(hidden: bool) -> void :
+.\autoload\platform.gd:484: func idles_login_screen() -> bool:
+.\autoload\platform.gd:491: func socket_url(host: String, port: int) -> String:
+.\autoload\platform.gd:500: func site_url(path: String) -> String:
+.\autoload\platform.gd:513: func launcher_packs(stage: int) -> Dictionary:
+.\autoload\platform.gd:524: func launcher_packs_retry() -> void :
+.\autoload\platform.gd:536: func has_lazy_packs() -> bool:
+.\autoload\platform.gd:549: func lazy_pack_start(file: String) -> bool:
+.\autoload\platform.gd:555: func lazy_pack_state(file: String) -> Dictionary:
+.\autoload\platform.gd:565: func lazy_pack_take(file: String) -> PackedByteArray:
+.\autoload\platform.gd:573: func lazy_pack_release(file: String, mounted: bool) -> void :
+.\autoload\platform.gd:579: func content_sha(file: String) -> String:
+.\autoload\platform.gd:607: func shell_outdated() -> bool:
+.\autoload\platform.gd:648: func reload_for_update() -> void :
+.\autoload\platform.gd:662: func set_fullscreen(enabled: bool) -> void :
+.\autoload\platform.gd:683: func is_fullscreen() -> bool:
+.\autoload\platform.gd:692: func page_fullscreen() -> bool:
+.\autoload\platform.gd:706: func _watch_web_fullscreen() -> void :
+.\autoload\platform.gd:712: func _on_web_fullscreen_changed(_args: Array) -> void :
+.\autoload\platform.gd:723: func fullscreen_button_kind() -> int:
+.\autoload\platform.gd:756: func browser_fullscreen() -> bool:
+.\autoload\platform.gd:782: func debug_overlay_requested() -> bool:
+.\autoload\platform.gd:788: func is_perf_build() -> bool:
+.\autoload\platform.gd:795: func default_use_shadow() -> bool:
+.\autoload\platform.gd:798: func default_weather_effects() -> bool:
+.\autoload\platform.gd:802: func has_weather_option() -> bool:
+.\autoload\platform.gd:809: func hides_fx_of_culled_characters() -> bool:
+.\autoload\platform.gd:824: func reaps_spent_fx() -> bool:
+.\autoload\platform.gd:830: func stops_fx_of_gone_characters() -> bool:
+.\autoload\platform.gd:850: func fx_emitting_copy_limit() -> int:
+.\autoload\platform.gd:863: func fx_draw_budget() -> int:
+.\autoload\platform.gd:876: func fx_pool_per_id() -> int:
+.\autoload\platform.gd:888: func avatar_builds_per_frame() -> int:
+.\autoload\platform.gd:904: func draws_two_pass_particles_whole() -> bool:
+.\autoload\platform.gd:918: func draws_merchant_signs_from_atlas() -> bool:
+.\autoload\platform.gd:931: func batches_merchant_stalls() -> bool:
+.\autoload\platform.gd:947: func merges_plug_fx_copies() -> bool:
+.\autoload\platform.gd:955: func fx_gdscript_forced() -> bool:
+.\autoload\platform.gd:982: func session_cache_idle_msec(level: int) -> int:
+.\autoload\platform.gd:988: func session_cache_limit(cache_name: String) -> int:
+.\autoload\platform.gd:993: func watches_memory() -> bool:
+.\autoload\platform.gd:1043: func memory_budget() -> Array[int]:
+.\autoload\platform.gd:1052: func web_memory() -> Dictionary:
+.\autoload\platform.gd:1106: func memory_log_sample() -> Dictionary:
+.\autoload\platform.gd:1114: func client_info() -> Dictionary:
+.\autoload\platform.gd:1134: func scissor_shim() -> int:
+.\autoload\platform.gd:1140: func scissor_shim_error() -> String:
+.\autoload\platform.gd:1146: func set_scissor_shim(enabled: bool) -> int:
+.\autoload\platform.gd:1154: func set_shader_probe(enabled: bool) -> int:
+.\autoload\platform.gd:1160: func shader_probe_error() -> String:
+.\autoload\platform.gd:1169: func initial_memory_mb() -> int:
+.\autoload\platform.gd:1175: func initial_memory_error() -> String:
+.\autoload\platform.gd:1185: func set_session_stage(stage: String) -> void :
+.\autoload\platform.gd:1196: func wasm_code_cache() -> String:
+.\autoload\platform.gd:1202: func wasm_code_cache_error() -> String:
+.\autoload\platform.gd:1209: func page_msec() -> float:
+.\autoload\platform.gd:1217: func set_frame_probe(enabled: bool) -> int:
+.\autoload\platform.gd:1223: func frame_probe_error() -> String:
+.\autoload\platform.gd:1230: func perf_page_info() -> Dictionary:
+.\autoload\platform.gd:1252: func perf_frame_sample() -> PackedFloat64Array:
+.\autoload\platform.gd:1276: func perf_gpu_sample() -> Dictionary:
+.\autoload\platform.gd:1288: func open_url(url: String) -> void :
+.\autoload\platform.gd:1308: func _input(event: InputEvent) -> void :
+.\autoload\platform.gd:1318: func capture_screen(file_name: String) -> bool:
+.\autoload\platform.gd:1341: func save_client_file(file_name: String, data: PackedByteArray, mime: String) -> String:
+.\autoload\platform.gd:1358: func _screenshot_dir() -> String:
+.\autoload\platform.gd:1365: func _is_manager() -> bool:
+.\autoload\platform.gd:1374: func _encrypt_ksc(jpeg: PackedByteArray) -> PackedByteArray:
+.\autoload\platform.gd:1415: func web_available() -> bool:
+.\autoload\platform.gd:1423: func web_open(key: String, url: String, rect: Rect2i) -> void :
+.\autoload\platform.gd:1439: func web_show(key: String, rect: Rect2i) -> void :
+.\autoload\platform.gd:1451: func web_hide(key: String) -> void :
+.\autoload\platform.gd:1460: func web_is_loaded(key: String) -> bool:
+.\autoload\platform.gd:1463: func web_set_rect(key: String, rect: Rect2i) -> void :
+.\autoload\platform.gd:1471: func web_close(key: String) -> void :
+.\autoload\platform.gd:1481: func web_post(key: String, message: String) -> void :
+.\autoload\platform.gd:1490: func web_poll(key: String) -> String:
+.\autoload\platform.gd:1497: func web_escape_down(key: String) -> bool:
+.\autoload\platform.gd:1503: func web_focus(key: String) -> void :
+.\autoload\platform.gd:1512: func _web_js(key: String, expression: String) -> Variant:
+.\autoload\platform.gd:1618: func socket_open(url: String) -> int:
+.\autoload\platform.gd:1622: func socket_state(handle: int) -> int:
+.\autoload\platform.gd:1626: func socket_close_code(handle: int) -> int:
+.\autoload\platform.gd:1633: func socket_close_info(handle: int) -> Dictionary:
+.\autoload\platform.gd:1640: func socket_messages(handle: int) -> Array[PackedByteArray]:
+.\autoload\platform.gd:1654: func socket_set_farewell(handle: int, bytes: PackedByteArray) -> void :
+.\autoload\platform.gd:1664: func socket_send(handle: int, bytes: PackedByteArray) -> void :
+.\autoload\platform.gd:1689: func _web_hidden_interface(member: String) -> JavaScriptObject:
+.\autoload\platform.gd:1697: func socket_close(handle: int) -> void :
+.\autoload\platform.gd:1703: func report_socket_drop(query: String) -> void :
+.\autoload\platform.gd:1711: func report_genie_wait(query: String) -> void :
+.\autoload\platform.gd:1722: func set_leave_guard(armed: bool) -> void :
+.\autoload\platform.gd:1729: func leave_requested() -> bool:
+.\autoload\platform.gd:1741: func _process(_delta: float) -> void :
+.\autoload\platform.gd:1784: func pick_clan_symbol_file() -> void :
+.\autoload\platform.gd:1809: func _on_clan_symbol_dialog_closed(status: bool, selected_paths: PackedStringArray,
+.\autoload\platform.gd:1816: func _read_clan_symbol_file(path: String) -> void :
+.\autoload\platform.gd:1830: func arm_clan_symbol_picker(armed: bool, rect: Rect2i) -> void :
+.\autoload\platform.gd:1847: func _poll_clan_symbol_file() -> void :
+.\autoload\platform.gd:1862: func _ready() -> void :
+.\autoload\platform.gd:1878: func _web_js_install() -> void :
+.\autoload\session.gd:61: func reset() -> void :
+.\autoload\session.gd:77: func read_characters(reader: PacketReader) -> bool:
+.\autoload\session.gd:106: func character_by_name(name: String) -> Dictionary:
+.\autoload\settings.gd:34: func version_message(server_version: int) -> String:
+.\autoload\settings.gd:150: func _ready() -> void :
+.\autoload\settings.gd:171: func _input(event: InputEvent) -> void :
+.\autoload\settings.gd:185: func switch_fullscreen(enabled: bool) -> void :
+.\autoload\settings.gd:195: func _valid_resolution(value: Vector2i) -> Vector2i:
+.\autoload\settings.gd:202: func apply_resolution() -> void :
+.\autoload\settings.gd:224: func load_server_list() -> void :
+.\autoload\settings.gd:245: func load_settings() -> void :
+.\autoload\settings.gd:271: func set_profile(account: String, server: String, select_index: int) -> void :
+.\autoload\settings.gd:283: func save_last_account() -> void :
+.\autoload\settings.gd:290: func save_profile() -> void :
+.\autoload\settings.gd:302: func saved_options() -> Dictionary:
+.\autoload\settings.gd:307: func save_options(options: Dictionary) -> void :
+.\autoload\settings.gd:329: func _read_options(cfg: ConfigFile) -> Dictionary:
+.\autoload\settings.gd:379: func apply_live_options(options: Dictionary) -> void :
+.\autoload\settings.gd:401: func _load_config() -> ConfigFile:
+.\autoload\settings.gd:431: func window_post(key: String) -> Dictionary:
+.\autoload\settings.gd:441: func set_window_post(key: String, at: Vector2, shown: bool) -> void :
+.\autoload\settings.gd:467: func set_hud_view(view: String) -> void :
+.\autoload\settings.gd:474: func uses_mobile_hud() -> bool:
+.\autoload\settings.gd:501: func set_hud_layout(saved: Dictionary) -> void :
+.\autoload\settings.gd:522: func set_event_list_collapsed(collapsed: bool) -> void :
+.\autoload\settings.gd:536: func effective_ui_scale() -> float:
+.\autoload\tracker_bridge.gd:30: func _ready() -> void:
+.\autoload\tracker_bridge.gd:43: func observe_payload(
+.\autoload\tracker_bridge.gd:87: func _process(delta: float) -> void:
+.\autoload\tracker_bridge.gd:99: func _send_batch() -> void:
+.\autoload\tracker_bridge.gd:155: func _on_request_completed(
+.\autoload\tracker_bridge.gd:177: func _handle_failure() -> void:
+PS C:\Users\LENOVO>
