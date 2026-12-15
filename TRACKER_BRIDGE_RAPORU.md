@@ -859,3 +859,20 @@ Alanlar:
 - Gelen `0x26` yanıtı: burada yakalanan örneklerde 17 bayt; result 1 dalı alan düzeni kaynak koduyla offset offset eşleşmektedir.
 - Gerçek result 3/4 ve result 5 yanıtları henüz canlı kayıtta doğrulanmamıştır.
 - Önceki bölüm 33'te result 5 diye etiketlenen son örnek, result 1 olarak düzeltilmiştir. Oyun istemcisi veya Tracker kodu değiştirilmemiştir.
+
+
+## 35. KO_Tracker result 3/4 taker adı ayrıştırıcısı eklendi
+
+GitHub `main` dalındaki `KO_Tracker.py` güncellendi.
+
+- `decode_ko_text(raw)` yardımcı fonksiyonu, `net/ko_text.gd` içindeki 256 baytlık karakter eşlemesini Python tarafında uygular: `_HIGH_CONTROL`, Türkçe özel bayt eşlemeleri ve CR → U+2003 davranışı.
+- Gelen `WIZ_ITEM_GET` result 3/4 ayrıştırıcısı artık kaynak kodundaki sırayı izler: item_id (u32), text2 uzunluğu (u16), KoText baytları, box (u32).
+- Alanlar `item_id`, `taker_name` ve `bundle_id` olarak event'e eklenir.
+- Kısa/eksik gövdelerde alanlar okunmadan dal sonlandırılır.
+- Bu değişiklik yalnızca analiz/telemetri ayrıştırıcısındadır; Godot projesi, ağ gönderim yolu ve otomatik loot davranışı değiştirilmemiştir.
+
+Commit: `18dcee17a53d5a9e24a11015c1d061dc3cd628b6`.
+
+### Doğrulama durumu
+
+Canlı result 3/4 paketi henüz elde olmadığı için ayrıştırıcı henüz gerçek result 3/4 verisiyle doğrulanmış değildir. Kullanıcı tarafında Python derleme kontrolü ve sonraki uygun canlı kayıtla doğrulama yapılmalıdır.
