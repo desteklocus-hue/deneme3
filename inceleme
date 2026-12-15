@@ -2465,3 +2465,26 @@ Kanıt sınırı:
 - Bu doğrulama kullanıcı tarafından bildirilen başarılı runtime sonucudur. Bu mesajda dosya boyutu, SHA256 veya konsolun tam başarı logu paylaşılmadı; bu değerler rapora eklenmemiştir.
 - Şu ana kadarki somut oyun testi en azından başarıyla açılan harita/paket akışını kanıtlar; tüm harita paketlerinin ve farklı boyutlardaki tüm PCK'lerin tek tek test edildiği anlamına gelmez.
 - HTTPRequest gövdesi tek bir PackedByteArray olarak bellekte tutulduğundan büyük paketlerde bellek tüketimi ayrıca izlenebilir.
+
+
+## v3.36 — Native Godot Net singleton ve KoConnection erişimi doğrulandı; köprü henüz kurulmadı (15.12.2026)
+
+Kullanıcının PowerShell ile yaptığı statik kaynak incelemesi:
+- `project.godot:35`: `Net="*res://autoload/net.gd"` tanımı ile Net, Autoload singleton olarak kayıtlı.
+- `autoload/net.gd`: `Net` extends `Node`; `send(writer)` çağrısı `_conn.send_payload(writer.data)` yönünde; `_conn` `KoConnection.new()` ile oluşturuluyor. `packet(opcode, reader)` sinyali gelen paketlerin oyun katmanına dağıtımını gösteriyor.
+- Runtime probe ayrı headless Godot sürecinde başarılı: `Net` bulundu (`NET_EXISTS=true`), geçerli instance (`NET_INSTANCE_VALID=true`), sınıfı `Node`; `send`, `connect_to_game`, `disconnect_now` metotları mevcut; `_conn` bulundu ve sınıfı `RefCounted`; `status()` metodu mevcut. `TARGET=0` (`Target.NONE`) değeri bu ayrı headless süreçte bağlantı açılmadığı için beklenen durumdur. Bu test, açık oyun sürecinin dışarıdan kontrol edildiğini kanıtlamaz.
+
+`net/connection.gd` kaynak incelemesi:
+- `KoConnection` extends `RefCounted`.
+- Native bağlantı yolu `connect_to_host()` içinde `TcpLink.new()` oluşturup `StreamPeerTCP` kullanıyor; web yolu ayrı `KoResumeLink` / `WebSocketTransport` kullanıyor.
+- Giden veri: `Net.send(writer)` → `KoConnection.send_payload(payload)` → (crypto etkinse sıra numarası/CRC ve `JvCryption`) → `AA 55` başlıklı, 2-byte uzunluk alanlı ve `55 AA` kuyruklu frame → `_link.write(frame)` → `StreamPeerTCP.put_data()`.
+- Gelen veri: `_link.read()` → `_buffer` → `_extract_frame()` → frame kontrolü ve (crypto etkinse) decrypt + `SERVER_SIGNATURE` doğrulaması → `Net._dispatch()` → `packet` sinyali.
+- Sayaçlar `bytes_in`, `bytes_out`, `frames_in`, `frames_out`; bağlantı sorguları `status()`, `is_open()`, `pending_bytes()` gibi metotlarla sağlanıyor.
+
+Durum / kanıt sınırı:
+- Net singleton'ının Godot içinden çalışma anında erişilebilir olduğu doğrulandı.
+- `KoConnection`'ın native TCP ve frame işleyişi kaynak kodundan doğrulandı.
+- Henüz çalışan oyun sürecindeki Net nesnesine KO_Tracker/Python tarafından erişim kurulmadı. Ayrı headless probe, canlı oyun sürecine IPC erişimi değildir.
+- Henüz TrackerBridge eklenmedi; hiçbir oyun dosyası bu aşamada değiştirilmedi, herhangi bir oyun paketi gönderilmedi.
+
+Sonraki hedef: mevcut Net/KoConnection kodunu değiştirmeden, ayrı bir salt-okunur yerel IPC/TrackerBridge üzerinden çalışan istemcinin bağlantı durumu ve ağ sayaçlarını KO_Tracker'a aktarmak. Gönderim/oturum yönetimi sonraki aşama; önce canlı süreçte salt-okunur erişim kanıtlanacak.
