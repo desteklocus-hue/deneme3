@@ -1076,3 +1076,24 @@ GitHub'dan güncel dosyalar yeniden çekilerek UI → bridge → Godot parametre
 ### Kullanım
 
 KO_Tracker > Otomasyon kartında PvE veya PvP modunu seç. Ardından otomatik hedef seçimi/saldırıyı etkinleştir. PvP modunda düşman oyuncu aranır; parti üyeleri ve dost oyuncular hedef alınmaz. `Yerinde kal` açıkken yaklaşma yapılmaz; menzilde değilse saldırı başlatılmaz.
+
+
+## 41. KOF AutoLoot davranisinin native Godot istemci yoluna baglanmasi (2026-12-16)
+
+KOF `Client.cs` icindeki `AutoLootEvent()` incelendi. Kaynakta ganimet listesi, 20 saniyelik kayit zaman asimi, ganimet dustukten sonra 2.5 saniyelik bekleme ve istemci hareket fonksiyonlariyla opsiyonel ganimete ilerleme bulunuyor. Myko tarafinda zaten Python `AutoLootManager`, loot olay kuyrugu ve `loot_action` komutlari vardi; ancak `tracker_bridge.gd` komut dagiticisi `loot_action` turunu tanimiyordu. Bu nedenle Python tarafinin olusturdugu otomatik loot komutu Godot oyun eylemine ulasamiyordu.
+
+### Kod degisiklikleri
+
+- `tracker_bridge.gd`: `loot_action` komutu artik `InGame.tracker_loot_action()` metoduna aktariliyor. Gecersiz payload, aktif olmayan InGame sahnesi ve desteklenmeyen eylemler reddediliyor.
+- `ingame.gd`: yeni `tracker_loot_action()` metodu iki eylemi destekliyor:
+  - `open_bundle`: mob kaydindaki bundle ID'nin komutla eslesmesini dogrular ve mevcut `send_bundle_open(mob_id)` fonksiyonunu cagirir.
+  - `get_item`: aktif loot penceresinin bundle ID'sini, slot araligini ve slot item ID'sini dogrular; ardindan pencerenin kendi `request(slot)` metodunu cagirir.
+- `KO_Tracker.py`: KOF davranisina uygun 2.5 saniyelik acma beklemesi ve 20 saniyelik dusmus ganimet kaydi zaman asimi eklendi.
+
+### Guvenli mimari siniri
+
+Tracker yeni paket olusturmuyor ve ham WebSocket / Net gonderimi yapmiyor. Loot eylemi Godot'un mevcut `send_bundle_open()`, loot penceresi ve `send_item_get()` baglantisina devrediliyor; dolayisiyla normal istemci paket yazari ve `Net.send()` yolu korunuyor. KOF'un Windows bellek taramasi veya `SendPacket()` mekanizmasi kopyalanmadi.
+
+### Dogrulama siniri
+
+GitHub kaynaklari uzerinde degisiklik ve metin seviyesi kontrol yapildi. Godot parser/runtime ve canli loot testi bu committe calistirilmadi. KOF'un opsiyonel `MoveToLoot` davranisi henuz aktarilmadi; Myko'da mob/loot konumuna hareketin oyun istemcisi tarafinda hangi mevcut fonksiyonla ve hangi hareket onceligiyle birlestirilecegi ayrica ele alinacak.
