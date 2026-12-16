@@ -833,7 +833,6 @@ var _npc_avatars: Dictionary = {}
 
 var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
-var _tracker_auto_tick: = 0.0
 var _tracker_auto_target_id: = -1
 
 var target_id: = -1
@@ -3164,7 +3163,7 @@ func _process(delta: float) -> void :
 	_tick_target_name_test()
 	if KoPerfMonitor.on: _perf.mark("test")
 	_update_combat(delta)
-	_tick_tracker_automation(delta)
+	_tick_tracker_automation()
 	if KoPerfMonitor.on: _perf.mark("savas")
 	_tick_genie(delta)
 	if KoPerfMonitor.on: _perf.mark("genie")
@@ -6698,7 +6697,9 @@ func _update_combat(delta: float) -> void :
 
 
 	if not _is_attackable(target_id):
-		if _viewpoint == ViewPoint.THIRD_PERSON and not _tracker_stay_in_place:
+		var tracker_holds_position: bool = _tracker_auto_enabled \
+			and _tracker_stay_in_place and target_id == _tracker_auto_target_id
+		if _viewpoint == ViewPoint.THIRD_PERSON and not tracker_holds_position:
 			_face_my_target()
 			var goal: Vector3 = _chr_position(target_id)
 			if (goal - _position).length() > _attackable_distance(target_id)\
@@ -25841,7 +25842,6 @@ func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
 	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
 	_tracker_stay_in_place = stay_in_place
-	_tracker_auto_tick = 0.0
 
 	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
 	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
@@ -25859,27 +25859,24 @@ func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
 	}
 
 
-func _tick_tracker_automation(delta: float) -> void:
+func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
-	_tracker_auto_tick -= delta
-	if _tracker_auto_tick > 0.0:
-		return
-	_tracker_auto_tick = 0.5
 
-	var scan: Dictionary = tracker_scan_target("pve")
-	var id: int = int(scan.get("target_id", -1))
-	if id < 0:
+	# KOF TargetAndActionEvent mantigi: mevcut hedef gecerliyse koru;
+	# yalnizca hedef kayboldugunda/gecersizlestiginde en yakin hedefi ara.
+	var id: int = target_id
+	if id < 0 or not _tracker_is_valid_pve_target(id):
 		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
 			_stop_auto_attack()
 			_target_select(-1)
-		_tracker_auto_target_id = -1
-		return
-
-	if target_id != id:
+		id = int(tracker_scan_target("pve").get("target_id", -1))
+		if id < 0:
+			_tracker_auto_target_id = -1
+			return
 		_target_select(id)
-	if target_id != id:
-		return
+		if target_id != id:
+			return
 
 	_tracker_auto_target_id = id
 	_face_selected(id)
@@ -25891,6 +25888,15 @@ func _tick_tracker_automation(delta: float) -> void:
 		return
 
 	_attack_or_approach(id, false)
+
+
+func _tracker_is_valid_pve_target(id: int) -> bool:
+	if id < 0 or not npcs.has(id):
+		return false
+	var entry: Dictionary = npcs[id]
+	if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
+		return false
+	return _is_hostile_id(id)
 
 
 
