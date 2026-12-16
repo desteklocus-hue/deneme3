@@ -25913,17 +25913,28 @@ func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
 
-	# KOF TargetAndActionEvent mantigi: secili hedef gecerliyse koru;
-	# hedef gecersizse yalnizca secili moda uygun en yakin adayi ara.
+	# Her dongude en yakin uygun hedefi yeniden degerlendir.
+	# Gecerli olsa bile daha yakin bir dusman/yaratik varsa uzak hedefi birak.
 	var id: int = target_id
-	if id < 0 or not _tracker_is_valid_target(id, _tracker_auto_mode):
+	var current_valid: bool = id >= 0 and _tracker_is_valid_target(id, _tracker_auto_mode)
+	var nearest_id: int = int(tracker_scan_target(_tracker_auto_mode).get("target_id", -1))
+
+	if not current_valid:
 		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
 			_stop_auto_attack()
 			_target_select(-1)
-		id = int(tracker_scan_target(_tracker_auto_mode).get("target_id", -1))
-		if id < 0:
-			_tracker_auto_target_id = -1
-			return
+		id = nearest_id
+	elif nearest_id >= 0 and nearest_id != id:
+		var current_distance: float = (_chr_position(id) - _position).length()
+		var nearest_distance: float = (_chr_position(nearest_id) - _position).length()
+		if nearest_distance < current_distance:
+			id = nearest_id
+
+	if id < 0:
+		_tracker_auto_target_id = -1
+		return
+
+	if target_id != id:
 		_target_select(id)
 		if target_id != id:
 			return
