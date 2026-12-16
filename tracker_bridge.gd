@@ -177,6 +177,26 @@ func _on_commands_completed(
 		if command_type == "bridge_ping":
 			success = true
 			detail = "Godot native bridge ping alindi."
+		elif command_type == "automation_settings":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz automation_settings payload."
+			else:
+				var enabled := bool(payload.get("enabled", false))
+				var stay_in_place := bool(payload.get("stay_in_place", false))
+				var scene := get_tree().current_scene
+				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+					detail = "InGame sahnesi aktif degil."
+				elif not scene.has_method("tracker_set_automation"):
+					detail = "tracker_set_automation metodu bulunamadi."
+				else:
+					var settings_result: Variant = scene.call("tracker_set_automation", enabled, stay_in_place)
+					if settings_result is Dictionary:
+						details = settings_result
+						success = true
+						detail = "PvE otomasyon ayarlari uygulandi."
+					else:
+						detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
 		elif command_type == "target_scan":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
