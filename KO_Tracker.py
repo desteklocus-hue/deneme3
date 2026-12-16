@@ -3362,6 +3362,42 @@ class MainWindow(QMainWindow):
         target_layout.addWidget(self.target_scan_status)
         layout.addWidget(target_box)
 
+        # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
+        combat_box = QFrame()
+        combat_box.setObjectName("Card")
+        combat_layout = QVBoxLayout(combat_box)
+        combat_layout.setContentsMargins(16, 14, 16, 14)
+        combat_layout.setSpacing(8)
+
+        combat_title = QLabel("Otomatik PvE Saldiri")
+        combat_title.setObjectName("CardTitle")
+        combat_layout.addWidget(combat_title)
+
+        self.auto_combat_checkbox = QCheckBox(
+            "Otomatik hedef secimi ve saldiri"
+        )
+        self.auto_combat_checkbox.setChecked(False)
+        self.auto_combat_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_checkbox)
+
+        self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
+        self.stay_in_place_checkbox.setChecked(False)
+        self.stay_in_place_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.stay_in_place_checkbox)
+
+        self.auto_combat_status = QLabel(
+            "Kapali. Acildiginda PvE'de en yakin uygun yaratik secilir. "
+            "'Yerinde kal' aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
+        )
+        self.auto_combat_status.setObjectName("Subtitle")
+        self.auto_combat_status.setWordWrap(True)
+        combat_layout.addWidget(self.auto_combat_status)
+        layout.addWidget(combat_box)
+
         modules = [
             ("Otomatik SaldÃ„Â±rÃ„Â±", "Hedefe saldÃ„Â±rÃ„Â± kontrolÃƒÂ¼"),
             ("Otomatik YaratÃ„Â±k Arama", "Uygun hedefleri tarama"),
@@ -3441,6 +3477,24 @@ class MainWindow(QMainWindow):
             "Godot istemci sonucu bekleniyor..."
         )
         print(f"[TARGET SCAN] Komut kuyruga alindi: {command_id} | {payload}")
+
+    def send_auto_combat_settings(self, _checked=False):
+        """PvE otomasyon ayarlarini Godot istemcisine iletir."""
+        if not hasattr(self, "auto_combat_checkbox"):
+            return
+        payload = {
+            "enabled": self.auto_combat_checkbox.isChecked(),
+            "stay_in_place": self.stay_in_place_checkbox.isChecked(),
+        }
+        command_id = self.tracker_server.enqueue_command(
+            "automation_settings", payload
+        )
+        if hasattr(self, "auto_combat_status"):
+            state = "Acma" if payload["enabled"] else "Kapatma"
+            self.auto_combat_status.setText(
+                f"{state} komutu kuyrukta ({command_id}). Godot sonucu bekleniyor..."
+            )
+        print(f"[AUTO COMBAT] Komut kuyruga alindi: {command_id} | {payload}")
 
     def send_manual_open_bundle(self):
         """Tek seferlik 0x24 sandık açma komutunu tarayıcı köprüsüne kuyruğa alır."""
@@ -3692,6 +3746,21 @@ class MainWindow(QMainWindow):
             f"[BRIDGE COMMAND] {command_type} | "
             f"{'OK' if success else 'HATA'} | {detail}"
         )
+
+        if command_type == "automation_settings":
+            details = message.get("details") or {}
+            if hasattr(self, "auto_combat_status"):
+                if success:
+                    enabled = bool(details.get("enabled", False))
+                    stay = bool(details.get("stay_in_place", False))
+                    self.auto_combat_status.setText(
+                        ("Otomatik PvE acik" if enabled else "Otomatik PvE kapali")
+                        + (" | Yerinde kal acik." if stay else " | Yaklasma serbest.")
+                    )
+                else:
+                    self.auto_combat_status.setText(
+                        "Otomasyon ayari hatasi: " + str(detail)
+                    )
 
         if command_type == "target_scan":
             details = message.get("details") or {}
