@@ -1136,3 +1136,27 @@ Commit: cac131d2ff269345da34de51f747bcb364b210b7
 - GitHub commit: `f2302e5fbd9f0dcacf990fc41691dccc775410f4`.
 - Durum: kaynak degisikligi GitHub'a yazildi; Godot derlemesi ve oyun ici canli test henuz yapilmadi.
 - Sinir: PvE taramasinin ust mesafe siniri halen `Settings.view_distance` (kaynakta 256-512 araliginda ayarlaniyor). Bu degisiklik daha yakin hedefe gecisi saglar; tek hedef uzaktaysa otomasyonun ne kadar uzaga gitmesine izin verilecegi ayri bir mesafe siniri karari gerektirir.
+
+
+## 43. Tracker loot uzak mesafe istegi native paket yoluna baglandi (2026-12-16)
+
+Kullanici, saldiri ve loot eylemlerinde Tracker'in karar vermesini; oyun paketlerinin ise Myko Godot istemcisinin mevcut paket yazari ve baglanti yolundan gonderilmesini onayladi.
+
+### Uygulanan degisiklik
+
+- `ingame.gd`: `send_bundle_open(id)` artik opsiyonel `tracker_ignore_client_range` parametresi aliyor. Varsayilan `false`; normal fare/oyuncu etkileşiminde mevcut yerel mesafe kontrolu korunuyor.
+- `tracker_loot_action("open_bundle", ...)` yalnizca Tracker komutunda `send_bundle_open(mob_id, true)` cagiriyor. Boylece Tracker eyleminde yalnizca istemcinin yerel mesafe filtresi atlanip acma istegi normal `PacketWriter(Op.WIZ_BUNDLE_OPEN_REQ)` ve `Net.send(writer)` yoluyla gonderiliyor.
+- Bundle kaydi/ID eslesmesi, oyun dunyasinda olma, loot penceresi ve gelen cevap eslestirmesi kontrolleri korunuyor.
+- Ham WebSocket, bagimsiz socket, sifreleme/frame uretimi veya Tracker tarafinda dogrudan paket gonderimi eklenmedi. Sunucunun istegi kabul edecegi garanti edilmez; sonuc gelen normal oyun cevabiyla belirlenir.
+
+### Saldiri paket yolu: kaynakta dogrulanan mevcut durum
+
+- Hedef secimi ve otomasyon Godot tarafinda kalir.
+- `_tick_tracker_automation()` hedefi secip mevcut `_attack_or_approach()` / `_start_auto_attack()` akisina devreder.
+- Gercek normal saldiri paketi `_send_attack(distance)` icinde `PacketWriter(Op.WIZ_ATTACK)` ile olusturulur ve `Net.send(writer)` ile gonderilir.
+- Skill kullanimi mevcut `_msg_send_magic_process()` dogrulama, cooldown, hedef ve cast/queue akisini kullanir; bu yolda da istemcinin kendi skill packet fonksiyonlari korunur.
+- Dolayisiyla ilk asamada saldiri icin ikinci/ham bir paket protokolu yazilmadi. Mevcut istemci saldiri ve skill paket yolunu kullanmak, oturum ve oyun ici kontrolleri koruyan en kisa yoldur.
+
+### Test durumu
+
+GitHub `main` dalinda kaynak degisikligi yapildi. Bu committe Godot parser/derleme veya canli uzak mesafe loot testi calistirilmadi. Kullanici yerel dosyayi guncelleyip derledikten sonra once yakin, sonra istemci mesafe limitinin disinda bir kutuda deneme yapmali. Uzak kutu isteginin basarisi ancak sunucudan gelen `bundle_open` cevabiyla dogrulanir.
