@@ -222,6 +222,32 @@ func _on_commands_completed(
 							detail = "Hedef taramasi tamamlandi."
 						else:
 							detail = "Hedef taramasi gecersiz sonuc dondurdu."
+		elif command_type == "loot_action":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz loot_action payload."
+			else:
+				var action := str(payload.get("action", ""))
+				var bundle_id := int(payload.get("bundle_id", 0))
+				var mob_id := int(payload.get("mob_id", 0))
+				var item_id := int(payload.get("item_id", 0))
+				var slot := int(payload.get("slot", -1))
+				var scene := get_tree().current_scene
+				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+					detail = "InGame sahnesi aktif degil."
+				elif not scene.has_method("tracker_loot_action"):
+					detail = "tracker_loot_action metodu bulunamadi."
+				else:
+					var loot_result: Variant = scene.call(
+						"tracker_loot_action", action, bundle_id, mob_id, item_id, slot
+					)
+					if loot_result is Dictionary:
+						details = loot_result
+						success = bool(loot_result.get("accepted", false))
+						detail = str(loot_result.get("reason", "Loot eylemi istemciye devredildi."))
+					else:
+						detail = "Loot eylemi gecersiz sonuc dondurdu."
+
 		else:
 			detail = "Desteklenmeyen komut; calistirilmadi: " + command_type
 
