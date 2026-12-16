@@ -1039,3 +1039,40 @@ Myko'da KOF'un bellek tarama katmanını kopyalamak yerine eşleme şöyledir:
 - `KO_Tracker.py:3544` handler docstring'i hâlâ Tampermonkey köprüsünden söz ediyor; native telemetry dalı artık mevcut.
 - `tracker_bridge.gd:16` içindeki `COMMAND_POLL_INTERVAL=1.0`, yalnızca Tracker'dan gelen kontrol komutlarının polling aralığıdır; Godot hedef otomasyon tick'i değildir.
 - Bu bölümde çalışma kodu değiştirilmedi; yalnızca doğrulanmış kaynak akışı ve mimari eşleme raporlandı.
+
+
+## 40. KOF tarzı PvP hedef otomasyonu eklendi (2026-12-16)
+
+Kullanıcının daha önce onayladığı KOF benzeri PvP davranışını, var olan salt-okunur PvP taraması ve Godot oyun fonksiyonlarını kullanarak otomasyon ayarına bağladım.
+
+### Kod değişiklikleri
+
+GitHub `main` dalında üç dosya güncellendi:
+
+- `KO_Tracker.py` — Otomatik savaş kartına PvE/PvP mod seçicisi eklendi. Mod değişikliği de `automation_settings` komutu gönderir. Payload artık `enabled`, `stay_in_place`, `mode` alanlarını taşır. Komut sonucu durum metninde gerçek mod gösterilir.
+- `tracker_bridge.gd` — `mode` alanını okur, yalnızca `pve` / `pvp` değerlerini kabul eder; geçersiz değer PvE'ye normalize edilir ve üç parametre Godot'a aktarılır.
+- `ingame.gd` — `_tracker_auto_mode` eklendi. `tracker_set_automation(enabled, stay_in_place, mode)` modu saklar. Otomasyon tick'i artık seçili moda göre hedef doğrular ve yeniden tarar.
+
+### PvP hedef kuralları
+
+- PvE modunda yalnızca `npcs` tablosu kullanılır.
+- PvP modunda yalnızca `users` tablosu kullanılır.
+- Her iki modda da pozisyonu olmayan, ölü veya görünmeyen hedefler elenir.
+- PvP modunda kendi partindeki oyuncular elenir.
+- Her iki modda da `_is_hostile_id()` ilişki/hostility kontrolü uygulanır.
+- Mevcut hedef geçerliyse korunur; geçersizse yalnızca seçili modda yeniden tarama yapılır. PvP açıkken NPC/PvE fallback yoktur.
+- Hedef seçimi, yüz çevirme, yaklaşma ve saldırı Godot'un mevcut `_target_select()`, `_face_selected()`, `_attack_or_approach()`, `_start_auto_attack()` fonksiyonlarını kullanır. Python doğrudan oyun paketi üretmez.
+
+### Commitler
+
+- `KO_Tracker.py`: `4f4f33221ebca4df0fede65790903da8aed6ed9a`
+- `ingame.gd`: `869559fd53e39534258be44472791aaea05d71d2`
+- `tracker_bridge.gd`: `26ccd2c66d7a8f87f7b9e05b193d2fcd9cb0fad6`
+
+### Doğrulama sınırı
+
+GitHub'dan güncel dosyalar yeniden çekilerek UI → bridge → Godot parametre aktarımı ve PvP/PvE hedef doğrulama dalları metin düzeyinde kontrol edildi. Bu işlem sırasında Godot parser/oyun runtime testi veya canlı PvP testi çalıştırılmadı. Yerel dosyalara dokunulmadı. Bu nedenle özellik kaynakta uygulanmış durumdadır; canlı çalıştığı henüz doğrulanmış değildir.
+
+### Kullanım
+
+KO_Tracker > Otomasyon kartında PvE veya PvP modunu seç. Ardından otomatik hedef seçimi/saldırıyı etkinleştir. PvP modunda düşman oyuncu aranır; parti üyeleri ve dost oyuncular hedef alınmaz. `Yerinde kal` açıkken yaklaşma yapılmaz; menzilde değilse saldırı başlatılmaz.
