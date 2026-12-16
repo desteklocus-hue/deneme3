@@ -833,6 +833,7 @@ var _npc_avatars: Dictionary = {}
 
 var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
+var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
 
 var target_id: = -1
@@ -25838,10 +25839,15 @@ func _genie_go_back() -> void :
 
 # KO_Tracker PvE otomasyonu. Eylemler Godot istemcisinin mevcut
 # hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
-func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
+func tracker_set_automation(
+	enabled: bool, stay_in_place: bool, mode: String = "pve"
+) -> Dictionary:
+	if mode != "pve" and mode != "pvp":
+		mode = "pve"
 	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
 	_tracker_stay_in_place = stay_in_place
+	_tracker_auto_mode = mode
 
 	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
 	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
@@ -25855,7 +25861,8 @@ func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
 		_tracker_auto_target_id = -1
 	return {
 		"enabled": _tracker_auto_enabled,
-		"stay_in_place": _tracker_stay_in_place
+		"stay_in_place": _tracker_stay_in_place,
+		"mode": _tracker_auto_mode
 	}
 
 
@@ -25863,14 +25870,14 @@ func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
 
-	# KOF TargetAndActionEvent mantigi: mevcut hedef gecerliyse koru;
-	# yalnizca hedef kayboldugunda/gecersizlestiginde en yakin hedefi ara.
+	# KOF TargetAndActionEvent mantigi: secili hedef gecerliyse koru;
+	# hedef gecersizse yalnizca secili moda uygun en yakin adayi ara.
 	var id: int = target_id
-	if id < 0 or not _tracker_is_valid_pve_target(id):
+	if id < 0 or not _tracker_is_valid_target(id, _tracker_auto_mode):
 		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
 			_stop_auto_attack()
 			_target_select(-1)
-		id = int(tracker_scan_target("pve").get("target_id", -1))
+		id = int(tracker_scan_target(_tracker_auto_mode).get("target_id", -1))
 		if id < 0:
 			_tracker_auto_target_id = -1
 			return
@@ -25890,11 +25897,16 @@ func _tick_tracker_automation() -> void:
 	_attack_or_approach(id, false)
 
 
-func _tracker_is_valid_pve_target(id: int) -> bool:
-	if id < 0 or not npcs.has(id):
+func _tracker_is_valid_target(id: int, mode: String) -> bool:
+	if id < 0:
 		return false
-	var entry: Dictionary = npcs[id]
+	var source_table: Dictionary = npcs if mode == "pve" else users
+	if not source_table.has(id):
+		return false
+	var entry: Dictionary = source_table[id]
 	if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
+		return false
+	if mode == "pvp" and _in_my_party(id):
 		return false
 	return _is_hostile_id(id)
 
