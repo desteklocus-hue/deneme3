@@ -2962,18 +2962,29 @@ class MainWindow(QMainWindow):
                 f"Vuruş sayısı: {summary['hit_count']} (native)"
             )
 
-        # Loot olayları yalnızca tabloda gösterilir. AutoLootManager ve
-        # dispatch_auto_loot_action bu native salt-okunur yolda çağrılmaz.
-        for event in result.get("events", []):
-            if (
-                isinstance(event, dict)
-                and event.get("type", "").startswith(
-                    ("loot_", "bundle_", "item_get_")
-                )
+        # Native Godot paketlerinden çıkan loot olayları da ortak
+        # AutoLootManager'a verilir. Eylem yalnızca tracker_bridge üzerinden
+        # Godot istemcisinin mevcut loot fonksiyonlarına devredilir.
+        events = result.get("events", [])
+        self.auto_loot_manager.process_events(events)
+        self.dispatch_auto_loot_action()
+
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") == "item_get_result":
+                try:
+                    if int(event.get("result", 0)) in (1, 2, 5):
+                        self.auto_loot_collected_count += 1
+                except (TypeError, ValueError):
+                    pass
+
+            if event.get("type", "").startswith(
+                ("loot_", "bundle_", "item_get_")
             ):
                 self.add_loot_event(event)
 
-        if result.get("events") and hasattr(self, "capture_status"):
+        if events and hasattr(self, "capture_status"):
             self.capture_status.setText(
                 f"Native paket çözümlendi: {len(result['events'])} olay"
             )
