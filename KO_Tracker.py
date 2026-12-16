@@ -3859,7 +3859,11 @@ class MainWindow(QMainWindow):
                     target_kind = details.get("target_kind", details.get("kind", ""))
                     distance = details.get("distance", "")
                     self.last_scanned_target_id = (
-                        int(target_id) if target_id not in (None, "", -1) else None
+                        int(target_id)
+                        if details.get("mode") == "pve"
+                        and target_kind == "npc"
+                        and target_id not in (None, "", -1)
+                        else None
                     )
                     if target_id in (None, "", -1):
                         self.target_scan_status.setText(
