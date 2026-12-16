@@ -25838,11 +25838,19 @@ func _genie_go_back() -> void :
 # KO_Tracker PvE otomasyonu. Eylemler Godot istemcisinin mevcut
 # hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
 func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
+	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_tick = 0.0
+
+	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
+	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
+	if (not enabled or stay_in_place) and previous_target >= 0\
+	and _target_or_pos_move and _move_target_id == previous_target:
+		_command_move_stop()
+
 	if not enabled:
-		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
+		if previous_target >= 0 and target_id == previous_target:
 			_stop_auto_attack()
 		_tracker_auto_target_id = -1
 	return {
