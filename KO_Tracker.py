@@ -3550,14 +3550,20 @@ class MainWindow(QMainWindow):
         print(f"[TARGET SCAN] Komut kuyruga alindi: {command_id} | {payload}")
 
     def request_skill_107515(self):
-        """Selected target icin 107515 becerisini Godot normal skill yolundan ister."""
-        command_id = self.tracker_server.enqueue_command(
-            "skill_use", {"skill_id": 107515}
-        )
+        """Son PvE taramasinda bulunan mob icin 107515 eylemini Godot kuyruguna ekler."""
+        target_id = getattr(self, "last_scanned_target_id", None)
+        if target_id is None or int(target_id) < 0:
+            self.skill_107515_status.setText(
+                "Once PvE hedef taramasi yap; gecerli mob ID'si bulunamadi."
+            )
+            return
+
+        payload = {"skill_id": 107515, "target_id": int(target_id)}
+        command_id = self.tracker_server.enqueue_command("skill_use", payload)
         self.skill_107515_status.setText(
-            f"107515 istegi kuyruga alindi ({command_id}); Godot sonucu bekleniyor..."
+            f"107515 | Mob: {target_id} | Komut kuyrukta ({command_id})..."
         )
-        print(f"[SKILL USE] Komut kuyruga alindi: {command_id} | skill_id=107515")
+        print(f"[SKILL USE] Komut kuyruga alindi: {command_id} | {payload}")
 
     def send_auto_combat_settings(self, _checked=False):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
@@ -3852,6 +3858,9 @@ class MainWindow(QMainWindow):
                     target_id = details.get("target_id", details.get("id", "yok"))
                     target_kind = details.get("target_kind", details.get("kind", ""))
                     distance = details.get("distance", "")
+                    self.last_scanned_target_id = (
+                        int(target_id) if target_id not in (None, "", -1) else None
+                    )
                     if target_id in (None, "", -1):
                         self.target_scan_status.setText(
                             f"{details.get('mode', '?').upper()} tarama tamamlandi: "
@@ -3867,6 +3876,20 @@ class MainWindow(QMainWindow):
                         "Hedef tarama hatasi: " + str(detail)
                     )
                 self.target_scan_button.setEnabled(True)
+
+        if command_type == "skill_use":
+            details = message.get("details") or {}
+            if hasattr(self, "skill_107515_status"):
+                if success:
+                    self.skill_107515_status.setText(
+                        f"Kuyruga alindi | Beceri: {details.get('skill_id', 107515)} | "
+                        f"Mob: {details.get('target_id', '?')} | "
+                        f"Sira: {details.get('queue_size', '?')}"
+                    )
+                else:
+                    self.skill_107515_status.setText(
+                        "Beceri istegi reddedildi: " + str(detail)
+                    )
 
         if command_type == "loot_action":
             if hasattr(self, "manual_send_status"):
