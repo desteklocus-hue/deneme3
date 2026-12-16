@@ -1105,3 +1105,22 @@ GitHub kaynaklari uzerinde degisiklik ve metin seviyesi kontrol yapildi. Godot p
 - `tracker_bridge.gd` ust aciklamasi gercek komut kapsamiyla esitlendi.
 - KO_Tracker durum metni artik eski adapter/socket offset ifadelerini gostermiyor; eylemin Godot istemci fonksiyonuna devredildigini bildiriyor.
 - Bu ekler de kaynak seviyesinde kontrol edildi; canli loot sonucu veya Godot parser testi iddia edilmiyor.
+
+
+## 42. Native AutoLoot olay akisi baglantisi duzeltildi (2026-12-16)
+
+Canli testte kutunun acilmamasi uzerine native telemetry yolu tekrar incelendi. Kok neden KO_Tracker.py icindeki update_native_display() fonksiyonundaydi: native Godot paketlerinden cozumlenen loot olaylari yalnizca tabloya yaziliyor, AutoLootManager.process_events() ve dispatch_auto_loot_action() cagrilmiyordu. Eski tarayici analiz yolunda bu iki cagri bulunuyordu; native yol icin acikca devre disi birakilmisti.
+
+### Duzeltme
+
+- Native analiz sonucu artik events listesini ortak AutoLootManager.process_events() fonksiyonuna verir.
+- Ardindan dispatch_auto_loot_action() cagrilir; boylece dusen bundle icin Python tarafinda eylem olusturulup mevcut tracker_server komut kuyruguna aktarilabilir.
+- Native loot olaylari tabloda gosterilmeye devam eder.
+- item_get_result basarili sonuc sayaci native yolda da guncellenir.
+- Godot tarafindaki tracker_loot_action() ve send_bundle_open() degistirilmedi. Ham paket veya WebSocket gonderimi eklenmedi.
+
+### Dogrulama siniri
+
+GitHub main dalinda yalnizca KO_Tracker.py degistirildi. Python derleme kontrolu bu committen sonra henuz yapilmadi; canli oyun testi de bekleniyor. Onceki EXIT CODE 0 sonucu bu duzeltmeden onceki surume aittir.
+
+Commit: cac131d2ff269345da34de51f747bcb364b210b7
