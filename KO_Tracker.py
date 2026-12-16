@@ -3831,10 +3831,9 @@ class MainWindow(QMainWindow):
                 details = message.get("details") or {}
                 if success:
                     self.manual_send_status.setText(
-                        "ADAPTÖRE VERİLDİ (sunucu kabulü doğrulanmadı) | "
-                        f"Offset: {details.get('usedOffset', '?')} | "
-                        f"Önerilen sonraki offset: {details.get('proposedNextOffset', '?')} | "
-                        f"Socket ID: {details.get('socket_id', '?')}"
+                        "GODOT İSTEMCİSİNE DEVREDİLDİ | "
+                        f"Eylem: {details.get('action', '?')} | "
+                        f"Bundle: {details.get('bundle_id', '?')}"
                     )
                 else:
                     self.manual_send_status.setText(
@@ -3844,7 +3843,7 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, "bridge_status"):
             if command_type == "loot_action" and success:
-                state = "ADAPTÖR ÇAĞRISI YAPILDI — SUNUCU KABULÜ BEKLENİYOR"
+                state = "GODOT İSTEMCİ EYLEMİ KABUL ETTİ"
             else:
                 state = "KÖPRÜ KOMUTU TAMAMLANDI" if success else "KÖPRÜ KOMUTU HATASI"
             self.bridge_status.setText(f"{state} | {command_type}: {detail}")
