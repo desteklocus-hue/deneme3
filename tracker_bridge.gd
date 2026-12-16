@@ -1,7 +1,7 @@
 extends Node
 
-# Native Godot istemcisinden KO_Tracker'a telemetri ve dogrulanmis istemci eylemi koprusu.
-# Oyun eylemleri yalnizca InGame'in mevcut fonksiyonlarina devredilir; ham paket uretilmez.
+# Native Godot istemcisi ile KO_Tracker arasinda telemetri ve komut koprusu.
+# Ham payload, yalnizca aktif oyun oturumunda Net.send_raw() yoluna devredilir.
 
 const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
 const COMMANDS_URL := "http://127.0.0.1:8766/commands"
@@ -242,6 +242,34 @@ func _on_commands_completed(
 						detail = str(skill_result.get("reason", "Beceri eylemi kuyruga alindi."))
 					else:
 						detail = "Beceri kuyruk istegi gecersiz sonuc dondurdu."
+		elif command_type == "raw_packet":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz raw_packet payload."
+			else:
+				var payload_base64 := str(payload.get("payload_base64", ""))
+				var max_base64_chars := int(ceil(float(MAX_PAYLOAD_BYTES) / 3.0)) * 4
+				if payload_base64.is_empty():
+					detail = "payload_base64 bos."
+				elif payload_base64.length() > max_base64_chars:
+					detail = "Ham payload boyut sinirini asiyor."
+				else:
+					var raw_payload: PackedByteArray = Marshalls.base64_to_raw(payload_base64)
+					if raw_payload.is_empty():
+						detail = "Base64 verisi cozumlenemedi veya bos payload."
+					elif raw_payload.size() > MAX_PAYLOAD_BYTES:
+						detail = "Ham payload 64 KB sinirini asiyor."
+					elif Marshalls.raw_to_base64(raw_payload) != payload_base64:
+						detail = "Base64 bicimi gecersiz veya canonical degil."
+					elif not Net.has_method("send_raw"):
+						detail = "Net.send_raw metodu bulunamadi."
+					elif Net.send_raw(raw_payload):
+						success = true
+						detail = "Ham payload aktif oyun oturumunun Net/KoConnection yoluna verildi."
+						details = {"bytes": raw_payload.size(), "opcode": int(raw_payload[0])}
+					else:
+						detail = "Ham payload gonderilmedi: aktif oyun baglantisi hazir degil."
+
 		elif command_type == "loot_action":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
