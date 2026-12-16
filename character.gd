@@ -2564,6 +2564,8 @@ const CAST_FREEZE_TIME: = 10.0
 
 
 
+var _silent_archery_cast: = false
+
 var _skill_clip: = KoSkillRules.SKILL_CLIP_NONE
 
 var _cast_end_animation: = -1
@@ -2603,9 +2605,24 @@ func _clip_seconds(animation_id: int) -> float:
 
 
 
-func begin_cast(animation_id: int, read_seconds: float = 0.0, spell_fit: bool = false) -> void :
+func begin_cast(animation_id: int, read_seconds: float = 0.0, spell_fit: bool = false,
+		silent_archery: bool = false) -> void :
 	if _skill_clip == KoSkillRules.SKILL_CLIP_REST:
 		_finish_cast_rest()
+	if silent_archery:
+		if _dying:
+			return
+		clear_animation_queue()
+		action_state = ActionState.SPELLMAGIC
+		_state_next = ActionState.BASIC
+		magic_animation = animation_id
+		_silent_archery_cast = true
+		_draw_speed = 1.0
+		_spell_fit = spell_fit
+		play_animation(_state_animation(), -1.0, 0.0, false)
+		_skill_clip = KoSkillRules.SKILL_CLIP_READING
+		return
+	_silent_archery_cast = false
 	play_spell(animation_id, CAST_FREEZE_TIME)
 	_draw_speed = 1.0
 	_spell_fit = false
@@ -2656,6 +2673,17 @@ func draw_speed_of(animation_id: int, read_seconds: float, spell_fit: bool = fal
 
 
 func end_cast(read_heal: bool, end_animation: int) -> void :
+	if _silent_archery_cast:
+		_silent_archery_cast = false
+		_skill_clip = KoSkillRules.SKILL_CLIP_NONE
+		_spell_fit = false
+		_once_and_freeze = false
+		_freeze_remaining = 0.0
+		action_state = ActionState.BASIC
+		_state_next = ActionState.BASIC
+		clear_animation_queue()
+		play_animation(_state_animation(), -1.0, 0.0, false)
+		return
 	if end_animation < 0 or _skill_clip == KoSkillRules.SKILL_CLIP_REST:
 		return
 	if disguised_body:
@@ -3620,7 +3648,7 @@ func tick_yaw(delta: float) -> void :
 
 
 
-func apply_movement_state(moving: bool, running: bool = true, 
+func apply_movement_state(moving: bool, running: bool = true,
 		backward: bool = false) -> void :
 	if _dying:
 		return
@@ -3634,12 +3662,17 @@ func apply_movement_state(moving: bool, running: bool = true,
 	_move_backward = backward
 
 
-	action_state = ActionState.BASIC
-	_state_next = ActionState.BASIC
+	if not _silent_archery_cast:
+		action_state = ActionState.BASIC
+		_state_next = ActionState.BASIC
 	clear_animation_queue()
 
 
 	play_animation(_state_animation(), -1.0, 0.0, false)
+	if _silent_archery_cast:
+		action_state = ActionState.SPELLMAGIC
+		_state_next = ActionState.BASIC
+		_skill_clip = KoSkillRules.SKILL_CLIP_READING
 
 
 
@@ -3956,6 +3989,7 @@ var _animation_ended: = false
 func force_basic() -> void :
 	if animation_player == null or _dying:
 		return
+	_silent_archery_cast = false
 	action_state = ActionState.BASIC
 	_state_next = ActionState.BASIC
 	clear_animation_queue()
@@ -3978,6 +4012,7 @@ func revive() -> void :
 	_dying = false
 	_dead = false
 	_sitting = false
+	_silent_archery_cast = false
 	action_state = ActionState.BASIC
 	_state_next = ActionState.BASIC
 	_time_dying = 0.0
