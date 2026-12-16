@@ -831,6 +831,11 @@ var _user_avatars: Dictionary = {}
 var _npc_avatars: Dictionary = {}
 
 
+var _tracker_auto_enabled: = false
+var _tracker_stay_in_place: = false
+var _tracker_auto_tick: = 0.0
+var _tracker_auto_target_id: = -1
+
 var target_id: = -1
 var target_name: = ""
 var target_hp: = 0
@@ -3159,6 +3164,7 @@ func _process(delta: float) -> void :
 	_tick_target_name_test()
 	if KoPerfMonitor.on: _perf.mark("test")
 	_update_combat(delta)
+	_tick_tracker_automation(delta)
 	if KoPerfMonitor.on: _perf.mark("savas")
 	_tick_genie(delta)
 	if KoPerfMonitor.on: _perf.mark("genie")
@@ -6692,7 +6698,7 @@ func _update_combat(delta: float) -> void :
 
 
 	if not _is_attackable(target_id):
-		if _viewpoint == ViewPoint.THIRD_PERSON:
+		if _viewpoint == ViewPoint.THIRD_PERSON and not _tracker_stay_in_place:
 			_face_my_target()
 			var goal: Vector3 = _chr_position(target_id)
 			if (goal - _position).length() > _attackable_distance(target_id)\
@@ -25827,6 +25833,57 @@ func _genie_go_back() -> void :
 		_stop_auto_attack()
 	if not _target_or_pos_move or elsewhere:
 		_set_move_target_pos(_genie_anchor)
+
+
+# KO_Tracker PvE otomasyonu. Eylemler Godot istemcisinin mevcut
+# hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
+func tracker_set_automation(enabled: bool, stay_in_place: bool) -> Dictionary:
+	_tracker_auto_enabled = enabled
+	_tracker_stay_in_place = stay_in_place
+	_tracker_auto_tick = 0.0
+	if not enabled:
+		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
+			_stop_auto_attack()
+		_tracker_auto_target_id = -1
+	return {
+		"enabled": _tracker_auto_enabled,
+		"stay_in_place": _tracker_stay_in_place
+	}
+
+
+func _tick_tracker_automation(delta: float) -> void:
+	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
+		return
+	_tracker_auto_tick -= delta
+	if _tracker_auto_tick > 0.0:
+		return
+	_tracker_auto_tick = 0.5
+
+	var scan: Dictionary = tracker_scan_target("pve")
+	var id: int = int(scan.get("target_id", -1))
+	if id < 0:
+		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
+			_stop_auto_attack()
+			_target_select(-1)
+		_tracker_auto_target_id = -1
+		return
+
+	if target_id != id:
+		_target_select(id)
+	if target_id != id:
+		return
+
+	_tracker_auto_target_id = id
+	_face_selected(id)
+
+	if _tracker_stay_in_place:
+		var distance: float = (_chr_position(id) - _position).length()
+		if distance <= _attackable_distance(id) and _is_attackable(id, false):
+			_start_auto_attack(id)
+		return
+
+	_attack_or_approach(id, false)
+
 
 
 # KO_Tracker: Salt-okunur hedef taramasi.
