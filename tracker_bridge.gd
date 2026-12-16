@@ -184,17 +184,20 @@ func _on_commands_completed(
 			else:
 				var enabled := bool(payload.get("enabled", false))
 				var stay_in_place := bool(payload.get("stay_in_place", false))
+				var mode := str(payload.get("mode", "pve"))
+				if mode != "pve" and mode != "pvp":
+					mode = "pve"
 				var scene := get_tree().current_scene
 				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
 					detail = "InGame sahnesi aktif degil."
 				elif not scene.has_method("tracker_set_automation"):
 					detail = "tracker_set_automation metodu bulunamadi."
 				else:
-					var settings_result: Variant = scene.call("tracker_set_automation", enabled, stay_in_place)
+					var settings_result: Variant = scene.call("tracker_set_automation", enabled, stay_in_place, mode)
 					if settings_result is Dictionary:
 						details = settings_result
 						success = true
-						detail = "PvE otomasyon ayarlari uygulandi."
+						detail = "%s otomasyon ayarlari uygulandi." % mode.to_upper()
 					else:
 						detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
 		elif command_type == "target_scan":
