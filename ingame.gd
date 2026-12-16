@@ -25884,6 +25884,10 @@ func tracker_loot_action(
 		var entry: Dictionary = _record_of(mob_id)
 		if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
 			return {"accepted": false, "reason": "Bundle artik bu mob kaydina ait degil."}
+		var offset: Vector3 = _chr_position(mob_id) - _position
+		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+			return {"accepted": false, "reason": "Ganimet istemci erisim mesafesinin disinda."}
+		_open_bundle_id = 0
 		send_bundle_open(mob_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
