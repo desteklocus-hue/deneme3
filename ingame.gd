@@ -20508,7 +20508,7 @@ func _remove_item_box(id: int) -> void :
 
 
 
-func send_bundle_open(id: int) -> void :
+func send_bundle_open(id: int, tracker_ignore_client_range: bool = false) -> void :
 	var entry: = _record_of(id)
 	var bundle: int = entry.get("bundle", 0)
 	if bundle <= 0:
@@ -20518,7 +20518,7 @@ func send_bundle_open(id: int) -> void :
 
 
 	var offset: = _chr_position(id) - _position
-	if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+	if not tracker_ignore_client_range and not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
 
@@ -25888,7 +25888,7 @@ func tracker_loot_action(
 		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 			return {"accepted": false, "reason": "Ganimet istemci erisim mesafesinin disinda."}
 		_open_bundle_id = 0
-		send_bundle_open(mob_id)
+		send_bundle_open(mob_id, true)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
