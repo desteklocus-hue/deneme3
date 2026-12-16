@@ -1160,3 +1160,15 @@ Kullanici, saldiri ve loot eylemlerinde Tracker'in karar vermesini; oyun paketle
 ### Test durumu
 
 GitHub `main` dalinda kaynak degisikligi yapildi. Bu committe Godot parser/derleme veya canli uzak mesafe loot testi calistirilmadi. Kullanici yerel dosyayi guncelleyip derledikten sonra once yakin, sonra istemci mesafe limitinin disinda bir kutuda deneme yapmali. Uzak kutu isteginin basarisi ancak sunucudan gelen `bundle_open` cevabiyla dogrulanir.
+
+
+## 44. Tracker Arc Shot (207540) — yerel skill akışına bağlandı
+
+- Tracker otomasyonuna sabit skill kimliği eklendi: `TRACKER_ARC_SHOT_SKILL_ID = 207540`.
+- Geçerli Tracker hedefi için skill tablosu kaydı, hedef menzili, skill kilidi, bekleyen skill kuyruğu ve cooldown kontrol ediliyor.
+- Kullanım, doğrudan paket üretmek yerine istemcinin mevcut `_msg_send_magic_process(target_id, skill_id, false)` girişinden yapılıyor. Bu akış kendi hedef türü/koşul kontrollerini ve normal `send_magic` / `Net.send` yolunu kullanıyor.
+- Skill menzili dışındaysa Arc Shot çağrısı yapılmıyor; mevcut yaklaşma veya `Yerinde kal` davranışı devam ediyor.
+- Skill hazır değilse normal Tracker hedef davranışı devam ediyor; başka bir skill kuyruğu veya aktif skill kilidi varken Arc Shot araya girmiyor.
+- Bu commit kaynak kodu değişikliğidir; oyun içinde Arc Shot paketinin sunucu tarafından kabul edildiği henüz test edilmedi.
+
+GitHub commit: `52c99f6d9a43c8e7906446b130eb2bfd28e09237`.
