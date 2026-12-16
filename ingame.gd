@@ -15173,6 +15173,8 @@ func _reading_warp() -> bool:
 func _note_step(was_moving: bool, delta: float, path_move: = false) -> void :
 	if not _moving or was_moving:
 		return
+	if _magic_id == 107515:
+		return
 	if _magic_id > 0 and not _stunned and GameData.skill_tables(_magic_id).has(2):
 		var entry: = GameData.skill(_magic_id)
 		if KoSkillRules.step_comes_after_release(_casting_time, _read_seconds(entry, _attack_delta), delta):
@@ -16549,8 +16551,10 @@ func _begin_cast(source: int, caster: KoCharacter, skill_id: int, entry: Diction
 			_rest_watch.erase(source)
 		if source == my_id:
 			_stance_debug_since = -1.0
-	caster.begin_cast(animation_id, read_seconds, KoSkillRules.spell_clip_fits_read(skill_id, 
-		int(entry.get("type1", 0)), int(entry.get("target", 0)), int(entry.get("cast_time", 0)), animation_id))
+	var silent_three_arrow: = source == my_id and skill_id == 107515
+	caster.begin_cast(animation_id, read_seconds, KoSkillRules.spell_clip_fits_read(skill_id,
+		int(entry.get("type1", 0)), int(entry.get("target", 0)), int(entry.get("cast_time", 0)), animation_id),
+		silent_three_arrow)
 	_spell_debug(source, "okuma", caster)
 
 
@@ -17816,10 +17820,11 @@ func _process_casting(delta: float) -> void :
 	== KoCharacter.ActionState.SPELLMAGIC
 
 
-	if KoSkillRules.read_done(_casting_time, needed, delta, 
-			GameData.skill_tables(_magic_id).has(2)) and casting and not _moving:
+	var moving_three_arrow: = _magic_id == 107515 and GameData.skill_tables(_magic_id).has(2)
+	if KoSkillRules.read_done(_casting_time, needed, delta,
+			GameData.skill_tables(_magic_id).has(2)) and casting and (not _moving or moving_three_arrow):
 		_success_cast(entry)
-	elif not casting or _moving:
+	elif not casting or (_moving and not moving_three_arrow):
 		if _debug_skill and _player is KoCharacter:
 			_write("BUYU bozuldu okuma_durusu=%s hareket=%s gecen=%.2f animasyon=%d" % [
 				str(casting), str(_moving), _casting_time, 
