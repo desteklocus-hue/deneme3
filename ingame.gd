@@ -835,6 +835,7 @@ var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
+const TRACKER_ARC_SHOT_SKILL_ID: = 207540
 
 var target_id: = -1
 var target_name: = ""
@@ -25939,6 +25940,11 @@ func _tick_tracker_automation() -> void:
 	_tracker_auto_target_id = id
 	_face_selected(id)
 
+	# Arc Shot: skill barina bagli olmadan istemcinin normal skill akisindan kullan.
+	# Menzil disindaysa hareket/normal hedef davranisi devam eder.
+	if _tracker_try_arc_shot(id):
+		return
+
 	if _tracker_stay_in_place:
 		var distance: float = (_chr_position(id) - _position).length()
 		if distance <= _attackable_distance(id) and _is_attackable(id, false):
@@ -25946,6 +25952,28 @@ func _tick_tracker_automation() -> void:
 		return
 
 	_attack_or_approach(id, false)
+
+
+func _tracker_try_arc_shot(id: int) -> bool:
+	if id < 0 or not _tracker_is_valid_target(id, _tracker_auto_mode):
+		return false
+
+	var skill_id: int = TRACKER_ARC_SHOT_SKILL_ID
+	var entry: Dictionary = GameData.skill(skill_id)
+	if entry.is_empty():
+		return false
+	if _magic_id == skill_id or _queued_skill_id == skill_id:
+		return false
+	if _is_skill_locked() or _queued_skill_id > 0:
+		return false
+	if _skill_cooldown_state(skill_id).x > 0.0:
+		return false
+
+	var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
+	if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
+		return false
+
+	return _msg_send_magic_process(id, skill_id, false)
 
 
 func _tracker_is_valid_target(id: int, mode: String) -> bool:
