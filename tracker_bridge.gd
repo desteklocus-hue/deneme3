@@ -1,7 +1,7 @@
 extends Node
 
-# Native Godot istemcisinden KO_Tracker'a telemetri ve sınırlı komut köprüsü.
-# Bu sürüm yalnızca bridge_ping komutunu kabul eder; oyun eylemi veya paket üretmez.
+# Native Godot istemcisinden KO_Tracker'a telemetri ve dogrulanmis istemci eylemi koprusu.
+# Oyun eylemleri yalnizca InGame'in mevcut fonksiyonlarina devredilir; ham paket uretilmez.
 
 const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
 const COMMANDS_URL := "http://127.0.0.1:8766/commands"
