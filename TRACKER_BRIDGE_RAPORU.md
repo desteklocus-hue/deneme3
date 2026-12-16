@@ -1097,3 +1097,11 @@ Tracker yeni paket olusturmuyor ve ham WebSocket / Net gonderimi yapmiyor. Loot 
 ### Dogrulama siniri
 
 GitHub kaynaklari uzerinde degisiklik ve metin seviyesi kontrol yapildi. Godot parser/runtime ve canli loot testi bu committe calistirilmadi. KOF'un opsiyonel `MoveToLoot` davranisi henuz aktarilmadi; Myko'da mob/loot konumuna hareketin oyun istemcisi tarafinda hangi mevcut fonksiyonla ve hangi hareket onceligiyle birlestirilecegi ayrica ele alinacak.
+
+
+### 41.1 Loot komut dogrulamasi ve arayuz durum metni
+
+- `tracker_loot_action("open_bundle")` artik istemcinin kendi `KoLootBoxRules.client_may_open_at()` erisim mesafesini eylemden once kontrol eder. Bundle ID ile mob kaydi eslesmiyorsa veya mesafe uygun degilse komut reddedilir.
+- `tracker_bridge.gd` ust aciklamasi gercek komut kapsamiyla esitlendi.
+- KO_Tracker durum metni artik eski adapter/socket offset ifadelerini gostermiyor; eylemin Godot istemci fonksiyonuna devredildigini bildiriyor.
+- Bu ekler de kaynak seviyesinde kontrol edildi; canli loot sonucu veya Godot parser testi iddia edilmiyor.
