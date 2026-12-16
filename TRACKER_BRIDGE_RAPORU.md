@@ -969,3 +969,73 @@ const PICKUP_RANGE: = 100.0
 - 100.0 değeri yerel dosyada doğrulanmıştır; bu rapor güncellemesi anında 50–100 birim mesafeden canlı test sonucu henüz alınmamıştır.
 - Bu değişiklik yalnızca istemcinin sandık açma isteği öncesi yerel mesafe filtresini genişletir. Sunucunun kendi mesafe/erişim kontrolünü değiştirmez veya atlatmaz; sunucu isteği reddedebilir.
 - Oyun paketleri hâlâ native Godot istemcisinin mevcut `send_bundle_open()`, `Net.send()` ve normal bağlantı yolu üzerinden oluşturulup gönderilir. KO_Tracker tarafından paket üretilmez veya gönderilmez.
+
+
+## 39. Native telemetri uçtan uca Python alıcısına ulaşıyor; KOF durum modeliyle farklar çıkarıldı (2026-12-16)
+
+Bu bölüm GitHub `main` dalındaki güncel `net.gd`, `tracker_bridge.gd`, `KO_Tracker.py` ve `ingame.gd` kaynakları birlikte okunarak eklendi. KOF karşılaştırması için `qiufeihai/kof` deposundaki `Client.cs`, `Processor.cs` ve `Storage.cs` incelendi.
+
+### 39.1 Native telemetri gönderim ve alım zinciri kaynakta tamamlandı
+
+1. `net.gd:201-219`: `Net._dispatch(payload)` boş olmayan oyun payload'ında opcode'u okur. Sıkıştırma/grup taşıyıcıları ve version-check dışındaki payload'lar `TrackerBridge.observe_payload("GELEN", payload.duplicate())` ile kaydedilir; ardından normal `packet.emit(opcode, reader)` akışı sürer.
+2. `net.gd:223-246`: LZF açılmış veri ve batch alt paketleri yeniden `_dispatch()` üzerinden geçtiğinden, gözlem mantıksal alt paketleri de ayrı kayıt olarak görür.
+3. `net.gd` içindeki `send(writer)`: giden payload kopyası `observe_payload("GIDEN", writer.data.duplicate())` ile kaydedilir; hemen ardından orijinal `_conn.send_payload(writer.data)` çağrılır. Telemetri oyun payload'ını değiştirmez.
+4. `tracker_bridge.gd:65-96`: yön, Base64 payload ve zaman damgası sınırlı kuyruğa alınır. `tracker_bridge.gd:281-307`: en çok 32 kayıtlık `type=native_telemetry` batch'i mevcut `POST /bridge` adresine gönderilir.
+5. `KO_Tracker.py:2247-2279`: `POST /bridge` JSON dict olarak alınır ve `message_received.emit(message)` çağrılır. `KO_Tracker.py:2477-2478`: bu sinyal `handle_bridge_message` fonksiyonuna bağlanmıştır.
+6. `KO_Tracker.py:3543-3564`: `native_telemetry` ayrı erken dalda ele alınır; her kayıt `add_native_telemetry_record()` fonksiyonuna gönderilir.
+7. `KO_Tracker.py:2804-2857`: Base64 doğrulanır, `LiveAnalyzer.process_native_payload(payload, direction)` çağrılır, sonuç native gösterime ve paket tablosuna yazılır.
+
+**Sonuç:** Kodda Godot → HTTP 8766 `/bridge` → Qt sinyali → native telemetry handler → `process_native_payload` zinciri mevcuttur. Bu, kaynak bağlantısının tamamlandığını kanıtlar; bu rapor güncellemesinde canlı oturumdan yeni bir uçtan uca test yapılmadı. Dolayısıyla çalışan bağlantı/port ve canlı paket akışı ayrıca runtime testiyle doğrulanmalıdır.
+
+### 39.2 Myko istemcisi zaten KOF'un hedef taramasında ihtiyaç duyduğu dünya verisini tutuyor
+
+Myko Godot tarafında KOF'un Windows proses belleğinden çıkardığı veriler zaten oyun protokolüyle güncellenen yerel kayıtlarda bulunuyor:
+
+| KOF tarafındaki veri/iş | Myko kaynak karşılığı | Durum |
+|---|---|---|
+| NPC listesi | `ingame.gd:20957-20965` `_recv_npc_in_list()`; `21057-21064` `_npc_in()`; `npcs[id]` | Mevcut |
+| Oyuncu listesi | `ingame.gd:20946-20954` `_recv_user_in_list()`; `20982-20996` `_user_in()`; `users[id]` | Mevcut |
+| NPC/oyuncu giriş-çıkış | `_recv_npc_in_out()`, `_recv_user_in_out()`, `_npc_out()`, `_user_out()` | Mevcut |
+| Hareket/konum güncellemesi | `_recv_move()`, `_recv_npc_move()`, `_apply_remote_move()` | Mevcut |
+| Ölüm/geçersiz hedef | `_recv_dead()`, `_character_dying()`, `_is_avatar_dead()`, `_unseen()` | Mevcut |
+| Hedef HP | `_recv_target_hp()`: hem seçili hedef HP alanlarını hem ilgili `npcs/users` kaydını günceller | Mevcut |
+| En yakın uygun hedef seçimi | `tracker_scan_target("pve"/"pvp")` ve Tracker otomasyon tick'i | Mevcut |
+| Bağımsız hedef/eylem döngüsü | Godot `_process()` içindeki Tracker otomasyon tick'i | Mevcut; KOF worker thread ile birebir aynı zamanlama değildir |
+
+Bu nedenle hedef seçimi için Python'a her NPC/oyuncu paketini yeniden ayrıştırıp ikinci bir dünya modeli kurmak gerekmiyor. Gerçek hedef durumu ve geçerlilik kararı Godot'un `npcs`, `users`, `target_id`, ölüm/görünürlük ve mesafe fonksiyonlarında zaten var. Python native analyzer mevcut durumda bu oyun içi sözlükleri yönetmiyor.
+
+### 39.3 Python native analyzer'ın şu anki kapsama alanı ve eksikleri
+
+`LiveAnalyzer.process_native_payload()` (`KO_Tracker.py:935-965`) her çözümlenmiş logical payload'ı `_dispatch()`'e yollar. Görülen ayrıştırma dalları:
+
+- Opcode 43: public key / key bytes.
+- 66 ve 68: sıkıştırma ve paket grubu alt paketlerini recursive ayrıştırma.
+- 14: MYINFO karakter bilgisi.
+- 0x23, 0x24, 0x26: loot drop, bundle açma/içerik ve item-get istek/sonuçları.
+- 34: hedef HP ve Python `TargetTracker` / `GameState` güncellemesi.
+- 74: gold.
+- 6: yalnızca kendi karakterine ait hareket konumu.
+- 49: magic-process olayı.
+
+**Henüz KOF benzeri tam dünya/hedef modeli değildir.** Python analyzer'da NPC ve oyuncu giriş listelerini, in/out olaylarını, NPC/oyuncu hareketlerini, ölüm/regen durumlarını ve nation/hostility/party bilgilerini bir araya getirip canlı hedef listesi oluşturan tam bir model bu incelemede bulunmadı. Ayrıca opcode 34 HP verisi Python'da `TargetTracker`'ı günceller; ancak Myko oyun içindeki `npcs/users` kayıtları zaten ayrı ve otoritatif durum kaynağıdır.
+
+### 39.4 KOF ile gerçek mimari farkı ve uygulanacak doğru eşleme
+
+KOF `Client.cs:29-47` ve `55-90` ayrı worker thread'leri başlatır: receive/send, karakter, attack ve `TargetAndActionEvent`. KOF `Processor.cs:2908-2947` bellekten entity listelerini tarar; `SearchMob()` ve `SearchPlayer()` ayrı listeleri toplar. `Storage.cs:11-41` istemci, kontrol, skill, loot ve target koleksiyonlarını tutar.
+
+Myko'da KOF'un bellek tarama katmanını kopyalamak yerine eşleme şöyledir:
+
+- KOF `SearchMob/SearchPlayer` → Myko `npcs/users` ve mevcut `tracker_scan_target()`.
+- KOF target retention/validation → Myko `target_id`, `_tracker_is_valid_pve_target()`, `_is_avatar_dead()`, `_unseen()`, `_is_hostile_id()`.
+- KOF target/action worker → Myko frame başına çalışan `_tick_tracker_automation()`.
+- KOF attack worker → Myko `_attack_or_approach()`, `_start_auto_attack()`, `_update_combat()` ve mevcut skill doğrulama/queue akışı.
+- KOF packet processor/state → Myko'nun zaten çalışan `_on_packet()` ve `_recv_*` oyun state işleyicileri; Python analyzer ise ek gözlem/raporlama katmanı.
+
+**Mimari karar:** Hedef seçimi ve savaş kararının sahibi Godot oyun durumu olarak kalmalı. Python'a her frame hedef listesi taşımak veya Python analyzer içinde ikinci bir rakip dünya modeli tutmak gereksiz ve tutarsızlık riski yaratır. Python native telemetry; paket geçmişi, loot, gold, HP/damage ve raporlama için yararlıdır. KOF benzeri canlı hedef seçimi için Myko'nun mevcut oyun içi state'i doğrudan kullanılmalıdır.
+
+### 39.5 Kaynakta görülen bakım notları
+
+- `tracker_bridge.gd:3` üst yorumunda “yalnızca bridge_ping” yazıyor; gerçek kod `automation_settings` ve `target_scan` komutlarını da destekliyor. Yorum güncel değil.
+- `KO_Tracker.py:3544` handler docstring'i hâlâ Tampermonkey köprüsünden söz ediyor; native telemetry dalı artık mevcut.
+- `tracker_bridge.gd:16` içindeki `COMMAND_POLL_INTERVAL=1.0`, yalnızca Tracker'dan gelen kontrol komutlarının polling aralığıdır; Godot hedef otomasyon tick'i değildir.
+- Bu bölümde çalışma kodu değiştirilmedi; yalnızca doğrulanmış kaynak akışı ve mimari eşleme raporlandı.
