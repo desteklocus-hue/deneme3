@@ -3382,6 +3382,14 @@ class MainWindow(QMainWindow):
         )
         combat_layout.addWidget(self.auto_combat_checkbox)
 
+        self.auto_combat_mode = QComboBox()
+        self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
+        self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
+        self.auto_combat_mode.currentIndexChanged.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_mode)
+
         self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
         self.stay_in_place_checkbox.setChecked(False)
         self.stay_in_place_checkbox.toggled.connect(
@@ -3390,8 +3398,9 @@ class MainWindow(QMainWindow):
         combat_layout.addWidget(self.stay_in_place_checkbox)
 
         self.auto_combat_status = QLabel(
-            "Kapali. Acildiginda PvE'de en yakin uygun yaratik secilir. "
-            "'Yerinde kal' aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
+            "Kapali. Mod secimine gore PvE'de yaratik veya PvP'de dusman oyuncu "
+            "secilir. PvP acikken PvE hedefe geri donulmez. 'Yerinde kal' "
+            "aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
         )
         self.auto_combat_status.setObjectName("Subtitle")
         self.auto_combat_status.setWordWrap(True)
@@ -3485,6 +3494,7 @@ class MainWindow(QMainWindow):
         payload = {
             "enabled": self.auto_combat_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
+            "mode": str(self.auto_combat_mode.currentData() or "pve"),
         }
         command_id = self.tracker_server.enqueue_command(
             "automation_settings", payload
@@ -3753,8 +3763,9 @@ class MainWindow(QMainWindow):
                 if success:
                     enabled = bool(details.get("enabled", False))
                     stay = bool(details.get("stay_in_place", False))
+                    mode = str(details.get("mode", "pve")).upper()
                     self.auto_combat_status.setText(
-                        ("Otomatik PvE acik" if enabled else "Otomatik PvE kapali")
+                        (f"Otomatik {mode} acik" if enabled else f"Otomatik {mode} kapali")
                         + (" | Yerinde kal acik." if stay else " | Yaklasma serbest.")
                     )
                 else:
