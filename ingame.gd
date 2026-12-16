@@ -17334,6 +17334,22 @@ func use_skill(skill_id: int) -> void :
 	_msg_send_magic_process(target_id, skill_id, true)
 
 
+func tracker_use_skill(skill_id: int) -> Dictionary:
+	if skill_id != 107515:
+		return {"accepted": false, "reason": "Tracker icin izin verilmeyen beceri."}
+	if dead:
+		return {"accepted": false, "reason": "Karakter olu."}
+	if target_id < 0:
+		return {"accepted": false, "reason": "Gecerli hedef secili degil."}
+	var accepted := _msg_send_magic_process(target_id, skill_id, true)
+	return {
+		"accepted": accepted,
+		"reason": "Beceri kullanimi oyun istemcisine iletildi." if accepted else "Oyun istemcisi beceri istegini reddetti.",
+		"skill_id": skill_id,
+		"target_id": target_id
+	}
+
+
 
 
 
