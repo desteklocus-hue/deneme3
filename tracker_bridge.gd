@@ -228,19 +228,20 @@ func _on_commands_completed(
 				detail = "Gecersiz skill_use payload."
 			else:
 				var skill_id := int(payload.get("skill_id", 0))
+				var target_id := int(payload.get("target_id", -1))
 				var scene := get_tree().current_scene
 				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
 					detail = "InGame sahnesi aktif degil."
 				elif not scene.has_method("tracker_use_skill"):
 					detail = "tracker_use_skill metodu bulunamadi."
 				else:
-					var skill_result: Variant = scene.call("tracker_use_skill", skill_id)
+					var skill_result: Variant = scene.call("tracker_use_skill", skill_id, target_id)
 					if skill_result is Dictionary:
 						details = skill_result
 						success = bool(skill_result.get("accepted", false))
-						detail = str(skill_result.get("reason", "Beceri istegi islendi."))
+						detail = str(skill_result.get("reason", "Beceri eylemi kuyruga alindi."))
 					else:
-						detail = "Beceri istegi gecersiz sonuc dondurdu."
+						detail = "Beceri kuyruk istegi gecersiz sonuc dondurdu."
 		elif command_type == "loot_action":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
