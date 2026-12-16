@@ -25866,6 +25866,45 @@ func tracker_set_automation(
 	}
 
 
+# KO_Tracker loot komutlarini yalnizca mevcut Godot loot penceresi ve
+# normal istemci fonksiyonlari uzerinden uygular.
+func tracker_loot_action(
+	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int
+) -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
+	if bundle_id <= 0:
+		return {"accepted": false, "reason": "Gecersiz bundle ID."}
+	if _dropped_item_window == null:
+		return {"accepted": false, "reason": "Loot penceresi hazir degil."}
+
+	if action == "open_bundle":
+		if mob_id <= 0:
+			return {"accepted": false, "reason": "Gecersiz mob ID."}
+		var entry: Dictionary = _record_of(mob_id)
+		if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
+			return {"accepted": false, "reason": "Bundle artik bu mob kaydina ait degil."}
+		send_bundle_open(mob_id)
+		if _open_bundle_id != bundle_id:
+			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
+		return {"accepted": true, "action": action, "bundle_id": bundle_id}
+
+	if action == "get_item":
+		if int(_dropped_item_window.bundle_id) != bundle_id:
+			return {"accepted": false, "reason": "Aktif loot penceresinin bundle ID'si eslesmiyor."}
+		if slot < 0 or slot >= _dropped_item_window.items.size():
+			return {"accepted": false, "reason": "Gecersiz loot slotu."}
+		var slot_item: Dictionary = _dropped_item_window.items[slot]
+		if int(slot_item.get("id", 0)) != item_id or item_id <= 0:
+			return {"accepted": false, "reason": "Slot esya ID'si eslesmiyor."}
+		if not _dropped_item_window.answered or not _dropped_item_window.may_request():
+			return {"accepted": false, "reason": "Loot penceresi henuz esya istegine hazir degil."}
+		_dropped_item_window.request(slot)
+		return {"accepted": true, "action": action, "bundle_id": bundle_id, "item_id": item_id, "slot": slot}
+
+	return {"accepted": false, "reason": "Desteklenmeyen loot eylemi."}
+
+
 func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
