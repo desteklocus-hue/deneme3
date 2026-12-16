@@ -15696,6 +15696,19 @@ func _recv_magic_fail(skill_id: int, source: int, target: int,
 	var entry: = GameData.skill(skill_id)
 	var reason: = data[3]
 
+	# Tracker diagnostics: isolate only the server's rejection of skill 107515.
+	if source == my_id and skill_id == 107515:
+		var fail_path := "user://skill_107515_fail.log"
+		var fail_file := FileAccess.open(fail_path, FileAccess.WRITE_READ)
+		if fail_file != null:
+			fail_file.seek_end()
+			fail_file.store_line("ticks=%d source=%d target=%d reason=%d detail=%d magic_id=%d casting_time=%.3f sent_casts=%d data=%s" % [
+				Time.get_ticks_msec(), source, target, reason,
+				data[4] if data.size() > 4 else -1,
+				_magic_id, _casting_time, _sent_casts.count_of(skill_id), str(data)
+			])
+			fail_file.close()
+
 	if entry.is_empty() or (source != my_id and _avatar_of(source) == null):
 		return
 
