@@ -3154,6 +3154,7 @@ func _process(delta: float) -> void :
 	_process_casting(delta)
 	if KoPerfMonitor.on: _perf.mark("buyu okuma")
 	_tick_skill_queue(delta)
+	_tick_tracker_skill_queue(delta)
 	if KoPerfMonitor.on: _perf.mark("beceri sirasi")
 	if _debug_skill:
 		_tick_clip_debug()
@@ -17334,20 +17335,78 @@ func use_skill(skill_id: int) -> void :
 	_msg_send_magic_process(target_id, skill_id, true)
 
 
-func tracker_use_skill(skill_id: int) -> Dictionary:
+var _tracker_skill_queue: Array[Dictionary] = []
+const TRACKER_SKILL_QUEUE_LIMIT: int = 8
+const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
+
+
+func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	if skill_id != 107515:
 		return {"accepted": false, "reason": "Tracker icin izin verilmeyen beceri."}
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
-	if target_id < 0:
-		return {"accepted": false, "reason": "Gecerli hedef secili degil."}
-	var accepted := _msg_send_magic_process(target_id, skill_id, true)
-	return {
-		"accepted": accepted,
-		"reason": "Beceri kullanimi oyun istemcisine iletildi." if accepted else "Oyun istemcisi beceri istegini reddetti.",
+	if not _tracker_is_valid_target(requested_target_id, "pve"):
+		return {"accepted": false, "reason": "Istenen mob artik gecerli degil."}
+	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
+		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
+
+	_tracker_skill_queue.append({
 		"skill_id": skill_id,
-		"target_id": target_id
+		"target_id": requested_target_id,
+		"age": 0.0
+	})
+	if _debug_skill:
+		_write("TRACKER SIRA alindi beceri=%d hedef=%d" % [skill_id, requested_target_id])
+	return {
+		"accepted": true,
+		"queued": true,
+		"reason": "Beceri eylemi Godot kuyruguna alindi.",
+		"skill_id": skill_id,
+		"target_id": requested_target_id,
+		"queue_size": _tracker_skill_queue.size()
 	}
+
+
+func _tick_tracker_skill_queue(delta: float) -> void:
+	if _tracker_skill_queue.is_empty():
+		return
+
+	var action: Dictionary = _tracker_skill_queue[0]
+	var skill_id := int(action.get("skill_id", 0))
+	var requested_target_id := int(action.get("target_id", -1))
+	var age := float(action.get("age", 0.0)) + delta
+	action["age"] = age
+	_tracker_skill_queue[0] = action
+
+	if dead or _stunned or _zone_loading or _per_trading() or _merchant_locked():
+		_tracker_skill_queue.pop_front()
+		if _debug_skill:
+			_write("TRACKER SIRA silindi: karakter/oyun durumu uygun degil")
+		return
+	if age > TRACKER_SKILL_QUEUE_MAX_AGE:
+		_tracker_skill_queue.pop_front()
+		if _debug_skill:
+			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
+		return
+	if not _tracker_is_valid_target(requested_target_id, "pve"):
+		_tracker_skill_queue.pop_front()
+		if _debug_skill:
+			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
+		return
+
+	var entry: Dictionary = GameData.skill(skill_id)
+	if entry.is_empty():
+		_tracker_skill_queue.pop_front()
+		return
+	if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+		return
+
+	_tracker_skill_queue.pop_front()
+	if _debug_skill:
+		_write("TRACKER SIRA isleniyor beceri=%d hedef=%d" % [skill_id, requested_target_id])
+	var accepted := _msg_send_magic_process(requested_target_id, skill_id, true)
+	if _debug_skill and not accepted:
+		_write("TRACKER MAGIC reddedildi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 
 
 
