@@ -3370,6 +3370,37 @@ class MainWindow(QMainWindow):
         layout.addWidget(manual_box)
         layout.addWidget(self.manual_send_status)
 
+        # Ham oyun payload testi: hex -> Base64 -> mevcut HTTP komut kuyrugu.
+        raw_box = QFrame()
+        raw_box.setObjectName("Card")
+        raw_layout = QVBoxLayout(raw_box)
+        raw_layout.setContentsMargins(16, 14, 16, 14)
+        raw_layout.setSpacing(8)
+
+        raw_title = QLabel("Ham Paket Testi (Godot gönderim yolu)")
+        raw_title.setObjectName("CardTitle")
+        raw_layout.addWidget(raw_title)
+
+        self.raw_packet_hex = QLineEdit()
+        self.raw_packet_hex.setPlaceholderText("Hex baytlar: 24 01 00 00 00")
+        raw_layout.addWidget(self.raw_packet_hex)
+
+        raw_send_row = QHBoxLayout()
+        self.raw_packet_send_button = QPushButton("HAM PAYLOAD GÖNDER")
+        self.raw_packet_send_button.setObjectName("Action")
+        self.raw_packet_send_button.clicked.connect(self.send_raw_packet)
+        raw_send_row.addWidget(self.raw_packet_send_button)
+        raw_layout.addLayout(raw_send_row)
+
+        self.raw_packet_status = QLabel(
+            "Yalnızca ham oyun payload'ı gir. Şifreleme, sayaç ve taşıma Godot'a aittir. "
+            "Bilinmeyen opcode veya alanlarla deneme yapma."
+        )
+        self.raw_packet_status.setObjectName("Subtitle")
+        self.raw_packet_status.setWordWrap(True)
+        raw_layout.addWidget(self.raw_packet_status)
+        layout.addWidget(raw_box)
+
         # Godot istemcisinde salt-okunur hedef tarama istegi.
         target_box = QFrame()
         target_box.setObjectName("Card")
@@ -3532,6 +3563,52 @@ class MainWindow(QMainWindow):
 
 
 
+
+    def send_raw_packet(self):
+        """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
+        raw_text = self.raw_packet_hex.text().strip()
+        compact = "".join(raw_text.split()).replace("0x", "").replace("0X", "")
+        if not compact:
+            QMessageBox.warning(self, "Bos payload", "Gonderilecek hex baytlarini gir.")
+            return
+        if len(compact) % 2 != 0:
+            QMessageBox.warning(self, "Gecersiz hex", "Hex veri cift sayida karakter icermeli.")
+            return
+        if len(compact) > 128 * 1024:
+            QMessageBox.warning(self, "Payload cok buyuk", "En fazla 64 KB ham payload gonderilebilir.")
+            return
+        try:
+            raw_bytes = bytes.fromhex(compact)
+        except ValueError:
+            QMessageBox.warning(self, "Gecersiz hex", "Yalnizca 0-9 ve A-F karakterlerini kullan.")
+            return
+        if not raw_bytes or len(raw_bytes) > 64 * 1024:
+            QMessageBox.warning(self, "Gecersiz payload", "Payload 1 ile 65536 bayt arasinda olmali.")
+            return
+
+        preview = " ".join(f"{b:02X}" for b in raw_bytes[:24])
+        if len(raw_bytes) > 24:
+            preview += " ..."
+        answer = QMessageBox.question(
+            self,
+            "Ham payload gonderimi",
+            f"{len(raw_bytes)} baytlik ham payload Godot istemcisinin aktif oyun "
+            f"oturumuna verilsin mi?\n\n{preview}\n\n"
+            "Bu işlem oyun sunucusunda gerçek bir eylem oluşturabilir.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        payload = {"payload_base64": base64.b64encode(raw_bytes).decode("ascii")}
+        command_id = self.tracker_server.enqueue_command("raw_packet", payload)
+        self.raw_packet_send_button.setEnabled(False)
+        self.raw_packet_status.setText(
+            f"{len(raw_bytes)} baytlik raw_packet komutu kuyrukta ({command_id}); "
+            "Godot sonucu bekleniyor..."
+        )
+        print(f"[RAW PACKET] Kuyruga alindi: {command_id} | bytes={len(raw_bytes)} | {preview}")
 
     def request_target_scan(self):
         """Godot'tan salt-okunur PvE/PvP hedef taramasi ister."""
@@ -3894,6 +3971,18 @@ class MainWindow(QMainWindow):
                     self.skill_107515_status.setText(
                         "Beceri istegi reddedildi: " + str(detail)
                     )
+
+        if command_type == "raw_packet":
+            if hasattr(self, "raw_packet_status"):
+                if success:
+                    byte_count = (message.get("details") or {}).get("bytes", "?")
+                    self.raw_packet_status.setText(
+                        f"GODOT NET/KO CONNECTION YOLUNA VERILDI | {byte_count} bayt. "
+                        "Bu, sunucunun kabul ettigi anlamina gelmez."
+                    )
+                else:
+                    self.raw_packet_status.setText("GODOT GONDERIMI REDDETTI: " + str(detail))
+                self.raw_packet_send_button.setEnabled(True)
 
         if command_type == "loot_action":
             if hasattr(self, "manual_send_status"):
