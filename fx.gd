@@ -593,6 +593,7 @@ func trigger_skill(skill_id: int, source_id: int, source_joint: int, fx_id: int,
 		use_skill_id)
 	if bundle != null:
 		bundle.player_skill = class_skill_fx(source_id, skill_id)
+		bundle.skill_id = skill_id
 
 
 
@@ -601,6 +602,7 @@ func trigger_skill_at(skill_id: int, source_id: int, source_joint: int, fx_id: i
 	var bundle: = _trigger_at_run(source_id, source_joint, fx_id, target_position, idx, move_type)
 	if bundle != null:
 		bundle.player_skill = class_skill_fx(source_id, skill_id)
+		bundle.skill_id = skill_id
 
 
 const MAX_FXTAIL: = 3
@@ -798,7 +800,9 @@ func _process(delta: float) -> void :
 
 
 		bundle.culled = _owner_culled(bundle, hides_culled)
-		bundle.owner_hidden = bundle.culled or bundle.budget_skip or skill_hidden(hides_skills, bundle.player_skill)
+		var hide_three_arrow: = bundle.source_id == local_id and bundle.skill_id == 107515
+		bundle.owner_hidden = bundle.culled or bundle.budget_skip or hide_three_arrow\
+			or skill_hidden(hides_skills, bundle.player_skill)
 		bundle.tick(dt)
 
 		if reap and bundle.spent():
@@ -843,7 +847,9 @@ func _apply_draw_budget() -> void :
 	var kept: = PackedByteArray()
 	var skipped: = PackedByteArray()
 	for bundle: FxBundleRun in _active:
-		if bundle.state == BUNDLE_DEAD or bundle.culled or skill_hidden(hides_skills, bundle.player_skill):
+		if bundle.state == BUNDLE_DEAD or bundle.culled\
+		or (bundle.source_id == local_id and bundle.skill_id == 107515)\
+		or skill_hidden(hides_skills, bundle.player_skill):
 			bundle.budget_skip = false
 			continue
 		if not bundle.owner_hidden:
@@ -1534,6 +1540,7 @@ class FxBundleRun:
 
 
 	var player_skill: bool
+	var skill_id: int
 
 
 	var culled: bool
@@ -1598,6 +1605,7 @@ class FxBundleRun:
 		plug = false
 		owner_hidden = false
 		player_skill = false
+		skill_id = 0
 		culled = false
 		budget_skip = false
 		_all_hidden = false
