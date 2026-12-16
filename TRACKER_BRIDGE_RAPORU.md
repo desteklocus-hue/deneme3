@@ -1124,3 +1124,15 @@ Canli testte kutunun acilmamasi uzerine native telemetry yolu tekrar incelendi. 
 GitHub main dalinda yalnizca KO_Tracker.py degistirildi. Python derleme kontrolu bu committen sonra henuz yapilmadi; canli oyun testi de bekleniyor. Onceki EXIT CODE 0 sonucu bu duzeltmeden onceki surume aittir.
 
 Commit: cac131d2ff269345da34de51f747bcb364b210b7
+
+
+## 42. Otomasyonda daha yakin hedefe gecis
+
+- 16.12.2026: `ingame.gd` icindeki `_tick_tracker_automation()` hedef secimi duzeltildi.
+- Onceki davranista secili hedef gecerli oldugu surece korunuyordu; bu nedenle daha yakin yeni bir NPC dogdugunda uzak hedef birakilmiyordu.
+- Yeni davranista her Godot process dongusunde `tracker_scan_target()` ile secili moda uygun en yakin aday yeniden bulunur.
+- Mevcut hedef gecersizse en yakin adaya gecilir. Mevcut hedef gecerliyken bulunan aday farkli ve daha yakin ise hedef degistirilir. Ayni hedef en yakin olmaya devam ediyorsa gereksiz hedef secimi yapilmaz.
+- PvE/PvP uygunluk kurallari ve mevcut istemci hedef secim/saldiri fonksiyonlari korunmustur; ham paket gonderimi eklenmemistir.
+- GitHub commit: `f2302e5fbd9f0dcacf990fc41691dccc775410f4`.
+- Durum: kaynak degisikligi GitHub'a yazildi; Godot derlemesi ve oyun ici canli test henuz yapilmadi.
+- Sinir: PvE taramasinin ust mesafe siniri halen `Settings.view_distance` (kaynakta 256-512 araliginda ayarlaniyor). Bu degisiklik daha yakin hedefe gecisi saglar; tek hedef uzaktaysa otomasyonun ne kadar uzaga gitmesine izin verilecegi ayri bir mesafe siniri karari gerektirir.
