@@ -1172,3 +1172,85 @@ GitHub `main` dalinda kaynak degisikligi yapildi. Bu committe Godot parser/derle
 - Bu commit kaynak kodu değişikliğidir; oyun içinde Arc Shot paketinin sunucu tarafından kabul edildiği henüz test edilmedi.
 
 GitHub commit: `52c99f6d9a43c8e7906446b130eb2bfd28e09237`.
+
+## 45. Skill paketi üretimi ve KoConnection gönderim çerçevesi kaynakta doğrulandı (2026-12-16)
+
+Bu bölüm, kullanıcının yerel `ko1_original_clean` kaynak ağacından paylaştığı `ingame.gd`, `autoload/net.gd`, `net/connection.gd` ve arama çıktıları esas alınarak eklendi. Bu bölümde kaynak dosyalara değişiklik yapılmadı.
+
+### 45.1 Skill oyun payload'ının oluşturulması
+
+`scenes/ingame/ingame.gd:16710–16729` içindeki `send_magic(stage, skill_id, target, position, data, source)` fonksiyonunda:
+
+1. `PacketWriter.new(Op.WIZ_MAGIC_PROCESS)` oluşturulur.
+2. Sırasıyla `stage` için `u8`, `skill_id` için `u32`, kaynak karakter ID için `i16`, hedef ID için `i16` yazılır.
+3. Ardından altı adet `i16` veri alanı yazılır.
+4. `source < 0` ise kaynak ID olarak `my_id` kullanılır; aksi halde verilen `source` kullanılır.
+5. `data` boşsa ve `target < 0` ise ilk üç veri alanı integer X/Y/Z konumudur; kalan üçü sıfırdır. `target >= 0` ise altı alanın tamamı sıfırdır.
+6. Çağıran taraf altıdan az veri verirse eksik alanlar sıfırla tamamlanır.
+
+Alan genişliklerinin toplamı: opcode 1 + stage 1 + skill ID 4 + source ID 2 + target ID 2 + altı adet data alanı 12 = **22 bayt ham oyun payload'ı**. Bu, GDScript alan düzeninden hesaplanan payload boyudur; ağda yakalanmış frame boyu olarak değerlendirilmemelidir.
+
+Opcode tablosunda `Op.WIZ_MAGIC_PROCESS = 49 (0x31)`; stage sabitleri `MAGIC_CASTING=1`, `MAGIC_FLYING=2`, `MAGIC_EFFECTING=3` olarak tanımlıdır.
+
+### 45.2 Skill isteğinin normal Net gönderim yoluna bağlanması
+
+`autoload/net.gd:44–46`:
+
+- `Net.send(writer)` önce `TrackerBridge.observe_payload("GIDEN", writer.data.duplicate())` çağırır.
+- Ardından orijinal `writer.data` dizisini `_conn.send_payload(writer.data)` çağrısına verir.
+
+**Kesin sonuç:** Tracker gözlemine verilen dizi bir kopyadır; gönderim için kullanılan veri orijinal `writer.data` dizisidir. Tracker gözlem çağrısı, bu kaynak satırlarında oyun payload'ını değiştirmez.
+
+### 45.3 KoConnection.send_payload() içindeki dönüşüm ve dış frame
+
+`net/connection.gd:216` ile başlayan `send_payload(payload)` fonksiyonunun kullanıcının paylaştığı tam gövdesine göre:
+
+- Bağlantı açık değilse hata verilir ve fonksiyondan çıkılır.
+- Başlangıçta `body = payload` atanır.
+- `_crypt.enabled` true ise:
+  - `_send_sequence` bir artırılır.
+  - `payload.size() + 8` boyutunda `inner` dizisi hazırlanır.
+  - İlk 4 bayta sıra numarası `u32` olarak yazılır.
+  - Ham payload, `inner` dizisinin 4. indeksinden itibaren kopyalanır.
+  - Sıra numarası + payload bölümünün CRC32 değeri, `inner` dizisinin son 4 baytına yazılır.
+  - `body = _crypt.crypt(inner)` olur.
+- `_crypt.enabled` false ise `body` ham payload olarak kalır.
+- Her iki durumda da dış frame şu düzende kurulur: `HEADER_0`, `HEADER_1`, `body.size()` değerinin 2 baytlık uzunluğu, `body`, `TAIL_0`, `TAIL_1`.
+- `bytes_out` ve `frames_out` sayaçları güncellenir; frame `_link.write(frame)` çağrısına verilir.
+
+**Kesin sonuç:** 22 bayt, skill oyun payload'ının boyudur. Şifreleme etkinse iç sıra/CRC alanları ve şifreleme nedeniyle body boyu değişebilir; şifreleme kapalıysa body ham payload'dır. Dış frame başlık/uzunluk/kuyruk alanları her iki durumda da eklenir. Gerçek frame boyu için `body.size()` gerekir; burada sabit bir ağ frame boyu iddia edilmez.
+
+### 45.4 Şifreleme anahtarının kurulmasına ilişkin görülen bağlantılar
+
+Kullanıcının `net/connection.gd` arama çıktısında:
+
+- `_crypt`, `JvCryption.new()` ile oluşturuluyor.
+- Bağlantı hazırlık yolunda `_crypt.init_with_key(0)` çağrısı görülüyor.
+- `enable_crypto(public_key)` fonksiyonu `_crypt.init_with_key(public_key)` çağırıyor ve `_send_sequence` değerini sıfırlıyor.
+- Gönderim ve alım tarafında `_crypt.enabled` kontrol ediliyor.
+- `net/jv_cryption.gd` içinde `crypt(data)` fonksiyonu mevcut; kullanıcı çıktısı yalnızca fonksiyonun başlangıcını gösterdiğinden algoritma ayrıntısı bu raporda tanımlanmıyor.
+
+**Henüz doğrulanmayan:** `enable_crypto(public_key)` fonksiyonunun hangi sunucu paketi/oturum aşamasından çağrıldığı ve `public_key` değerinin kaynağı bu çıktıda gösterilmedi. Bu nedenle şifrelemenin skill isteği sırasında kesin olarak açık/kapalı olduğu söylenemez. Gerçek durum `_crypt.enabled` değerine bağlıdır.
+
+### 45.5 Son taşıma katmanı hakkında görülenler
+
+Kullanıcının arama çıktısı `net/connection.gd` içinde birden fazla `write` uygulaması olduğunu gösteriyor:
+
+- Soyut temel link sınıfındaki `write(_bytes)` gövdesi `pass`.
+- TCP peer uygulamasındaki `write(bytes)`, `_peer.put_data(bytes)` çağırıyor.
+- `KoConnection.send_payload()` frame'i seçili link nesnesine `_link.write(frame)` ile veriyor.
+- `net/resume_link.gd:202` içindeki `write(bytes)`, yalnızca `ATTACHED` veya `RESUMING` durumlarında ilerliyor; `_up_total` değerini offset olarak alıp byte'ları `_up` tamponuna ekliyor ve toplamı artırıyor.
+
+**Henüz doğrulanmayan:** `KoResumeLink.write()` fonksiyonunun kalan satırları ve bağlantı türüne göre hangi alt taşıma yoluna ulaştığı bu arama çıktısında yok. Bu nedenle web/resume yolunun nihai soket aktarım adımı bu bölümde tamamlanmış sayılmıyor.
+
+### 45.6 Kanıt sınırı ve takip edilecek tekil eksikler
+
+- Ham skill payload alanları ve boyu kaynak fonksiyonla doğrulandı.
+- `Net.send → KoConnection.send_payload → frame → _link.write` zinciri kaynak satırlarıyla doğrulandı.
+- Şifreleme koşullu bir katmandır; anahtarın kurulma çağrısı ve skill gönderim anındaki `enabled` değeri henüz eşleştirilmedi.
+- `JvCryption.crypt()` algoritmasının gövdesi henüz incelenmedi.
+- `KoResumeLink.write()` devamı ve web/native link seçiminin tam aktarım sonu henüz incelenmedi.
+- Bu rapor güncellemesi sırasında oyun çalıştırılmadı, canlı paket yakalanmadı ve kaynak kod değiştirilmedi.
+
+**Sonraki kaynak inceleme noktaları:** `enable_crypto(` çağrılarının tümü; `net/jv_cryption.gd` içindeki `init_with_key()` ve `crypt()` gövdeleri; `net/resume_link.gd:202` sonrasındaki `write()` devamı.
+
