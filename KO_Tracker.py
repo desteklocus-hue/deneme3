@@ -511,6 +511,8 @@ class AutoLootManager:
     SUCCESS_RESULTS = (1, 2, 5)
     PARTY_RESULTS = (3, 4)
     ACTION_TIMEOUT = 8.0
+    DROP_TIMEOUT = 20.0
+    DROP_OPEN_WAIT = 2.5
     MAX_ATTEMPTS = 3
     MAX_ITEM_ATTEMPTS = 3
 
@@ -555,6 +557,7 @@ class AutoLootManager:
                 self._item_result(event)
 
         self._expire_pending()
+        self._expire_drops()
         self._sync_queue()
         self._select_active()
 
@@ -689,6 +692,28 @@ class AutoLootManager:
                 item["state"] = "available"
 
         bundle["state"] = "completed" if not items else "ready"
+    def _expire_drops(self, now=None):
+        now = unix_time() if now is None else now
+        expired = [
+            bundle_id for bundle_id, bundle in self.bundles.items()
+            if bundle.get("state") in ("dropped", "opening")
+            and now - bundle.get("created_at", now) > self.DROP_TIMEOUT
+            and not (
+                self.pending_action
+                and self.pending_action.get("bundle_id") == bundle_id
+            )
+        ]
+        for bundle_id in expired:
+            self.bundles.pop(bundle_id, None)
+        if expired:
+            expired_set = set(expired)
+            self.queue = deque(
+                bundle_id for bundle_id in self.queue
+                if bundle_id not in expired_set
+            )
+            if self.active_bundle_id in expired_set:
+                self.active_bundle_id = None
+
     def _clear_pending(self):
         self.pending_action = None
         self.pending_since = 0.0
@@ -750,6 +775,7 @@ class AutoLootManager:
 
         now = unix_time() if now is None else now
         self._expire_pending(now)
+        self._expire_drops(now)
         self._sync_queue()
         self._select_active()
 
@@ -762,6 +788,10 @@ class AutoLootManager:
         bundle = self.bundles[self.active_bundle_id]
 
         if bundle["state"] == "dropped":
+            # KOF AutoLootEvent: ganimet dustukten hemen sonra degil,
+            # kisa bir guvenlik beklemesinden sonra acma istegi ver.
+            if now - bundle.get("created_at", now) < self.DROP_OPEN_WAIT:
+                return None
             mob_id = int(bundle.get("mob_id") or 0)
             if mob_id <= 0:
                 return None
