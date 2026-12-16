@@ -25924,6 +25924,8 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		if mode == "pvp":
 			if _in_my_party(id) or not _is_hostile_id(id):
 				continue
+		elif not _is_hostile_id(id):
+			continue
 
 		var distance: float = (_chr_position(id) - _position).length()
 
