@@ -45,6 +45,19 @@ func send(writer: PacketWriter) -> void :
 	TrackerBridge.observe_payload("GIDEN", writer.data.duplicate())
 	_conn.send_payload(writer.data)
 
+# KO_Tracker'dan gelen tam ham oyun payload'ini mevcut KoConnection yoluna verir.
+# Sifreleme, sayaç, CRC ve tasima islemleri KoConnection tarafinda kalir.
+func send_raw(payload: PackedByteArray) -> bool:
+	if payload.is_empty() or payload.size() > 64 * 1024:
+		return false
+	if target != Target.GAME or _connecting:
+		return false
+	if _conn.status() != KoConnection.Status.CONNECTED:
+		return false
+	TrackerBridge.observe_payload("GIDEN", payload.duplicate())
+	_conn.send_payload(payload)
+	return true
+
 
 
 func link_stall_ms() -> int:
