@@ -1,0 +1,330 @@
+extends Node
+
+# Native Godot istemcisinden KO_Tracker'a telemetri ve sınırlı komut köprüsü.
+# Bu sürüm yalnızca bridge_ping komutunu kabul eder; oyun eylemi veya paket üretmez.
+
+const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
+const COMMANDS_URL := "http://127.0.0.1:8766/commands"
+
+const MAX_QUEUE_RECORDS := 2048
+const MAX_QUEUE_BASE64_CHARS := 2 * 1024 * 1024
+const MAX_PAYLOAD_BYTES := 64 * 1024
+
+const MAX_BATCH_RECORDS := 32
+const MAX_BATCH_BASE64_CHARS := 128 * 1024
+const MAX_RETRIES := 2
+const COMMAND_POLL_INTERVAL := 1.0
+
+var _http: HTTPRequest
+var _commands_http: HTTPRequest
+var _result_http: HTTPRequest
+
+var _queue: Array[Dictionary] = []
+var _queued_chars := 0
+var _in_flight: Array[Dictionary] = []
+var _busy := false
+var _retry_count := 0
+var _retry_wait := 0.0
+
+var _commands_busy := false
+var _command_poll_wait := 0.0
+var _result_queue: Array[Dictionary] = []
+var _result_busy := false
+var _result_retry_wait := 0.0
+var _result_retry_count := 0
+var _result_in_flight: Dictionary = {}
+
+var dropped_records := 0
+
+
+func _ready() -> void:
+	_http = HTTPRequest.new()
+	_http.use_threads = true
+	_http.timeout = 2.0
+	_http.body_size_limit = 16 * 1024
+	add_child(_http)
+	_http.request_completed.connect(_on_request_completed)
+
+	# Komut polling'i telemetri isteğinden ayrı tutulur.
+	_commands_http = HTTPRequest.new()
+	_commands_http.use_threads = true
+	_commands_http.timeout = 3.0
+	_commands_http.body_size_limit = 64 * 1024
+	add_child(_commands_http)
+	_commands_http.request_completed.connect(_on_commands_completed)
+
+	# Komut sonuçları da ayrı HTTPRequest ile gönderilir.
+	_result_http = HTTPRequest.new()
+	_result_http.use_threads = true
+	_result_http.timeout = 3.0
+	_result_http.body_size_limit = 16 * 1024
+	add_child(_result_http)
+	_result_http.request_completed.connect(_on_result_completed)
+
+
+# Net tarafindan cagrilir. Orijinal oyun payload'ini degistirmez.
+func observe_payload(direction: String, payload: PackedByteArray) -> void:
+	if payload.is_empty():
+		return
+	if direction != "GELEN" and direction != "GIDEN":
+		return
+	if payload.size() > MAX_PAYLOAD_BYTES:
+		dropped_records += 1
+		return
+
+	var encoded := Marshalls.raw_to_base64(payload)
+	var record := {
+		"direction": direction,
+		"payload_base64": encoded,
+		"timestamp": Time.get_datetime_string_from_system(true)
+	}
+	var chars := encoded.length()
+	if chars > MAX_QUEUE_BASE64_CHARS:
+		dropped_records += 1
+		return
+
+	while not _queue.is_empty() and (
+		_queue.size() >= MAX_QUEUE_RECORDS
+		or _queued_chars + chars > MAX_QUEUE_BASE64_CHARS
+	):
+		var dropped: Dictionary = _queue.pop_front()
+		_queued_chars -= String(dropped.get("payload_base64", "")).length()
+		dropped_records += 1
+
+	_queue.append(record)
+	_queued_chars += chars
+
+
+func _process(delta: float) -> void:
+	# Polling, telemetri retry beklemesinden bagimsiz ilerler.
+	_tick_command_bridge(delta)
+
+	if _retry_wait > 0.0:
+		_retry_wait = maxf(0.0, _retry_wait - delta)
+		return
+	if _busy or _queue.is_empty():
+		return
+	_send_batch()
+
+
+func _bridge_headers() -> PackedStringArray:
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	var token := OS.get_environment("KO_BRIDGE_TOKEN")
+	if not token.is_empty():
+		headers.append("X-KO-Token: " + token)
+	return headers
+
+
+func _tick_command_bridge(delta: float) -> void:
+	if _result_retry_wait > 0.0:
+		_result_retry_wait = maxf(0.0, _result_retry_wait - delta)
+	if _command_poll_wait > 0.0:
+		_command_poll_wait = maxf(0.0, _command_poll_wait - delta)
+	elif not _commands_busy:
+		_poll_commands()
+
+	if not _result_busy and not _result_queue.is_empty() and _result_retry_wait <= 0.0:
+		_send_next_command_result()
+
+
+func _poll_commands() -> void:
+	_commands_busy = true
+	_command_poll_wait = COMMAND_POLL_INTERVAL
+	var error := _commands_http.request(
+		COMMANDS_URL,
+		_bridge_headers(),
+		HTTPClient.METHOD_GET
+	)
+	if error != OK:
+		_commands_busy = false
+		push_warning("KO_Tracker komut polling baslatilamadi: %s" % error)
+
+
+func _on_commands_completed(
+	result: int,
+	response_code: int,
+	_headers: PackedStringArray,
+	body: PackedByteArray
+) -> void:
+	_commands_busy = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		push_warning("KO_Tracker /commands hatasi. HTTP=%s result=%s" % [response_code, result])
+		return
+
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary:
+		push_warning("KO_Tracker /commands gecersiz JSON dondu.")
+		return
+
+	var commands: Variant = parsed.get("commands", [])
+	if not commands is Array:
+		push_warning("KO_Tracker /commands yanitinda commands dizisi yok.")
+		return
+
+	for item in commands:
+		if not item is Dictionary:
+			continue
+		var command: Dictionary = item
+		var command_id := str(command.get("id", ""))
+		if command_id.is_empty():
+			continue
+
+		var command_type := str(command.get("type", ""))
+		var success := false
+		var detail := ""
+		var details: Dictionary = {}
+
+		if command_type == "bridge_ping":
+			success = true
+			detail = "Godot native bridge ping alindi."
+		elif command_type == "target_scan":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz target_scan payload."
+			else:
+				var mode := str(payload.get("mode", ""))
+				if mode != "pve" and mode != "pvp":
+					detail = "Gecersiz tarama modu."
+				else:
+					var scene := get_tree().current_scene
+					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+						detail = "InGame sahnesi aktif degil."
+					elif not scene.has_method("tracker_scan_target"):
+						detail = "tracker_scan_target metodu bulunamadi."
+					else:
+						var scan_result: Variant = scene.call("tracker_scan_target", mode)
+						if scan_result is Dictionary:
+							details = scan_result
+							success = true
+							detail = "Hedef taramasi tamamlandi."
+						else:
+							detail = "Hedef taramasi gecersiz sonuc dondurdu."
+		else:
+			detail = "Desteklenmeyen komut; calistirilmadi: " + command_type
+
+		var result_message := {
+			"type": "command_result",
+			"command_id": command_id,
+			"command_type": command_type,
+			"success": success,
+			"message": detail,
+			"details": details
+		}
+		_result_queue.append(result_message)
+
+
+
+func _send_next_command_result() -> void:
+	if _result_queue.is_empty():
+		return
+	_result_in_flight = _result_queue.pop_front()
+	var body := JSON.stringify(_result_in_flight)
+	_result_busy = true
+	var error := _result_http.request(
+		BRIDGE_URL,
+		_bridge_headers(),
+		HTTPClient.METHOD_POST,
+		body
+	)
+	if error != OK:
+		_result_busy = false
+		_retry_command_result()
+
+
+func _on_result_completed(
+	result: int,
+	response_code: int,
+	_headers: PackedStringArray,
+	_body: PackedByteArray
+) -> void:
+	_result_busy = false
+	if result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300:
+		_result_in_flight.clear()
+		_result_retry_count = 0
+		_result_retry_wait = 0.0
+		return
+	_retry_command_result()
+
+
+func _retry_command_result() -> void:
+	if _result_retry_count < MAX_RETRIES:
+		_result_retry_count += 1
+		_result_retry_wait = minf(2.0, 0.25 * pow(2.0, float(_result_retry_count - 1)))
+		if not _result_in_flight.is_empty():
+			_result_queue.push_front(_result_in_flight)
+	else:
+		push_warning("KO_Tracker komut sonucu gonderilemedi; command_id=%s" % str(_result_in_flight.get("command_id", "")))
+	_result_in_flight.clear()
+	_result_retry_count = 0 if _result_queue.is_empty() else _result_retry_count
+
+
+func _send_batch() -> void:
+	_in_flight.clear()
+	var batch_chars := 0
+	while not _queue.is_empty() and _in_flight.size() < MAX_BATCH_RECORDS:
+		var next: Dictionary = _queue[0]
+		var next_chars := String(next.get("payload_base64", "")).length()
+		if not _in_flight.is_empty() and batch_chars + next_chars > MAX_BATCH_BASE64_CHARS:
+			break
+		var record: Dictionary = _queue.pop_front()
+		_queued_chars -= String(record.get("payload_base64", "")).length()
+		_in_flight.append(record)
+		batch_chars += next_chars
+
+	if _in_flight.is_empty():
+		return
+	var message := {
+		"type": "native_telemetry",
+		"source": "godot_native",
+		"records": _in_flight
+	}
+	_busy = true
+	var error := _http.request(
+		BRIDGE_URL,
+		_bridge_headers(),
+		HTTPClient.METHOD_POST,
+		JSON.stringify(message)
+	)
+	if error != OK:
+		_busy = false
+		_handle_failure()
+
+
+func _on_request_completed(
+	result: int,
+	response_code: int,
+	_headers: PackedStringArray,
+	_body: PackedByteArray
+) -> void:
+	_busy = false
+	if result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300:
+		_in_flight.clear()
+		_retry_count = 0
+		_retry_wait = 0.0
+		return
+	_handle_failure()
+
+
+func _handle_failure() -> void:
+	if _retry_count < MAX_RETRIES:
+		_retry_count += 1
+		_retry_wait = minf(2.0, 0.25 * pow(2.0, float(_retry_count - 1)))
+		for index in range(_in_flight.size() - 1, -1, -1):
+			var record: Dictionary = _in_flight[index]
+			var chars := String(record.get("payload_base64", "")).length()
+			while not _queue.is_empty() and (
+				_queue.size() >= MAX_QUEUE_RECORDS
+				or _queued_chars + chars > MAX_QUEUE_BASE64_CHARS
+			):
+				var dropped: Dictionary = _queue.pop_back()
+				_queued_chars -= String(dropped.get("payload_base64", "")).length()
+				dropped_records += 1
+			if _queue.size() < MAX_QUEUE_RECORDS and _queued_chars + chars <= MAX_QUEUE_BASE64_CHARS:
+				_queue.push_front(record)
+				_queued_chars += chars
+			else:
+				dropped_records += 1
+	else:
+		dropped_records += _in_flight.size()
+	_in_flight.clear()
+	_retry_count = 0
