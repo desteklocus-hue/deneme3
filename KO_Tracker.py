@@ -3403,6 +3403,27 @@ class MainWindow(QMainWindow):
         target_layout.addWidget(self.target_scan_status)
         layout.addWidget(target_box)
 
+        # Godot istemcisinin normal skill-use yolunu kullanan tek seferlik beceri istegi.
+        skill_box = QFrame()
+        skill_box.setObjectName("Card")
+        skill_layout = QVBoxLayout(skill_box)
+        skill_layout.setContentsMargins(16, 14, 16, 14)
+        skill_layout.setSpacing(8)
+        skill_title = QLabel("Manuel Beceri Kullanimi")
+        skill_title.setObjectName("CardTitle")
+        skill_layout.addWidget(skill_title)
+        self.skill_107515_button = QPushButton("107515 — 3 OK BECERISINI KULLAN")
+        self.skill_107515_button.setObjectName("Action")
+        self.skill_107515_button.clicked.connect(self.request_skill_107515)
+        skill_layout.addWidget(self.skill_107515_button)
+        self.skill_107515_status = QLabel(
+            "Secili hedefe, Godot istemcisinin normal beceri kontrolu ve gonderim yolu kullanilarak istek gonderir."
+        )
+        self.skill_107515_status.setObjectName("Subtitle")
+        self.skill_107515_status.setWordWrap(True)
+        skill_layout.addWidget(self.skill_107515_status)
+        layout.addWidget(skill_box)
+
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -3527,6 +3548,16 @@ class MainWindow(QMainWindow):
             "Godot istemci sonucu bekleniyor..."
         )
         print(f"[TARGET SCAN] Komut kuyruga alindi: {command_id} | {payload}")
+
+    def request_skill_107515(self):
+        """Selected target icin 107515 becerisini Godot normal skill yolundan ister."""
+        command_id = self.tracker_server.enqueue_command(
+            "skill_use", {"skill_id": 107515}
+        )
+        self.skill_107515_status.setText(
+            f"107515 istegi kuyruga alindi ({command_id}); Godot sonucu bekleniyor..."
+        )
+        print(f"[SKILL USE] Komut kuyruga alindi: {command_id} | skill_id=107515")
 
     def send_auto_combat_settings(self, _checked=False):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
