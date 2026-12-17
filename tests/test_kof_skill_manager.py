@@ -2,7 +2,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kof_skill_manager import KofSkill, KofSkillBar, KofSkillBarStore, kof_skill_ready
+from kof_skill_manager import KofSkill, KofSkillBar, KofSkillBarStore, KofSkillCatalog, kof_skill_ready
+
+
+class KofSkillCatalogTests(unittest.TestCase):
+    def test_realid_suffix_is_not_treated_as_a_unique_full_tracker_id(self):
+        root = Path(__file__).resolve().parents[1]
+        catalog = KofSkillCatalog(
+            root / "data" / "kof_skill_catalog.json",
+            root / "skills.json",
+        )
+        skill = next(
+            row for row in catalog.skills
+            if row.job == "Rogue" and row.name == "Multiple Shot"
+        )
+        candidates = catalog.tracker_candidates(skill)
+        self.assertGreater(len(candidates), 1)
+        self.assertIn(107515, candidates)
+        self.assertIn(207515, candidates)
+        self.assertTrue(all(str(candidate).endswith("515") for candidate in candidates))
 
 
 class KofSkillBarStoreTests(unittest.TestCase):
