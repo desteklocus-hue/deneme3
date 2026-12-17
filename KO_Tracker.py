@@ -306,9 +306,12 @@ class MovementTracker:
 # --- core/skills.py ---
 class SkillDatabase:
     def __init__(self, path=None):
-        self.path = Path(path) if path else (
-            Path(__file__).resolve().parent / "data" / "skills.json"
-        )
+        if path:
+            self.path = Path(path)
+        else:
+            root = Path(__file__).resolve().parent
+            data_path = root / "data" / "skills.json"
+            self.path = data_path if data_path.exists() else root / "skills.json"
 
         with self.path.open("r", encoding="utf-8") as f:
             self.data = json.load(f)
@@ -3711,6 +3714,11 @@ class MainWindow(QMainWindow):
         self.kof_party_enabled.setChecked(False)
         self.kof_party_enabled.toggled.connect(self.toggle_kof_party_automation)
         party_layout.addWidget(self.kof_party_enabled)
+        self.kof_party_allowed = QLineEdit()
+        self.kof_party_allowed.setPlaceholderText(
+            "Izinli parti uyeleri (virgulle ayir); bos birakilirsa herkes"
+        )
+        party_layout.addWidget(self.kof_party_allowed)
 
         party_options = QGridLayout()
         self.kof_party_heal_enabled = QCheckBox("Priest: Parti Heal")
@@ -4023,6 +4031,14 @@ class MainWindow(QMainWindow):
         group_count = int(self.kof_party_group_count.currentText())
         for member in members:
             if not isinstance(member, dict):
+                continue
+            member_name = str(member.get("name", ""))
+            allowed_names = {
+                value.strip().casefold()
+                for value in self.kof_party_allowed.text().split(",")
+                if value.strip()
+            }
+            if allowed_names and member_name.casefold() not in allowed_names:
                 continue
             hp, max_hp = int(member.get("hp", 0)), int(member.get("max_hp", 0))
             if max_hp <= 0:
