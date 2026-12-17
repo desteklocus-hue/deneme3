@@ -288,3 +288,10 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna `id` alanı belirtilmeden tam 182 INSERT kaydı bulunuyor.
 - `1.0.1.sql` ve `1.0.2.sql` içinde ek `skill` INSERT'i yok. Bu nedenle 1.0.0 başlangıç kataloğunun sıra tabanlı 1–182 kimlikleri, bu migration sırası için doğrulanmıştır.
 - Bu doğrulama yalnızca 1.0.0 seed kataloğundaki 182 satır içindir; daha sonraki KOF veri sürümlerinin eklediği beceriler bu gömülü kataloğa dahil değildir.
+
+
+### 10.7 Köprü dayanıklılığı düzeltmesi
+
+- Parti snapshot isteği için tek-uçuş kilidi eklendi. Önceki snapshot yanıtlanmadan yeni `party_snapshot` komutu kuyruğa eklenmez; böylece gecikmiş köprüde istek kuyruğunun saniyede birikmesi önlenir.
+- Timeout mesajının `type` alanı `command_timeout`, `command_type` alanı ise zaman aşımına uğrayan asıl komuttur. Önceki kontrol yanlış alana baktığı için bekleyen beceri/cooldown temizliği çalışmıyordu; koşul `message["type"]` üzerinden düzeltildi.
+- Bu düzeltme statik kaynak incelemesidir; bağlantı kopması ve gecikme senaryoları canlı test edilmedi.
