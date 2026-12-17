@@ -194,3 +194,26 @@ Aşağıdaki kapsam, daha önce incelenen `qiufeihai/kof` kaynak/UI envanterinde
 
 ---
 **Durum özeti:** Mevcut Tracker + Godot köprüsü ve temel otomasyon iskeleti kaynakta mevcut. KOF'un tüm özellikleri aktarılmış değil. Bu rapor, aktarım öncesi başlangıç envanteridir; tamamlanmış entegrasyon raporu değildir.
+
+
+## 8. KOF skill verisi — kaynak şeması doğrulandı (2026-12-17)
+
+KOF `master` deposunda beceri verisi ayrı bir JSON dosyası olarak görünmüyor. `KOF/Core/Database.cs` SQLite veritabanı `KOF.dat` oluşturuyor ve `Skill` tablosunu migration SQL dosyalarından dolduruyor. `KOF/Models/Skill.cs` alanları:
+
+- `id`: yerel veritabanı satır kimliği (autoincrement)
+- `realid`: oyun skill kimliği olarak kullanılan alan
+- `type`, `name`, `job`
+- `cooldown`, `mana`
+- `item`, `itemcount`
+- `point`, `tab`, `listed`
+
+KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görülüyor; örneğin Rogue becerilerinde `realid` alanına 5, 6, 600, 610, 615 gibi değerler yazılmış. Bu değerler Tracker'da bulunan 207540 gibi tam skill ID'leriyle aynı ID uzayında mı, yoksa KOF'un eski/özel dönüşüm kuralıyla mı kullanılıyor, henüz kanıtlanmadı.
+
+**Karar:** KOF beceri verisini Tracker'a doğrudan kopyalamayacağız. Önce `realid` ile Myko istemcisinin `skill_id` alanının birebir eşleştiğini birkaç sınıf ve beceri üzerinde doğrulayacağız. Eşleşme doğrulanırsa KOF'un isim/job/cooldown/mana/item metadata'sı aktarılacak; eşleşmiyorsa açık bir ID eşleme katmanı kurulacak. Tracker'ın beklediği `data/skills.json` şemasıyla dönüşüm testi yapılacak.
+
+**Kaynaklar:**
+- KOF Database: https://github.com/qiufeihai/kof/blob/master/KOF/Core/Database.cs
+- KOF Skill modeli: https://github.com/qiufeihai/kof/blob/master/KOF/Models/Skill.cs
+- KOF ilk veri migration'ı: https://github.com/qiufeihai/kof/blob/master/KOF/Migration/1.0.0.sql
+
+**Durum:** Kaynak şema ve örnek kayıtlar incelendi; skill verisi henüz Tracker'a aktarılmadı.
