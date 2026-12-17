@@ -455,13 +455,17 @@ class KofSkillCatalog:
     def by_job(self, job):
         return [row for row in self.skills if row["job"].casefold() == str(job).casefold()]
 
-    def tracker_candidates(self, skill):
+    def tracker_candidates(self, skill, class_id=None):
         wanted_name = _kof_normalize_name(skill.get("name", ""))
         suffix = f'{int(skill.get("realid", 0)) % 1000:03d}'
+        class_prefix = str(int(class_id)) if class_id else ""
         found = []
         for raw_id, entry in self.tracker_skills.items():
             full_id = int(raw_id)
-            if str(full_id).endswith(suffix) and _kof_normalize_name(entry.get("name", "")) == wanted_name:
+            full_text = str(full_id)
+            if (full_text.endswith(suffix)
+                    and (not class_prefix or full_text.startswith(class_prefix))
+                    and _kof_normalize_name(entry.get("name", "")) == wanted_name):
                 found.append(full_id)
         return sorted(set(found))
 
@@ -1070,7 +1074,10 @@ class LiveAnalyzer:
         self.character = {}
         self.errors = []
 
-        skill_file = Path(__file__).resolve().parent / "data" / "skills.json"
+        root = Path(__file__).resolve().parent
+        skill_file = root / "data" / "skills.json"
+        if not skill_file.exists():
+            skill_file = root / "skills.json"
         self.skills = {}
         if skill_file.exists():
             with skill_file.open("r", encoding="utf-8") as f:
@@ -3050,6 +3057,8 @@ class MainWindow(QMainWindow):
 
         result = self.native_live_analyzer.process_native_payload(payload, direction)
         self.update_native_display(result)
+        if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
+            self.refresh_kof_tracker_ids()
         self.native_packet_count += 1
         self.packet_count += 1
 
@@ -3750,9 +3759,14 @@ class MainWindow(QMainWindow):
         self.kof_party_group_count.setCurrentText("3")
         self.kof_party_heal_skill = QComboBox()
         self.kof_party_heal_skill.addItem("Otomatik / Complete Healing", "Complete Healing")
-        for row in self.kof_skill_catalog.by_job("Priest"):
-            if "heal" in row["name"].casefold() and row["name"] != "Complete Healing":
-                self.kof_party_heal_skill.addItem(row["name"], row["name"])
+        heal_names = sorted({
+            str(entry.get("name", ""))
+            for entry in self.native_live_analyzer.skills.values()
+            if "heal" in _kof_normalize_name(entry.get("name", ""))
+        })
+        for heal_name in heal_names:
+            if _kof_normalize_name(heal_name) != "completehealing":
+                self.kof_party_heal_skill.addItem(heal_name, heal_name)
         party_thresholds.addWidget(QLabel("Heal %"))
         party_thresholds.addWidget(self.kof_party_heal_threshold)
         party_thresholds.addWidget(QLabel("Group %"))
@@ -3898,7 +3912,9 @@ class MainWindow(QMainWindow):
         skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
         if not skill:
             return
-        candidates = self.kof_skill_catalog.tracker_candidates(skill)
+        character = self.native_live_analyzer.state.character or {}
+        class_id = int(character.get("class", 0) or 0)
+        candidates = self.kof_skill_catalog.tracker_candidates(skill, class_id)
         for full_id in candidates:
             self.kof_tracker_id_combo.addItem(str(full_id), full_id)
         if not candidates:
@@ -3982,13 +3998,17 @@ class MainWindow(QMainWindow):
             self.tracker_server.enqueue_command("party_snapshot", {})
 
     def _kof_find_tracker_skill(self, job, skill_name):
+        character = self.native_live_analyzer.state.character or {}
+        class_id = int(character.get("class", 0) or 0)
+        if class_id <= 0:
+            return None
         wanted = _kof_normalize_name(skill_name)
-        rows = [row for row in self.kof_skill_catalog.by_job(job)
-                if _kof_normalize_name(row.get("name")) == wanted]
-        candidates = set()
-        for row in rows:
-            candidates.update(self.kof_skill_catalog.tracker_candidates(row))
-        return next(iter(candidates)) if len(candidates) == 1 else None
+        candidates = [
+            int(raw_id) for raw_id, entry in self.native_live_analyzer.skills.items()
+            if str(raw_id).startswith(str(class_id))
+            and _kof_normalize_name(entry.get("name", "")) == wanted
+        ]
+        return candidates[0] if len(candidates) == 1 else None
 
     def _kof_enqueue_party_skill(self, skill_name, member, now):
         job = self.kof_job_combo.currentText()
@@ -3997,7 +4017,11 @@ class MainWindow(QMainWindow):
             return False
         rows = [row for row in self.kof_skill_catalog.by_job(job)
                 if _kof_normalize_name(row.get("name")) == _kof_normalize_name(skill_name)]
-        cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
+        if rows:
+            cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
+        else:
+            game_skill = self.native_live_analyzer.skills.get(str(skill_id), {})
+            cooldown = int(game_skill.get("cooldown", 0)) / 10.0
         if cooldown and now - self.kof_party_skill_cooldowns.get(skill_id, 0.0) < cooldown:
             return False
         target_id = int(member.get("id", -1))
