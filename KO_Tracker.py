@@ -2672,6 +2672,19 @@ QHeaderView::section {
 """
 
 # --- interface/main_window.py ---
+
+# KOF potion selection order (Find* methods reverse these source arrays).
+# Automatic mode: Quest first, then ordinary HP/MP potions.
+_KOF_HP_QUEST = [910012000, 910001000, 900770000, 389060000, 910002000, 900780000, 389061000, 910003000, 900790000, 389062000, 931786000, 930664000, 900770000, 389060000, 910001000, 899996000, 890229000, 810272000, 810269000, 810267000, 810265000, 399014000, 389063000, 910004000, 389064000]
+_KOF_HP_NORMAL = [389010000, 389011000, 389012000, 389013000, 389014000, 389015000]
+_KOF_MP_QUEST = [389082000, 399020000, 899997000, 910010000, 900820000, 389081000, 910009000, 900810000, 389080000, 910008000, 900800000, 389079000, 910007000, 389078000, 910006000]
+_KOF_MP_NORMAL = [389016000, 389017000, 389018000, 389019000, 389020000]
+_KOF_HP_IBEX = [900486000, 814679000, 811008000, 811006000, 810247000, 810189000, 800126000, 800124000, 389071000, 389070000]
+_KOF_MP_CRISIS = [900486000, 814679000, 811008000, 811006000, 900487000, 810248000, 810192000, 800127000, 800125000, 389072000]
+_KOF_HP_PREMIUM = [900817000, 389390000, 389330000, 389320000, 389310000]
+_KOF_MP_PREMIUM = [900818000, 389400000, 389360000, 389350000, 389340000]
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -2780,6 +2793,13 @@ class MainWindow(QMainWindow):
         self.kof_party_timer = QTimer(self)
         self.kof_party_timer.setInterval(1000)
         self.kof_party_timer.timeout.connect(self.request_kof_party_snapshot)
+        self.survival_snapshot_command_id = None
+        self.survival_pending = {}
+        self.survival_last_action_at = 0.0
+        self.survival_last_snapshot = {}
+        self.survival_timer = QTimer(self)
+        self.survival_timer.setInterval(2000)
+        self.survival_timer.timeout.connect(self.request_survival_snapshot)
 
     def change_page(self, index):
         self.stack.setCurrentIndex(index)
@@ -3802,6 +3822,46 @@ class MainWindow(QMainWindow):
         party_layout.addWidget(self.kof_party_status)
         layout.addWidget(party_box)
 
+
+        # Independent HP/MP potion automation (not Genie; Minor remains separate).
+        survival_box = QFrame()
+        survival_box.setObjectName("Card")
+        survival_layout = QVBoxLayout(survival_box)
+        survival_layout.setContentsMargins(16, 14, 16, 14)
+        survival_layout.setSpacing(8)
+        survival_title = QLabel("Otomatik HP / MP Pot")
+        survival_title.setObjectName("CardTitle")
+        survival_layout.addWidget(survival_title)
+
+        survival_controls = QGridLayout()
+        self.survival_hp_enabled = QCheckBox("HP iksiri")
+        self.survival_mp_enabled = QCheckBox("MP iksiri")
+        self.survival_hp_threshold = QComboBox()
+        self.survival_mp_threshold = QComboBox()
+        for control in (self.survival_hp_threshold, self.survival_mp_threshold):
+            control.addItems([str(v) for v in range(10, 101, 5)])
+            control.setCurrentText("75" if control is self.survival_hp_threshold else "25")
+        self.survival_hp_type = QComboBox()
+        self.survival_hp_type.addItems(["Otomatik", "Quest HP Potion", "Standart", "Water of favors", "Water of grace", "Water of love", "Water of life", "Holy water", "Water of Ibexs", "Premium Potion HP"])
+        self.survival_mp_type = QComboBox()
+        self.survival_mp_type.addItems(["Otomatik", "Quest MP Potion", "Standart", "Potion of Soul", "Potion of Wisdom", "Potion of Sagacity", "Potion of Intelligence", "Potion of Spirit", "Potion of Crisis", "Premium Potion MP"])
+        survival_controls.addWidget(self.survival_hp_enabled, 0, 0)
+        survival_controls.addWidget(QLabel("HP alt sınır %"), 0, 1)
+        survival_controls.addWidget(self.survival_hp_threshold, 0, 2)
+        survival_controls.addWidget(self.survival_hp_type, 0, 3)
+        survival_controls.addWidget(self.survival_mp_enabled, 1, 0)
+        survival_controls.addWidget(QLabel("MP alt sınır %"), 1, 1)
+        survival_controls.addWidget(self.survival_mp_threshold, 1, 2)
+        survival_controls.addWidget(self.survival_mp_type, 1, 3)
+        survival_layout.addLayout(survival_controls)
+        self.survival_hp_enabled.toggled.connect(self.toggle_survival_automation)
+        self.survival_mp_enabled.toggled.connect(self.toggle_survival_automation)
+        self.survival_status = QLabel("Kapalı. KOF varsayılanları: HP %75, MP %25; kontrol aralığı 2 saniye.")
+        self.survival_status.setObjectName("Subtitle")
+        self.survival_status.setWordWrap(True)
+        survival_layout.addWidget(self.survival_status)
+        layout.addWidget(survival_box)
+
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -4161,6 +4221,116 @@ class MainWindow(QMainWindow):
                                 self.kof_party_resist_times[key] = now
                                 return
         self.kof_party_status.setText(f"Parti izleniyor: {party_count} uye | {job} | uygun eylem yok.")
+
+
+    def toggle_survival_automation(self, _checked=False):
+        enabled = (
+            hasattr(self, "survival_hp_enabled")
+            and (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked())
+        )
+        if enabled:
+            if not self.survival_timer.isActive():
+                self.survival_timer.start()
+            self.request_survival_snapshot()
+        else:
+            self.survival_timer.stop()
+            self.survival_snapshot_command_id = None
+            self.survival_pending.clear()
+            if hasattr(self, "survival_status"):
+                self.survival_status.setText("Kapalı. HP/MP otomasyonu devre dışı; Minor bağımsız çalışır.")
+
+    def request_survival_snapshot(self):
+        if not (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()):
+            return
+        if self.survival_snapshot_command_id is not None:
+            return
+        command_id = self.tracker_server.enqueue_command("survival_snapshot")
+        self.survival_snapshot_command_id = command_id
+
+    def _select_survival_potion(self, kind, inventory):
+        if kind == "hp":
+            mode = self.survival_hp_type.currentText()
+            automatic = _KOF_HP_QUEST + _KOF_HP_NORMAL
+            choices = {
+                "Quest HP Potion": _KOF_HP_QUEST,
+                "Standart": _KOF_HP_NORMAL,
+                "Water of favors": [389014000],
+                "Water of grace": [389013000],
+                "Water of love": [389012000],
+                "Water of life": [389011000],
+                "Holy water": [389010000],
+                "Water of Ibexs": _KOF_HP_IBEX,
+                "Premium Potion HP": _KOF_HP_PREMIUM,
+            }
+        else:
+            mode = self.survival_mp_type.currentText()
+            automatic = _KOF_MP_QUEST + _KOF_MP_NORMAL
+            choices = {
+                "Quest MP Potion": _KOF_MP_QUEST,
+                "Standart": _KOF_MP_NORMAL,
+                "Potion of Soul": [389020000],
+                "Potion of Wisdom": [389019000],
+                "Potion of Sagacity": [389018000],
+                "Potion of Intelligence": [389017000],
+                "Potion of Spirit": [389016000],
+                "Potion of Crisis": _KOF_MP_CRISIS,
+                "Premium Potion MP": _KOF_MP_PREMIUM,
+            }
+        priority = automatic if mode == "Otomatik" else choices.get(mode, automatic)
+        for item_id in priority:
+            if int(inventory.get(int(item_id), 0)) > 0:
+                return int(item_id)
+        return 0
+
+    def _process_survival_snapshot(self, details):
+        if not isinstance(details, dict):
+            return
+        self.survival_last_snapshot = details
+        hp, max_hp = int(details.get("hp", 0)), int(details.get("max_hp", 0))
+        mp, max_mp = int(details.get("mp", 0)), int(details.get("max_mp", 0))
+        raw_items = details.get("inventory", [])
+        inventory = {}
+        if isinstance(raw_items, list):
+            for row in raw_items:
+                if isinstance(row, dict):
+                    item_id = int(row.get("id", 0))
+                    count = int(row.get("count", 0))
+                    if item_id > 0 and count > 0:
+                        inventory[item_id] = count
+        if max_hp <= 0 or max_mp <= 0:
+            self.survival_status.setText("Karakter HP/MP verisi hazır değil; iksir kullanımı yapılmadı.")
+            return
+        hp_pct = round(hp * 100.0 / max_hp)
+        mp_pct = round(mp * 100.0 / max_mp)
+        actions = []
+        if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
+            item_id = self._select_survival_potion("hp", inventory)
+            if item_id:
+                actions.append(("HP", item_id, hp_pct))
+        if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
+            item_id = self._select_survival_potion("mp", inventory)
+            if item_id:
+                actions.append(("MP", item_id, mp_pct))
+        if not actions:
+            missing = []
+            if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
+                missing.append("HP iksiri envanterde yok")
+            if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
+                missing.append("MP iksiri envanterde yok")
+            self.survival_status.setText(
+                f"HP %{hp_pct} | MP %{mp_pct} | " + (", ".join(missing) if missing else "Eşik altında değil.")
+            )
+            return
+        now = time.monotonic()
+        if self.survival_pending or now - self.survival_last_action_at < 1.8:
+            return
+        kind, item_id, percent = actions[0]
+        command_id = self.tracker_server.enqueue_command("tracker_use_item", {"item_id": item_id})
+        self.survival_pending[command_id] = {"kind": kind, "item_id": item_id}
+        self.survival_last_action_at = now
+        self.survival_status.setText(
+            f"{kind} %{percent} | İksir {item_id} seçildi; Godot normal istemci kuyruğu bekleniyor."
+        )
 
     def send_raw_packet(self):
         """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
@@ -4556,6 +4726,24 @@ class MainWindow(QMainWindow):
                     )
                 self.target_scan_button.setEnabled(True)
 
+        if command_type == "survival_snapshot":
+            self.survival_snapshot_command_id = None
+            if success:
+                self._process_survival_snapshot(message.get("details") or {})
+            elif hasattr(self, "survival_status"):
+                self.survival_status.setText("HP/MP snapshot alınamadı: " + str(detail))
+
+        if command_type == "tracker_use_item":
+            pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
+            if hasattr(self, "survival_status") and pending:
+                if success:
+                    self.survival_status.setText(
+                        f"{pending['kind']} iksiri {pending['item_id']} Godot beceri kuyruğuna kabul edildi; "
+                        "oyun içi kullanım sonucu ayrıca doğrulanmalı."
+                    )
+                else:
+                    self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
+
         if command_type == "party_snapshot":
             self.kof_party_snapshot_command_id = None
             if success:
@@ -4566,6 +4754,12 @@ class MainWindow(QMainWindow):
         if message.get("type") == "command_timeout":
             if command_type == "party_snapshot":
                 self.kof_party_snapshot_command_id = None
+            if command_type == "survival_snapshot":
+                self.survival_snapshot_command_id = None
+            if command_type == "tracker_use_item":
+                timed_out_item = self.survival_pending.pop(str(message.get("command_id", "")), None)
+                if timed_out_item and hasattr(self, "survival_status"):
+                    self.survival_status.setText("İksir komutu zaman aşımına uğradı; tekrar denenecek.")
             timed_out = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
             if timed_out:
                 self.kof_party_skill_cooldowns.pop(int(timed_out["skill_id"]), None)
