@@ -217,3 +217,47 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - KOF ilk veri migration'ı: https://github.com/qiufeihai/kof/blob/master/KOF/Migration/1.0.0.sql
 
 **Durum:** Kaynak şema ve örnek kayıtlar incelendi; skill verisi henüz Tracker'a aktarılmadı.
+
+
+## 9. KOF aktarımı — ilk kod adımı (2026-12-17)
+
+**Çalışma dalı:** `feature/kof-skillbar-port-20261217`  
+**Ana dal başlangıç commit'i:** `b406437a2cf3cc58199b7d72500e1bbd9465f9d2`
+
+### 9.1 Kaynakta kesinleşen ID ayrımı
+
+- KOF `Skill.Id`: KOF SQLite veritabanının yerel satır kimliği.
+- KOF `Skill.RealId`: KOF'un oyun becerisi için kullandığı kısa/sonek kimliği.
+- KOF `SkillBar.SkillId`: KOF yerel `Skill.Id` değerini saklar.
+- Tracker `skills.json`: `main` içinde tam oyun beceri kimliklerini (ör. `107515`, `207515`) saklar.
+
+KOF Migration 1.0.0'daki `RealId=515` / `Multiple Shot` kaydı, Tracker tarafında birden fazla tam ID ile eşleşebiliyor. Dolayısıyla `RealId` doğrudan `tracker_use_skill` parametresi olarak gönderilemez. Yeni katalog adaptörü isim + üç haneli sonek üzerinden adayları listeler; birden fazla aday varsa seçim yapmaz.
+
+### 9.2 Bu dalda eklenenler
+
+- `data/kof_skill_catalog.json`: KOF `KOF/Migration/1.0.0.sql` içindeki 182 beceri kaydının kaynak referanslı aktarımı.
+- `kof_skill_manager.py`: KOF Skill / SkillBar veri modelleri, tam Tracker ID aday eşlemesi, KOF'un beceri uygunluk filtresi ve SQLite skillbar deposu.
+- `kof_party_rules.py`: KOF sınıf destek rutinlerinden saf karar kuralları.
+- `tests/test_kof_skill_manager.py`: skillbar sıralama, profil/platform ayrımı ve cooldown testleri.
+- `tests/test_kof_party_rules.py`: Mage resist ortak zamanlayıcısı, Summon Friend mesafesi, Priest cure/group heal ve Rogue Party Minor eşik testleri.
+
+### 9.3 Özellikle korunan KOF davranışları
+
+- Attack skill türü `1`, timed skill türü `2`; skillbar listesi KOF'taki gibi `SkillId` azalan sırada okunur.
+- KOF `SetSkillBar` tekrar kontrolü aynı kullanıcı ve `SkillId` üzerinden yapılır; platformu duplicate kontrolüne katmaz.
+- KOF cooldown kontrolü `cooldown == 0` veya `now > UseTime + cooldown * 1000` koşuludur.
+- Mage Lightning / Flame / Glacier Resist kontrolleri aynı `MemberResistTime` alanını kullanır. Başarılı ilk resist zamanlayıcıyı yeniler; sonraki resist kontrolleri aynı döngüde beklemeye girer. Bu davranış değiştirilmedi.
+- Mage Resist sırası Lightning, Flame, Glacier; hedef mesafesi 30'dan küçük olmalı (self hedefi istisna).
+- Mage Summon Friend, KOF koşuluna göre üye self değilken oyuncu tabanı bulunamadığında veya mesafe 50'yi aştığında adaydır.
+- Priest Cure flag değerleri ve Rogue Party Minor / Priest Group Heal eşik kontrolleri ayrı saf fonksiyonlar olarak taşındı.
+
+### 9.4 Henüz tamamlanmayan entegrasyon
+
+Bu commit dizisi henüz canlı otomasyona bağlanmış değildir:
+1. KOF `point/tab/listed` alanları Migration 1.0.0 INSERT kayıtlarında bulunmadığından katalogda `null` bırakıldı. KOF'un sonraki migration/veri kaynağından doğrulanmadan beceri kilit/uygunluk değerleri uydurulmayacak.
+2. Skillbar UI henüz KO_Tracker arayüzüne eklenmedi.
+3. Godot tarafına skillbar ayar komutu ve attack/timed döngüsü henüz eklenmedi.
+4. Priest/Mage/Rogue party kararları henüz Godot parti telemetrisi ve normal istemci beceri çağrılarıyla bağlanmadı.
+5. Test dosyaları eklendi; bu ortamda Windows/PySide6/Godot canlı testi yapılmadı. Test yürütme sonucu ayrıca kaydedilecek.
+
+**Sonuç:** İlk adımda KOF veri modeli ve davranış kuralları ayrı modüllere alındı. Oyun ID'leri otomatik ve belirsiz biçimde eşleştirilmedi; Mage'in ortak Resist zamanlayıcısı korunarak test senaryoları eklendi. Bu, tam özellik aktarımının tamamlandığı anlamına gelmez.
