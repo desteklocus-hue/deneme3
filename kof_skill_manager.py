@@ -131,7 +131,7 @@ class KofSkillBarStore:
                 skilltype INTEGER NOT NULL,
                 usetime INTEGER NOT NULL DEFAULT 0,
                 platform TEXT NOT NULL,
-                UNIQUE(user, skillid, platform)
+                UNIQUE(user, skillid)
             )
             """
         )
@@ -152,9 +152,12 @@ class KofSkillBarStore:
         return KofSkillBar(**dict(row)) if row else None
 
     def set_skillbar(self, user: str, skill_id: int, skill_type: int, platform: str) -> KofSkillBar:
-        existing = self.get_skillbar(user, skill_id, platform)
-        if existing:
-            return existing
+        existing_row = self._db.execute(
+            "SELECT * FROM skillbar WHERE user=? AND skillid=? LIMIT 1",
+            (user, int(skill_id)),
+        ).fetchone()
+        if existing_row:
+            return KofSkillBar(**dict(existing_row))
         self._db.execute(
             "INSERT INTO skillbar(user, skillid, skilltype, usetime, platform) VALUES(?,?,?,?,?)",
             (user, int(skill_id), int(skill_type), 0, platform),
