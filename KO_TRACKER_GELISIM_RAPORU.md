@@ -1,0 +1,196 @@
+# KO_Tracker — Gelişim ve KOF Özellik Entegrasyon Raporu
+
+**Tarih:** 2026-12-17  
+**Depo:** https://github.com/desteklocus-hue/deneme3  
+**İncelenen dal:** `main`  
+**İncelenen HEAD:** `7e75371ea195e29d2bc8f73da4c1e73208c1a98e`  
+**Bu raporun amacı:** Mevcut kaynakta gerçekten bulunanları, kısmi uygulamaları, eksikleri ve KOF'tan aktarılacak işleri tek yerde izlemek.
+
+> Bu rapor kaynak incelemesine dayanır. Bu inceleme sırasında oyun çalıştırılmadı, Godot derlemesi veya canlı oyun testi yapılmadı. Kaynakta bulunması, özelliğin oyun içinde çalıştığının kanıtı değildir.
+
+## 1. Mevcut depo yapısı ve başlangıç noktası
+
+Depodaki masaüstü uygulamasının dosya adı `KO_Tracker.py`'dir; `tracker.py` adlı dosya bulunmuyor. Ana uygulama yaklaşık 4.096 satır ve tek Python dosyası içinde birleştirilmiş modüllerden oluşuyor.
+
+HEAD ağacında görülen dosyalar:
+
+- `KO_Tracker.py` — PySide6 masaüstü uygulaması, analiz, loot, sunucu/köprü ve arayüz.
+- `tracker_bridge.gd` — Godot istemcisinden Tracker'a telemetri ve komut köprüsü.
+- `net.gd` — oyun bağlantısının Net katmanı.
+- `skill_rules.gd` — Godot oyun içi beceri kuralları.
+- `character.gd`, `ingame.gd`, `platform.gd` — oyun istemcisi kaynakları.
+- `TRACKER_BRIDGE_RAPORU.md` — önceki entegrasyon araştırması; bu raporun yerine geçmez.
+
+**Önemli kaynak kontrolü:** `KO_Tracker.py`, `data/skills.json` dosyasını açmayı bekliyor. Ancak incelenen HEAD'in dosya ağacında `data/skills.json` veya başka bir `data/` dizini görünmüyor. Bu nedenle beceri veritabanının depoya dahil olduğu doğrulanamadı; temiz checkout'ta bu bağımlılık ayrıca kontrol edilmelidir.
+
+## 2. Mevcut KO_Tracker özellikleri — kaynakta doğrulananlar
+
+| Alan | Kaynakta bulunan | Durum |
+|---|---|---|
+| Paket yakalama/analiz | LZF açma, şifreleme yardımcı fonksiyonu, frame ayırma, MYINFO çözümleme, LiveAnalyzer, CaptureService | Kaynakta var; canlı doğrulama ayrı |
+| Karakter/savaş takibi | CombatTracker, MovementTracker, GameState, TargetTracker | Temel veri modelleri var |
+| Skill zamanlaması | SkillDatabase, SkillTiming; cast/cooldown ve skill type beklemeleri | Kod var; veri dosyası depoda görünmüyor |
+| Loot | AutoLootManager; drop, bundle açma, içerik, item isteği/sonucu, kuyruk ve süre aşımı | Kod var; oyun içi tam otomasyon doğrulanmalı |
+| Yerel köprü | HTTP 8766 ve WebSocket 8765; localhost bind; HTTP health/messages/commands/bridge | Kaynakta var |
+| Köprü güvenliği | İzinli Host/Origin, isteğe bağlı KO_BRIDGE_TOKEN | Kaynakta var; varsayılan token boşsa token zorunlu değil |
+| Godot telemetri | native payload, WebSocket gönderim/alım batch'leri, runtime probe | Godot köprü kodunda var |
+| Godot komutları | bridge_ping, automation_settings, target_scan, skill_use, raw_packet, loot_action | Godot köprü kodunda var |
+| Ham payload devri | Net.send_raw → aktif GAME bağlantısı kontrolü → KoConnection.send_payload | Kaynakta var; sunucu kabulü ve her opcode için işlevsel başarı kanıtlanmış değil |
+| Otomatik savaş | PvE/PvP modu, otomatik hedef/saldırı, yerinde kal kontrolü | Temel UI/komut mevcut; kapsamı KOF seviyesinde değil |
+| Hedef tarama | PvE en yakın NPC / PvP en yakın düşman modu | Temel komut ve UI mevcut |
+| Manuel beceri | UI'da sabit 107515 beceri düğmesi | Dinamik skill seçici değil |
+| Loot UI | loot olay tablosu ve otomatik loot aç/kapat | Geliştirilmeli |
+| Arayüz | 4 sol menü sayfası: Genel Bakış, Paket İzleme, Karakter/Savaş, Otomasyon | KOF benzeri kapsamlı sekme/kategori düzeni değil |
+| Kalıcı ayarlar/profiller | Bu HEAD incelemesinde kapsamlı KOF tarzı profil yönetimi doğrulanmadı | Eksik/araştırılacak |
+
+### 2.1 Gönderim yoluna ilişkin önemli mimari bulgu
+
+Godot `net.gd` içinde:
+
+- Normal `send(writer)`, Tracker'a yalnızca payload kopyasını gözlem için verir; orijinal veriyi `_conn.send_payload(writer.data)` ile gönderir.
+- `send_raw(payload)`, yalnızca boş olmayan ve 64 KB sınırındaki payload'ı; aktif GAME hedefi, bağlantı kuruluyor olmaması ve `KoConnection.Status.CONNECTED` koşulları sağlandığında `_conn.send_payload(payload)` yoluna verir.
+- `tracker_bridge.gd`, `raw_packet` komutunda Base64 doğrulaması ve boyut sınırı uygular; ardından `Net.send_raw` çağırır.
+
+Bu, Tracker'ın ayrı bir WebSocket/oyun soketi açmasından farklıdır: gönderim Godot'un mevcut bağlantı nesnesine devredilir. Bununla birlikte komutun `success` dönmesi, sunucunun oyun eylemini kabul ettiği anlamına gelmez; yalnızca istemci gönderim yoluna devri gösterir.
+
+## 3. KOF özellik envanteri — Tracker'a aktarılacak kapsam
+
+Aşağıdaki kapsam, daha önce incelenen `qiufeihai/kof` kaynak/UI envanterinden çıkarılmıştır. Her özellik ayrı ayrı Tracker'da eşleştirilip test edilmelidir.
+
+### 3.1 Savaş ve hedef
+- Otomatik saldırı
+- Otomatik yaratık tarama ve oyuncu tarama
+- Hedef listesi, filtreleme ve karşı ulus seçimi
+- Otomatik hedef seçimi
+- Hedef ölünceye kadar bekleme
+- Saldırı mesafesi ve saldırı aralığı
+- Menzilli saldırı
+- Alan merkezi belirleme, merkeze dönme ve alan dışına çıkınca geri dönme
+- Seçili merkez/alan içinde saldırı
+- Saldırı skill listesi, zamanlı skill listesi ve skillbar
+
+### 3.2 Loot ve envanter
+- Otomatik loot ve loot'a hareket
+- Toplanabilir item listesi
+- Yalnızca listelenen veya satılabilir item'ları toplama
+- Envanter dolunca satış
+- Item fiyatı ve Noah filtresi
+- Envanter item verilerini yükleme/filtreleme
+
+### 3.3 Hayatta kalma ve karakter desteği
+- HP/MP pot seçimi ve eşik değerleri
+- Minor ve eşik kontrolü
+- Transformation/TS
+- Ölüm sonrası otomatik ayağa kalkma
+- Priest self-buff/heal
+- Parti Minor
+
+### 3.4 Parti ve destek
+- Parti üyesi listesi, yenileme ve temizleme
+- Otomatik parti kabulü
+- Parti buff'ları: AC, Mind, STR
+- Parti heal ve Group Heal üye sayısı eşiği
+- Cure Disease/Cure
+- Parti HP eşikleri
+- Lightning/Flame/Glacier resist
+- Parti üyesini çekme ve üye izin listesi
+
+### 3.5 Tamir, ikmal ve ekonomi
+- Otomatik ekipman tamiri ve Magic Hammer
+- Sundries tamiri
+- HP/MP pot, ok, Wolf, TS Gem, Book, Master Stone gibi ikmal kalemleri
+- Inn Hostess ikmali
+- Otomatik satış ve Black Marketer işlemleri
+- Upgrade/scroll işlemleri
+- Envanter ve warehouse yönetimi
+
+### 3.6 Mining ve Monster Stone
+- Mining otomasyonu ve Golden Mattock
+- Envanter dolunca exchange
+- Mining gereksiz item temizliği
+- Monster Stone otomasyonu
+
+### 3.7 Hareket ve harita
+- Koordinat yakalama ve koordinata gitme
+- Rota oluşturma/başlatma/durdurma
+- Minimap ve zone/map verileri
+- Alan merkezine dönme
+- Loot'a hareket
+
+### 3.8 Çoklu istemci ve hesap
+- Birden fazla hesap profili
+- Birden fazla oyun istemcisini yönetme
+- Otomatik giriş
+- Karakterler arası takip
+- Otomatik parti
+- İstemci göster/gizle
+- Platform profilleri (USKO, Steam, JPKO, CNKO)
+
+### 3.9 Tanılama ve veri
+- Paket günlüğü ve paket izleme
+- Bağlantı/oyun süreci durumu
+- Skill ve item veritabanı
+- Minimap ve koordinat dönüştürme
+- Hata ve tanılama kayıtları
+
+## 4. Önceliklendirilmiş geliştirme planı
+
+### P0 — Temel ve güvenilir entegrasyon
+1. Tek kaynaklı skill/item veri katmanı kurmak; KOF skill ID ve metadata verilerini kaynak göstererek içeri almak.
+2. Depoda eksik görünen `data/skills.json` bağımlılığını çözmek ve temiz kurulum kontrolü eklemek.
+3. Köprü komutlarının şema/doğrulama, zaman aşımı, tekrar ve sonuç durumlarını tek standarda getirmek.
+4. Otomasyon ayarlarını ve kullanıcı tercihlerini kalıcı saklamak.
+5. Her özellik için “kaynakta var / köprüye bağlı / canlı test edildi” durumunu ayırmak.
+
+### P1 — KOF tarzı arayüzün yeniden düzenlenmesi
+1. Sol gezinme menüsü yerine/yanına KOF benzeri üst sekmeler ve alt kategori sayfaları.
+2. Savaş, Skill, Loot, Pot/Minor, Parti, Tamir/İkmal, Mining, Rota, Hesaplar, Paket/Log sayfaları.
+3. Kontrolleri işlev gruplarına ayırmak; mevcut boş “Hazırlanıyor” kartlarını gerçek durum ve ayarlara çevirmek.
+4. Türkçe karakter/encoding bozulmalarını düzeltmek.
+5. Her sayfada bağlantı durumu, etkin/pasif ve son işlem sonucunu göstermek.
+
+### P2 — Oyun içi özelliklerin genişletilmesi
+1. Hedef filtreleri, mesafe/aralık ve alan merkezi ayarları.
+2. Dinamik skill listesi, skillbar, cooldown/cast ve hedef koşulları.
+3. HP/MP pot, Minor ve dönüşüm kontrolleri.
+4. Parti listesi ve destek becerileri.
+5. Loot filtreleri, satış ve envanter doluluk kuralları.
+6. Tamir/ikmal, mining, Monster Stone ve rota sistemleri.
+7. Hesap/çoklu istemci özelliklerinin kapsam ve istemci yaşam döngüsü analizi.
+
+### P3 — Test ve dağıtım
+1. Python syntax/import kontrolü ve birim testleri.
+2. Godot parser/import kontrolü.
+3. Köprü bağlantı, komut timeout ve bağlantı kesilme testleri.
+4. Her özellik için kontrollü oyun içi kabul testi.
+5. Temiz kurulum ve eksik dosya testi.
+6. Sürüm/commit bazlı değişiklik günlüğü.
+
+## 5. Güvenlik ve kapsam sınırı
+
+- Wallhack, SpeedHack, süreç belleğine yazma, süreç enjeksiyonu, uzaktan kod çalıştırma veya anti-cheat/protection atlatma işlevleri bu geliştirme kapsamına alınmayacaktır.
+- Bunun dışındaki oyun özellikleri, istemcinin mevcut oyun mantığı ve normal bağlantı/oturum akışı korunarak değerlendirilecektir.
+- Tracker köprüsü oyun bağlantısının sahibi olmamalı; oturum sayaçları, şifreleme, CRC, frame ve taşıma yönetimi Godot/KoConnection katmanında kalmalıdır.
+
+## 6. Bu rapor güncellemesinde yapılanlar
+
+- `deneme3` deposunun `main` dalı ve HEAD commit'i incelendi.
+- Ana dosyanın `KO_Tracker.py` olduğu doğrulandı.
+- Ana uygulamanın sınıf/fonksiyon envanteri çıkarıldı.
+- Yerel HTTP/WebSocket köprüsü, komut kuyruğu ve güvenlik kontrolleri incelendi.
+- `tracker_bridge.gd` komut türleri ve Godot tarafındaki komut devri incelendi.
+- `net.gd` normal gönderim ve `send_raw` davranışı incelendi.
+- SkillDatabase'in `data/skills.json` beklediği, fakat mevcut HEAD dosya ağacında bu dosyanın görünmediği kaydedildi.
+- Mevcut özelliklerle KOF kapsamı arasında aktarım envanteri ve öncelik planı hazırlandı.
+
+**Bu rapor güncellemesinde yapılmayanlar:** Uygulama kaynak kodu değiştirilmedi; KOF skill verileri henüz içeri aktarılmadı; yeni arayüz henüz uygulanmadı; oyun veya Godot çalıştırılmadı; canlı oyun testi yapılmadı.
+
+## 7. Sonraki somut işler
+
+1. KOF deposundan skill verilerinin ve ilgili metadata alanlarının kaynak dosyalarını doğrulayıp `data/skills.json` biçimine eşlemek.
+2. `KO_Tracker.py` içindeki mevcut sayfaları ve komutları bozmadan KOF benzeri çok sekmeli UI taslağına geçirmek.
+3. Öncelikli KOF özelliklerini mevcut Godot fonksiyonlarına bağlamak; eksik olanları net “henüz uygulanmadı” olarak bırakmak.
+4. Her entegrasyon commit'inde bu raporun “Yapılanlar / Kalanlar / Test sonucu” bölümlerini güncellemek.
+
+---
+**Durum özeti:** Mevcut Tracker + Godot köprüsü ve temel otomasyon iskeleti kaynakta mevcut. KOF'un tüm özellikleri aktarılmış değil. Bu rapor, aktarım öncesi başlangıç envanteridir; tamamlanmış entegrasyon raporu değildir.
