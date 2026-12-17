@@ -280,3 +280,11 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - Sınıf öneki eşlemesi temel ve gelişmiş sınıf kodlarını kapsar: Warrior 101/105/106 ve 201/205/206; Rogue 102/107/108 ve 202/207/208; Mage 103/109/110 ve 203/209/210; Priest 104/111/112 ve 204/211/212. Gerçek seçim canlı karakterin MYINFO `class` alanından yapılır; başka sınıfın beceri ID'si kullanılmaz.
 - Priest Heal/Group Heal ve Rogue Minor gibi bazı parti becerileri KOF 1.0.0 `skill` kataloğunda bulunmuyor; Tracker'ın mevcut `skills.json` beceri tablosundan sınıf öneki + normalize edilmiş ad ile çözülür.
 - Statik eşleştirme kaynak kontrolüdür; oyun içi cast veya sunucu kabul testi değildir.
+
+
+### 10.7 KOF katalog satır kimliği doğrulaması
+
+- KOF `KOF/Models/Skill.cs` modelinde `Id` alanı `[PrimaryKey, AutoIncrement]` olarak tanımlı.
+- `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna `id` alanı belirtilmeden tam 182 INSERT kaydı bulunuyor.
+- `1.0.1.sql` ve `1.0.2.sql` içinde ek `skill` INSERT'i yok. Bu nedenle 1.0.0 başlangıç kataloğunun sıra tabanlı 1–182 kimlikleri, bu migration sırası için doğrulanmıştır.
+- Bu doğrulama yalnızca 1.0.0 seed kataloğundaki 182 satır içindir; daha sonraki KOF veri sürümlerinin eklediği beceriler bu gömülü kataloğa dahil değildir.
