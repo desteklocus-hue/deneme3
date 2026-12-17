@@ -217,3 +217,57 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - KOF ilk veri migration'ı: https://github.com/qiufeihai/kof/blob/master/KOF/Migration/1.0.0.sql
 
 **Durum:** Kaynak şema ve örnek kayıtlar incelendi; skill verisi henüz Tracker'a aktarılmadı.
+
+
+---
+
+## 10. 2026-12-17 — KOF beceri ve parti destek entegrasyonu (dal: feature/kof-in-tracker-py-20261217)
+
+### 10.1 Bu turda yapılan kaynak değişiklikleri
+
+| Dosya | Değişiklik | Kanıt / kapsam |
+|---|---|---|
+| `KO_Tracker.py` | 182 KOF skill kaydı tek dosyanın içine gömüldü; KOF SkillBar SQLite kalıcılığı ve beceri eşleştirme eklendi | Harici `kof_skill_catalog.json` gerekmez |
+| `KO_Tracker.py` | KOF beceri seçme/ekleme/silme ve manuel kullanım UI'si | Tracker tam beceri ID eşleşmesi tekil değilse otomatik seçim yapılmaz |
+| `KO_Tracker.py` | Priest Party Heal / Group Heal / Cure Curse, Rogue Party Minor, Mage Summon Friend ve Lightning/Fire/Cold Resist için ayar ve karar döngüsü eklendi | Parti snapshot'ı geldikçe en fazla bir beceri isteği kuyruklanır |
+| `KO_Tracker.py` | Parti üyesi izin listesi ve heal/group-heal eşikleri eklendi | Boş izin listesi tüm parti üyelerine izin verir |
+| `KO_Tracker.py` | SkillDatabase veri dosyası yolu düzeltildi | Önce `data/skills.json`, yoksa depo kökündeki `skills.json` kullanılır |
+| `ingame.gd` | `tracker_party_snapshot()` eklendi | Godot'un mevcut parti üye listesi, HP/MP, durum bayrakları ve avatar mesafesi salt-okunur aktarılır |
+| `ingame.gd` | `tracker_use_skill()` yalnızca 107515 ile sınırlı olmaktan çıkarıldı | ID'nin `GameData.skill()` içinde bulunması ve hedefin kendin/parti/geçerli oyun hedefi olması gerekir; son doğrulama ve kullanım `_msg_send_magic_process` normal yolunda kalır |
+| `tracker_bridge.gd` | `party_snapshot` komutu eklendi | Snapshot aktif InGame sahnesinden istenir; mevcut command_result hattıyla döner |
+
+### 10.2 KOF davranışları için korunan kurallar
+
+- Mage Lightning, Fire ve Cold Resist aynı üye başına tek ortak 305 saniyelik zamanlayıcıyı paylaşır; ayrı ayrı üç zamanlayıcı oluşturulmadı.
+- Mage Summon Friend yalnızca self olmayan üye için; avatar/base yoksa veya mesafe 50'nin üzerindeyse denenir.
+- Resist için üye self ise mesafe şartı uygulanmaz; diğer üyelerde avatar bulunmalı ve mesafe 30'un altında olmalıdır.
+- Priest Group Heal için eşik HP yüzdesi ve minimum parti üyesi sayısı birlikte kontrol edilir.
+- Priest Cure Curse yalnızca Godot snapshot'ında görülen `suffer_etc` işaretine bağlanmıştır.
+- Rogue Party Minor için KOF'un class-id + `705` beceri ID oluşturma kuralı kullanılır; Tracker skill tablosunda Minor adına uyan kayıt yoksa istek üretilmez.
+- Beceri istekleri ham paket üretmez. Komut, Godot'un normal skill doğrulama ve `_msg_send_magic_process` akışına devredilir.
+
+### 10.3 Henüz tamamlandı diye işaretlenemeyecek noktalar
+
+1. **Canlı oyun testi yapılmadı.** Komutun Godot kuyruğuna kabul edilmesi, becerinin animasyonla kullanıldığını veya sunucunun kabul ettiğini kanıtlamaz.
+2. **Python derleme ve Godot parser/derleme testi bu ortamda çalıştırılamadı.** Yerel PowerShell/Python ve Godot ile doğrulama gerekir.
+3. **Cure Disease:** Mevcut Godot parti snapshot'ı yalnızca `suffer_hp`, `suffer_etc`, `suffer_slow` alanlarını sağlıyor. KOF'un `MemberCure1` kodları bu kaynakta yok; `suffer_etc` değerini Cure Disease diye yorumlamak doğru olmayacağı için eklenmedi.
+4. **Priest party buff'ları (AC/Mind/STR) ve buff süresi/eksiklik kontrolü:** Parti snapshot'ında bu buff'ların üye bazında aktiflik/süre bilgisi yok. Bu veri olmadan KOF davranışı doğru kopyalanamaz.
+5. **KOF GetProperHeal otomatik seçimi:** Skill point / uygun heal seçimi henüz birebir taşınmadı; Heal becerisi UI'dan seçilebilir.
+6. **Resist zamanlayıcısı:** Tracker şu an Godot'un komutu kuyruğa kabul etmesini esas alarak 305 saniyelik yerel zamanlayıcıyı başlatır. Gerçek cast başarısının ayrı bir Godot sonucu olarak raporlanması sonraki doğrulama adımıdır.
+7. **Skill ID eşleştirmesi:** Ad + RealId son üç hanesi eşleşmesi tek aday üretmelidir. Birden fazla aday varsa otomatik seçim yapılmaz; her sınıfın kritik destek becerileri canlı karakterin GameData tablosuyla doğrulanmalıdır.
+8. **KOF'un diğer büyük modülleri** (pot/TS/revive, tamir/ikmal/satış, rota/mining/Monster Stone, hedef filtreleri ve çoklu istemci) bu PR'da taşınmadı.
+
+### 10.4 Dosya ve çalışma zamanı gereksinimleri
+
+- Python uygulaması tek dosya olarak `KO_Tracker.py` kalır; yeni Python modülü eklenmedi.
+- `kof_skill_catalog.json` oluşturulmaz; KOF katalog verisi kaynak dosyanın içindedir.
+- `skills.json` mevcut depo kök dosyasıdır; yeni JSON dosyası değildir.
+- `data/ko_tracker.sqlite3` ilk çalıştırmada uygulama tarafından oluşturulur; elle hazırlanmamalıdır.
+- Parti otomasyonu varsayılan olarak kapalıdır; kullanıcı UI'dan açmadan snapshot polling başlamaz.
+
+### 10.5 GitHub çalışma durumu
+
+- Dal: `feature/kof-in-tracker-py-20261217`
+- PR: https://github.com/desteklocus-hue/deneme3/pull/2
+- PR taslak/açık durumdadır; ana dala birleştirilmemiştir.
+- Bu turda yalnızca mevcut uygulama ve istemci entegrasyon dosyaları değiştirildi; yeni Python modülü eklenmedi.
