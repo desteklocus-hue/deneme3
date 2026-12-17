@@ -2760,6 +2760,14 @@ class MainWindow(QMainWindow):
         self.loot_panel_timer.start()
         self.update_auto_loot_panel()
         QTimer.singleShot(1500, self.send_bridge_ping)
+        self.kof_party_snapshot = []
+        self.kof_party_pending = {}
+        self.kof_party_last_action = 0.0
+        self.kof_party_resist_times = {}
+        self.kof_party_skill_cooldowns = {}
+        self.kof_party_timer = QTimer(self)
+        self.kof_party_timer.setInterval(1000)
+        self.kof_party_timer.timeout.connect(self.request_kof_party_snapshot)
 
     def change_page(self, index):
         self.stack.setCurrentIndex(index)
@@ -3690,6 +3698,67 @@ class MainWindow(QMainWindow):
         self.refresh_kof_skill_choices()
         self.refresh_kof_skillbar()
 
+        # KOF party support settings; all actions are delegated to Godot.
+        party_box = QFrame()
+        party_box.setObjectName("Card")
+        party_layout = QVBoxLayout(party_box)
+        party_layout.setContentsMargins(16, 14, 16, 14)
+        party_layout.setSpacing(7)
+        party_title = QLabel("KOF Parti Destek Otomasyonu")
+        party_title.setObjectName("CardTitle")
+        party_layout.addWidget(party_title)
+        self.kof_party_enabled = QCheckBox("KOF parti destek rutinlerini etkinlestir")
+        self.kof_party_enabled.setChecked(False)
+        self.kof_party_enabled.toggled.connect(self.toggle_kof_party_automation)
+        party_layout.addWidget(self.kof_party_enabled)
+
+        party_options = QGridLayout()
+        self.kof_party_heal_enabled = QCheckBox("Priest: Parti Heal")
+        self.kof_party_group_heal_enabled = QCheckBox("Priest: Group Heal")
+        self.kof_party_cure_enabled = QCheckBox("Priest: Cure Curse")
+        self.kof_party_minor_enabled = QCheckBox("Rogue: Party Minor")
+        self.kof_party_pull_enabled = QCheckBox("Mage: Summon Friend")
+        self.kof_party_lightning = QCheckBox("Mage: Lightning Resist")
+        self.kof_party_fire = QCheckBox("Mage: Fire Resist")
+        self.kof_party_cold = QCheckBox("Mage: Cold Resist")
+        for index, widget in enumerate((
+            self.kof_party_heal_enabled, self.kof_party_group_heal_enabled,
+            self.kof_party_cure_enabled, self.kof_party_minor_enabled,
+            self.kof_party_pull_enabled, self.kof_party_lightning,
+            self.kof_party_fire, self.kof_party_cold
+        )):
+            party_options.addWidget(widget, index // 2, index % 2)
+        party_layout.addLayout(party_options)
+
+        party_thresholds = QHBoxLayout()
+        self.kof_party_heal_threshold = QComboBox()
+        self.kof_party_heal_threshold.addItems([str(v) for v in (20, 30, 40, 50, 60, 70, 80, 90)])
+        self.kof_party_heal_threshold.setCurrentText("70")
+        self.kof_party_group_threshold = QComboBox()
+        self.kof_party_group_threshold.addItems([str(v) for v in (20, 30, 40, 50, 60, 70, 80, 90)])
+        self.kof_party_group_threshold.setCurrentText("60")
+        self.kof_party_group_count = QComboBox()
+        self.kof_party_group_count.addItems([str(v) for v in range(2, 9)])
+        self.kof_party_group_count.setCurrentText("3")
+        self.kof_party_heal_skill = QComboBox()
+        self.kof_party_heal_skill.addItem("Otomatik / Complete Healing", "Complete Healing")
+        for row in self.kof_skill_catalog.by_job("Priest"):
+            if "heal" in row["name"].casefold() and row["name"] != "Complete Healing":
+                self.kof_party_heal_skill.addItem(row["name"], row["name"])
+        party_thresholds.addWidget(QLabel("Heal %"))
+        party_thresholds.addWidget(self.kof_party_heal_threshold)
+        party_thresholds.addWidget(QLabel("Group %"))
+        party_thresholds.addWidget(self.kof_party_group_threshold)
+        party_thresholds.addWidget(QLabel("Uye"))
+        party_thresholds.addWidget(self.kof_party_group_count)
+        party_thresholds.addWidget(self.kof_party_heal_skill, 1)
+        party_layout.addLayout(party_thresholds)
+        self.kof_party_status = QLabel("Kapali. Canli parti verisi Godot istemcisinden okunur.")
+        self.kof_party_status.setObjectName("Subtitle")
+        self.kof_party_status.setWordWrap(True)
+        party_layout.addWidget(self.kof_party_status)
+        layout.addWidget(party_box)
+
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -3882,15 +3951,140 @@ class MainWindow(QMainWindow):
         if target_id is None:
             target = self.native_live_analyzer.state.target or {}
             target_id = target.get("id")
-        if target_id is None or int(target_id) < 0:
-            self.kof_skillbar_status.setText("Once gecerli hedef taramasi yap veya hedef sec.")
-            return
+        if target_id is None:
+            target_id = -1
         payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
         command_id = self.tracker_server.enqueue_command("skill_use", payload)
         self.kof_skillbar_status.setText(
             f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
         )
         print(f"[KOF SKILLBAR] Komut kuyruga alindi: {command_id} | {payload}")
+
+    def toggle_kof_party_automation(self, enabled):
+        if enabled:
+            self.kof_party_timer.start()
+            self.request_kof_party_snapshot()
+            self.kof_party_status.setText("Etkin. Godot parti snapshot'i bekleniyor...")
+        else:
+            self.kof_party_timer.stop()
+            self.kof_party_status.setText("Kapali.")
+
+    def request_kof_party_snapshot(self):
+        if hasattr(self, "kof_party_enabled") and self.kof_party_enabled.isChecked():
+            self.tracker_server.enqueue_command("party_snapshot", {})
+
+    def _kof_find_tracker_skill(self, job, skill_name):
+        wanted = _kof_normalize_name(skill_name)
+        rows = [row for row in self.kof_skill_catalog.by_job(job)
+                if _kof_normalize_name(row.get("name")) == wanted]
+        candidates = set()
+        for row in rows:
+            candidates.update(self.kof_skill_catalog.tracker_candidates(row))
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
+    def _kof_enqueue_party_skill(self, skill_name, member, now):
+        job = self.kof_job_combo.currentText()
+        skill_id = self._kof_find_tracker_skill(job, skill_name)
+        if not skill_id or now - self.kof_party_last_action < 0.20:
+            return False
+        rows = [row for row in self.kof_skill_catalog.by_job(job)
+                if _kof_normalize_name(row.get("name")) == _kof_normalize_name(skill_name)]
+        cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
+        if cooldown and now - self.kof_party_skill_cooldowns.get(skill_id, 0.0) < cooldown:
+            return False
+        target_id = int(member.get("id", -1))
+        if target_id < 0:
+            return False
+        payload = {"skill_id": int(skill_id), "target_id": target_id}
+        command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        self.kof_party_pending[command_id] = {
+            "skill_id": int(skill_id), "skill_name": skill_name,
+            "target_id": target_id, "member_name": str(member.get("name", ""))
+        }
+        self.kof_party_skill_cooldowns[skill_id] = now
+        self.kof_party_last_action = now
+        self.kof_party_status.setText(
+            f'{skill_name} istegi Godot kuyruguna eklendi: {member.get("name", target_id)}'
+        )
+        return True
+
+    def _process_kof_party_snapshot(self, details):
+        members = details.get("members", [])
+        if not isinstance(members, list):
+            return
+        self.kof_party_snapshot = members
+        if not self.kof_party_enabled.isChecked():
+            return
+        now = time.monotonic()
+        job = self.kof_job_combo.currentText()
+        party_count = len(members)
+        heal_limit = int(self.kof_party_heal_threshold.currentText())
+        group_limit = int(self.kof_party_group_threshold.currentText())
+        group_count = int(self.kof_party_group_count.currentText())
+        for member in members:
+            if not isinstance(member, dict):
+                continue
+            hp, max_hp = int(member.get("hp", 0)), int(member.get("max_hp", 0))
+            if max_hp <= 0:
+                continue
+            percent = hp * 100.0 / max_hp
+            is_self = bool(member.get("is_self", False))
+            member_id = int(member.get("id", -1))
+            if job == "Priest":
+                if not is_self and self.kof_party_heal_enabled.isChecked() and percent <= heal_limit:
+                    heal_name = str(self.kof_party_heal_skill.currentData() or "Complete Healing")
+                    if self._kof_enqueue_party_skill(heal_name, member, now):
+                        return
+                if (not is_self and self.kof_party_group_heal_enabled.isChecked()
+                        and percent <= group_limit and party_count >= group_count):
+                    for name in ("Group Complete Healing", "Group Massive Healing"):
+                        if self._kof_enqueue_party_skill(name, member, now):
+                            return
+                if (not is_self and self.kof_party_cure_enabled.isChecked()
+                        and bool(member.get("suffer_etc", False))):
+                    if self._kof_enqueue_party_skill("Cure Curse", member, now):
+                        return
+            elif job == "Rogue" and not is_self and self.kof_party_minor_enabled.isChecked():
+                if percent <= heal_limit:
+                    char = self.native_live_analyzer.state.character or {}
+                    class_id = int(char.get("class", 0) or 0)
+                    minor_id = int(str(class_id) + "705") if class_id > 0 else 0
+                    entry = self.native_live_analyzer.skills.get(str(minor_id), {})
+                    if minor_id and "minor" in _kof_normalize_name(entry.get("name", "")):
+                        if now - self.kof_party_skill_cooldowns.get(minor_id, 0.0) >= 0.03:
+                            command_id = self.tracker_server.enqueue_command(
+                                "skill_use", {"skill_id": minor_id, "target_id": member_id}
+                            )
+                            self.kof_party_pending[command_id] = {
+                                "skill_id": minor_id, "skill_name": "Minor Healing",
+                                "target_id": member_id, "member_name": str(member.get("name", ""))
+                            }
+                            self.kof_party_skill_cooldowns[minor_id] = now
+                            self.kof_party_last_action = now
+                            return
+            elif job == "Mage":
+                distance = member.get("distance")
+                base_found = bool(member.get("base_found", False))
+                if (not is_self and self.kof_party_pull_enabled.isChecked()
+                        and (not base_found or (distance is not None and float(distance) > 50.0))):
+                    if self._kof_enqueue_party_skill("Summon Friend", member, now):
+                        return
+                if (self.kof_party_lightning.isChecked() or self.kof_party_fire.isChecked()
+                        or self.kof_party_cold.isChecked()):
+                    key = str(member_id)
+                    last_resist = self.kof_party_resist_times.get(key, 0.0)
+                    if now - last_resist >= 305.0 and (
+                        is_self or (base_found and distance is not None and float(distance) < 30.0)
+                    ):
+                        for enabled, name in (
+                            (self.kof_party_lightning.isChecked(), "Immunity Lightning"),
+                            (self.kof_party_fire.isChecked(), "Immunity Fire"),
+                            (self.kof_party_cold.isChecked(), "Immunity Cold")
+                        ):
+                            if enabled and self._kof_enqueue_party_skill(name, member, now):
+                                self.kof_party_resist_times[key] = now
+                                return
+        self.kof_party_status.setText(f"Parti izleniyor: {party_count} uye | {job} | uygun eylem yok.")
 
     def send_raw_packet(self):
         """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
@@ -4286,8 +4480,19 @@ class MainWindow(QMainWindow):
                     )
                 self.target_scan_button.setEnabled(True)
 
+        if command_type == "party_snapshot":
+            if success:
+                self._process_kof_party_snapshot(message.get("details") or {})
+            elif hasattr(self, "kof_party_status"):
+                self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
+
         if command_type == "skill_use":
             details = message.get("details") or {}
+            pending = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
+            if pending and success and pending["skill_name"] in (
+                "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+            ):
+                self.kof_party_resist_times[str(pending["target_id"])] = time.monotonic()
             if hasattr(self, "skill_107515_status"):
                 if success:
                     self.skill_107515_status.setText(
