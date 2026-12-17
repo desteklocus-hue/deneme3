@@ -222,6 +222,20 @@ func _on_commands_completed(
 							detail = "Hedef taramasi tamamlandi."
 						else:
 							detail = "Hedef taramasi gecersiz sonuc dondurdu."
+		elif command_type == "party_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_party_snapshot"):
+				detail = "tracker_party_snapshot metodu bulunamadi."
+			else:
+				var snapshot: Variant = scene.call("tracker_party_snapshot")
+				if snapshot is Dictionary:
+					details = snapshot
+					success = true
+					detail = "Parti snapshot alindi."
+				else:
+					detail = "Parti snapshot gecersiz sonuc dondurdu."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
