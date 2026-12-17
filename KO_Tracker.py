@@ -3058,6 +3058,19 @@ class MainWindow(QMainWindow):
         result = self.native_live_analyzer.process_native_payload(payload, direction)
         self.update_native_display(result)
         if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
+            character = result.get("character") or {}
+            class_id = int(character.get("class", 0) or 0)
+            class_prefix = str(class_id)
+            job_by_prefix = {
+                "101": "Warrior", "105": "Warrior", "106": "Warrior",
+                "201": "Warrior", "205": "Warrior", "206": "Warrior",
+                "107": "Rogue", "108": "Rogue", "207": "Rogue", "208": "Rogue",
+                "109": "Mage", "110": "Mage", "209": "Mage", "210": "Mage",
+                "111": "Priest", "112": "Priest", "211": "Priest", "212": "Priest",
+            }
+            detected_job = job_by_prefix.get(class_prefix)
+            if detected_job and self.kof_job_combo.currentText() != detected_job:
+                self.kof_job_combo.setCurrentText(detected_job)
             self.refresh_kof_tracker_ids()
         self.native_packet_count += 1
         self.packet_count += 1
@@ -4080,11 +4093,11 @@ class MainWindow(QMainWindow):
                     for name in ("Group Complete Healing", "Group Massive Healing"):
                         if self._kof_enqueue_party_skill(name, member, now):
                             return
-                if (not is_self and self.kof_party_cure_enabled.isChecked()
+                if (self.kof_party_cure_enabled.isChecked()
                         and bool(member.get("suffer_etc", False))):
                     if self._kof_enqueue_party_skill("Cure Curse", member, now):
                         return
-            elif job == "Rogue" and not is_self and self.kof_party_minor_enabled.isChecked():
+            elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
                 if percent <= heal_limit:
                     char = self.native_live_analyzer.state.character or {}
                     class_id = int(char.get("class", 0) or 0)
