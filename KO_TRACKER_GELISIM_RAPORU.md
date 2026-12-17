@@ -271,3 +271,12 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - PR: https://github.com/desteklocus-hue/deneme3/pull/2
 - PR taslak/açık durumdadır; ana dala birleştirilmemiştir.
 - Bu turda yalnızca mevcut uygulama ve istemci entegrasyon dosyaları değiştirildi; yeni Python modülü eklenmedi.
+
+
+### 10.6 Beceri eşleştirmesi için ek doğrulama
+
+- `skills.json` depo kökünde bulunduğu için hem `SkillDatabase` hem de `LiveAnalyzer` yükleyicisine aynı geri dönüş yolu eklendi: önce `data/skills.json`, yoksa kök `skills.json`.
+- KOF RealId son üç hane eşleşmesi tek başına yeterli değil; farklı sınıfların becerileri aynı adı ve RealId son ekini paylaşabiliyor. Eşleştirme artık canlı karakterin `class` ID önekiyle daraltılır.
+- Depodaki beceri verisinde destek becerilerinin sınıf bazlı karşılıkları görüldü: Rogue 107/108 ve 207/208; Mage 109/110 ve 209/210; Priest 111/112 ve 211/212. Bu değerler canlı karakterin MYINFO `class` alanıyla doğrulanmadan başka sınıfa uygulanmaz.
+- Priest Heal/Group Heal ve Rogue Minor gibi bazı parti becerileri KOF 1.0.0 `skill` kataloğunda bulunmuyor; Tracker'ın mevcut `skills.json` beceri tablosundan sınıf öneki + normalize edilmiş ad ile çözülür.
+- Statik eşleştirme kaynak kontrolüdür; oyun içi cast veya sunucu kabul testi değildir.
