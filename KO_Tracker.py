@@ -3064,9 +3064,12 @@ class MainWindow(QMainWindow):
             job_by_prefix = {
                 "101": "Warrior", "105": "Warrior", "106": "Warrior",
                 "201": "Warrior", "205": "Warrior", "206": "Warrior",
-                "107": "Rogue", "108": "Rogue", "207": "Rogue", "208": "Rogue",
-                "109": "Mage", "110": "Mage", "209": "Mage", "210": "Mage",
-                "111": "Priest", "112": "Priest", "211": "Priest", "212": "Priest",
+                "102": "Rogue", "107": "Rogue", "108": "Rogue",
+                "202": "Rogue", "207": "Rogue", "208": "Rogue",
+                "103": "Mage", "109": "Mage", "110": "Mage",
+                "203": "Mage", "209": "Mage", "210": "Mage",
+                "104": "Priest", "111": "Priest", "112": "Priest",
+                "204": "Priest", "211": "Priest", "212": "Priest",
             }
             detected_job = job_by_prefix.get(class_prefix)
             if detected_job and self.kof_job_combo.currentText() != detected_job:
