@@ -11,6 +11,9 @@ import zlib
 from urllib.parse import parse_qs
 from datetime import datetime
 import json
+import sqlite3
+import re
+import unicodedata
 import time
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -424,6 +427,184 @@ class SkillTiming:
             self.type_gates[0] = now + interval
 
         return True
+
+
+# --- KOF skill management port (kept inside this single application file) ---
+# Source: qiufeihai/kof, KOF/Migration/1.0.0.sql.
+# Skill.Id is KOF's local row id; RealId is not Tracker's full skill id.
+_KOF_SKILL_ROWS = json.loads(r'''[{"id":1,"realid":5,"type":1,"job":"Rogue","name":"Stab","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":2,"realid":6,"type":1,"job":"Rogue","name":"Stab2","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":3,"realid":600,"type":1,"job":"Rogue","name":"Jab","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":4,"realid":610,"type":1,"job":"Rogue","name":"Blood Drain","cooldown":60,"mana":20,"item":0,"itemcount":0},{"id":5,"realid":615,"type":1,"job":"Rogue","name":"Pierce","cooldown":11,"mana":0,"item":0,"itemcount":0},{"id":6,"realid":620,"type":1,"job":"Rogue","name":"Shock","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":7,"realid":635,"type":1,"job":"Rogue","name":"Thrust","cooldown":11,"mana":0,"item":0,"itemcount":0},{"id":8,"realid":640,"type":1,"job":"Rogue","name":"Cut","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":9,"realid":650,"type":1,"job":"Rogue","name":"Vampiric Touch","cooldown":60,"mana":50,"item":0,"itemcount":0},{"id":10,"realid":655,"type":1,"job":"Rogue","name":"Spike","cooldown":12,"mana":0,"item":0,"itemcount":0},{"id":11,"realid":670,"type":1,"job":"Rogue","name":"Blody Beast","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":12,"realid":675,"type":1,"job":"Rogue","name":"Blinding","cooldown":60,"mana":0,"item":0,"itemcount":0},{"id":13,"realid":3,"type":1,"job":"Rogue","name":"Archery","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":14,"realid":500,"type":1,"job":"Rogue","name":"Through Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":15,"realid":505,"type":1,"job":"Rogue","name":"Fire Arrow","cooldown":3,"mana":0,"item":391010000,"itemcount":1},{"id":16,"realid":510,"type":1,"job":"Rogue","name":"Poison Arrow","cooldown":3,"mana":0,"item":391010000,"itemcount":1},{"id":17,"realid":515,"type":1,"job":"Rogue","name":"Multiple Shot","cooldown":1,"mana":0,"item":391010000,"itemcount":3},{"id":18,"realid":520,"type":1,"job":"Rogue","name":"Guided Arrow","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":19,"realid":525,"type":1,"job":"Rogue","name":"Perfect Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":20,"realid":530,"type":1,"job":"Rogue","name":"Fire Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":21,"realid":535,"type":1,"job":"Rogue","name":"Poison Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":22,"realid":540,"type":1,"job":"Rogue","name":"Arc Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":23,"realid":545,"type":1,"job":"Rogue","name":"Explosive Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":24,"realid":550,"type":1,"job":"Rogue","name":"Viper","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":25,"realid":552,"type":1,"job":"Rogue","name":"Counter Strike","cooldown":60,"mana":0,"item":391010000,"itemcount":1},{"id":26,"realid":555,"type":1,"job":"Rogue","name":"Arrow Shower","cooldown":1,"mana":0,"item":391010000,"itemcount":5},{"id":27,"realid":557,"type":1,"job":"Rogue","name":"Shadow Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":28,"realid":560,"type":1,"job":"Rogue","name":"Shadow Hunter","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":29,"realid":562,"type":1,"job":"Rogue","name":"Ice Shot","cooldown":6,"mana":0,"item":391010000,"itemcount":1},{"id":30,"realid":566,"type":1,"job":"Rogue","name":"Lightning Shot","cooldown":6,"mana":0,"item":391010000,"itemcount":1},{"id":31,"realid":570,"type":1,"job":"Rogue","name":"Dark Pursuer","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":32,"realid":572,"type":1,"job":"Rogue","name":"Blow Arrow","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":33,"realid":580,"type":1,"job":"Rogue","name":"Blinding Strafe","cooldown":60,"mana":0,"item":391010000,"itemcount":1},{"id":34,"realid":1000,"type":1,"job":"Rogue","name":"Süper Archer","cooldown":0,"mana":200,"item":391010000,"itemcount":8},{"id":35,"realid":2,"type":2,"job":"Rogue","name":"Sprint","cooldown":9,"mana":0,"item":0,"itemcount":0},{"id":36,"realid":10,"type":2,"job":"Rogue","name":"Swift","cooldown":600,"mana":15,"item":0,"itemcount":0},{"id":37,"realid":30,"type":2,"job":"Rogue","name":"Blood of wolf","cooldown":120,"mana":30,"item":370004000,"itemcount":1},{"id":38,"realid":645,"type":2,"job":"Rogue","name":"Stealth","cooldown":80,"mana":270,"item":0,"itemcount":0},{"id":39,"realid":700,"type":2,"job":"Rogue","name":"Hide","cooldown":40,"mana":40,"item":0,"itemcount":0},{"id":40,"realid":710,"type":2,"job":"Rogue","name":"Evade","cooldown":30,"mana":40,"item":0,"itemcount":0},{"id":41,"realid":725,"type":2,"job":"Rogue","name":"Light Feet","cooldown":10,"mana":40,"item":0,"itemcount":0},{"id":42,"realid":730,"type":2,"job":"Rogue","name":"Safety","cooldown":35,"mana":80,"item":0,"itemcount":0},{"id":43,"realid":735,"type":2,"job":"Rogue","name":"Lupine Eyes","cooldown":10,"mana":15,"item":0,"itemcount":0},{"id":44,"realid":1,"type":1,"job":"Priest","name":"Stroke","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":45,"realid":6,"type":1,"job":"Priest","name":"Holy Attack","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":46,"realid":511,"type":1,"job":"Priest","name":"Collision","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":47,"realid":520,"type":1,"job":"Priest","name":"Shuddering","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":48,"realid":542,"type":1,"job":"Priest","name":"Ruin","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":49,"realid":551,"type":1,"job":"Priest","name":"Hellish","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":50,"realid":611,"type":1,"job":"Priest","name":"Wrath","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":51,"realid":620,"type":1,"job":"Priest","name":"Wield","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":52,"realid":641,"type":1,"job":"Priest","name":"Harsh","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":53,"realid":650,"type":1,"job":"Priest","name":"Collapse","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":54,"realid":712,"type":1,"job":"Priest","name":"Tilt","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":55,"realid":721,"type":1,"job":"Priest","name":"Bloody","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":56,"realid":739,"type":1,"job":"Priest","name":"Raving Edge","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":57,"realid":750,"type":1,"job":"Priest","name":"Hades","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":58,"realid":802,"type":1,"job":"Priest","name":"Judgement","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":59,"realid":815,"type":1,"job":"Priest","name":"Helis","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":60,"realid":4,"type":2,"job":"Priest","name":"Strength","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":61,"realid":12,"type":2,"job":"Priest","name":"Prayer of Cronos","cooldown":10,"mana":0,"item":389046000,"itemcount":1},{"id":62,"realid":20,"type":2,"job":"Priest","name":"Prayer of god’s power","cooldown":10,"mana":0,"item":389026000,"itemcount":1},{"id":63,"realid":529,"type":2,"job":"Priest","name":"Blasting","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":64,"realid":629,"type":2,"job":"Priest","name":"Wildness","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":65,"realid":729,"type":2,"job":"Priest","name":"Eruption","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":66,"realid":703,"type":1,"job":"Priest","name":"Malice","cooldown":11,"mana":40,"item":0,"itemcount":0},{"id":67,"realid":715,"type":1,"job":"Priest","name":"Confusion","cooldown":13,"mana":80,"item":0,"itemcount":0},{"id":68,"realid":724,"type":1,"job":"Priest","name":"Slow","cooldown":13,"mana":120,"item":0,"itemcount":0},{"id":69,"realid":727,"type":1,"job":"Priest","name":"Reverse Life","cooldown":13,"mana":50,"item":0,"itemcount":0},{"id":70,"realid":730,"type":1,"job":"Priest","name":"Sleep Wing","cooldown":13,"mana":120,"item":0,"itemcount":0},{"id":71,"realid":745,"type":1,"job":"Priest","name":"Parasite","cooldown":13,"mana":100,"item":0,"itemcount":0},{"id":72,"realid":751,"type":1,"job":"Priest","name":"Sleep Carpet","cooldown":15,"mana":240,"item":0,"itemcount":0},{"id":73,"realid":757,"type":1,"job":"Priest","name":"Torment","cooldown":15,"mana":150,"item":0,"itemcount":0},{"id":74,"realid":760,"type":1,"job":"Priest","name":"Massive","cooldown":18,"mana":180,"item":0,"itemcount":0},{"id":75,"realid":3,"type":1,"job":"Warrior","name":"Slash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":76,"realid":5,"type":1,"job":"Warrior","name":"Crash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":77,"realid":9,"type":1,"job":"Warrior","name":"Piercing","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":78,"realid":10,"type":1,"job":"Warrior","name":"Whipping","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":79,"realid":500,"type":1,"job":"Warrior","name":"Hash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":80,"realid":505,"type":1,"job":"Warrior","name":"Hoodwink","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":81,"realid":510,"type":1,"job":"Warrior","name":"Shear","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":82,"realid":515,"type":1,"job":"Warrior","name":"Pierce","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":83,"realid":525,"type":1,"job":"Warrior","name":"Carwing","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":84,"realid":530,"type":1,"job":"Warrior","name":"Sever","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":85,"realid":535,"type":1,"job":"Warrior","name":"Prick","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":86,"realid":540,"type":1,"job":"Warrior","name":"Multiple Shock","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":87,"realid":545,"type":1,"job":"Warrior","name":"Cleave","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":88,"realid":550,"type":1,"job":"Warrior","name":"Mangling","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":89,"realid":555,"type":1,"job":"Warrior","name":"Thrust","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":90,"realid":557,"type":1,"job":"Warrior","name":"Sword Aura","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":91,"realid":560,"type":1,"job":"Warrior","name":"Sword Dancing","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":92,"realid":570,"type":1,"job":"Warrior","name":"Howling Sword","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":93,"realid":575,"type":1,"job":"Warrior","name":"Blooding","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":94,"realid":580,"type":1,"job":"Warrior","name":"Hell Blade","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":95,"realid":2,"type":2,"job":"Warrior","name":"Sprint","cooldown":9,"mana":5,"item":0,"itemcount":0},{"id":96,"realid":7,"type":2,"job":"Warrior","name":"Defense","cooldown":0,"mana":4,"item":0,"itemcount":0},{"id":97,"realid":705,"type":2,"job":"Warrior","name":"Gain","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":98,"realid":503,"type":1,"job":"Mage","name":"Burn","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":99,"realid":509,"type":1,"job":"Mage","name":"Blaze","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":100,"realid":515,"type":1,"job":"Mage","name":"Fire Ball","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":101,"realid":518,"type":1,"job":"Mage","name":"Ignition","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":102,"realid":527,"type":1,"job":"Mage","name":"Fire Spear","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":103,"realid":533,"type":1,"job":"Mage","name":"Fire Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":104,"realid":535,"type":1,"job":"Mage","name":"Fire Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":105,"realid":539,"type":1,"job":"Mage","name":"Hell Fire","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":106,"realid":543,"type":1,"job":"Mage","name":"Specter Of Fire","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":107,"realid":551,"type":1,"job":"Mage","name":"Pillar Of Fire","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":108,"realid":554,"type":1,"job":"Mage","name":"Fire Thorn","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":109,"realid":556,"type":1,"job":"Mage","name":"Manes Of Fire","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":110,"realid":557,"type":1,"job":"Mage","name":"Fire Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":111,"realid":542,"type":1,"job":"Mage","name":"Flame Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":112,"realid":545,"type":1,"job":"Mage","name":"Inferno","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":113,"realid":560,"type":1,"job":"Mage","name":"Super Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":114,"realid":570,"type":1,"job":"Mage","name":"Incineration","cooldown":22,"mana":0,"item":0,"itemcount":0},{"id":115,"realid":571,"type":1,"job":"Mage","name":"Meteor Fall","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":116,"realid":603,"type":1,"job":"Mage","name":"Freeze","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":117,"realid":609,"type":1,"job":"Mage","name":"Chill","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":118,"realid":618,"type":1,"job":"Mage","name":"Solid","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":119,"realid":627,"type":1,"job":"Mage","name":"Ice Orb","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":120,"realid":633,"type":1,"job":"Mage","name":"Ice Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":121,"realid":635,"type":1,"job":"Mage","name":"Ice Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":122,"realid":639,"type":1,"job":"Mage","name":"Frostbite","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":123,"realid":642,"type":1,"job":"Mage","name":"Frozen Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":124,"realid":643,"type":1,"job":"Mage","name":"Specter Of Ice","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":125,"realid":645,"type":1,"job":"Mage","name":"Blizzard","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":126,"realid":651,"type":1,"job":"Mage","name":"Ice Comet","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":127,"realid":656,"type":1,"job":"Mage","name":"Manes Of Ice","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":128,"realid":657,"type":1,"job":"Mage","name":"Ice Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":129,"realid":660,"type":1,"job":"Mage","name":"Frost Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":130,"realid":671,"type":1,"job":"Mage","name":"Ice Storm","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":131,"realid":703,"type":1,"job":"Mage","name":"Charge","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":132,"realid":709,"type":1,"job":"Mage","name":"Counter Spell","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":133,"realid":715,"type":1,"job":"Mage","name":"Lightining","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":134,"realid":718,"type":1,"job":"Mage","name":"Static Hemispher","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":135,"realid":727,"type":1,"job":"Mage","name":"Thunder","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":136,"realid":733,"type":1,"job":"Mage","name":"Thunder Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":137,"realid":735,"type":1,"job":"Mage","name":"Thunder Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":138,"realid":742,"type":1,"job":"Mage","name":"Charged Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":139,"realid":745,"type":1,"job":"Mage","name":"Thundercloud","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":140,"realid":743,"type":1,"job":"Mage","name":"Specter Of Thunder","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":141,"realid":751,"type":1,"job":"Mage","name":"Static Orb","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":142,"realid":754,"type":1,"job":"Mage","name":"Static Thorn","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":143,"realid":756,"type":1,"job":"Mage","name":"Manes Of Thunder","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":144,"realid":757,"type":1,"job":"Mage","name":"Thunder Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":145,"realid":760,"type":1,"job":"Mage","name":"Static Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":146,"realid":771,"type":1,"job":"Mage","name":"Chain Lightning","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":147,"realid":506,"type":2,"job":"Mage","name":"Resist Fire","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":148,"realid":524,"type":2,"job":"Mage","name":"Endure Fire","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":149,"realid":548,"type":2,"job":"Mage","name":"Immunity Fire","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":150,"realid":606,"type":2,"job":"Mage","name":"Resist Cold","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":151,"realid":612,"type":2,"job":"Mage","name":"Frozen Armor","cooldown":0,"mana":40,"item":0,"itemcount":0},{"id":152,"realid":624,"type":2,"job":"Mage","name":"Endure Cold","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":153,"realid":648,"type":2,"job":"Mage","name":"Immunity Cold","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":154,"realid":706,"type":2,"job":"Mage","name":"Resist Lightning","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":155,"realid":724,"type":2,"job":"Mage","name":"Endure Lightning","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":156,"realid":748,"type":2,"job":"Mage","name":"Immunity Lightning","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":157,"realid":675,"type":2,"job":"Priest","name":"Superioris","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":158,"realid":674,"type":2,"job":"Priest","name":"Insensibility Guard","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":159,"realid":670,"type":2,"job":"Priest","name":"Imposingness","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":160,"realid":660,"type":2,"job":"Priest","name":"Insensibility Peel","cooldown":0,"mana":150,"item":0,"itemcount":0},{"id":161,"realid":657,"type":2,"job":"Priest","name":"Massiveness","cooldown":0,"mana":360,"item":0,"itemcount":0},{"id":162,"realid":655,"type":2,"job":"Priest","name":"Heapness","cooldown":0,"mana":300,"item":0,"itemcount":0},{"id":163,"realid":654,"type":2,"job":"Priest","name":"Undying","cooldown":0,"mana":240,"item":0,"itemcount":0},{"id":164,"realid":651,"type":2,"job":"Priest","name":"Insensibility Protector","cooldown":0,"mana":100,"item":0,"itemcount":0},{"id":165,"realid":645,"type":2,"job":"Priest","name":"Fresh Mind","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":166,"realid":642,"type":2,"job":"Priest","name":"Mightness","cooldown":0,"mana":240,"item":0,"itemcount":0},{"id":167,"realid":639,"type":2,"job":"Priest","name":"Insensibility Barrier","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":168,"realid":636,"type":2,"job":"Priest","name":"Calm Mind","cooldown":0,"mana":45,"item":0,"itemcount":0},{"id":169,"realid":633,"type":2,"job":"Priest","name":"Hardness","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":170,"realid":630,"type":2,"job":"Priest","name":"Insensibility Shield","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":171,"realid":627,"type":2,"job":"Priest","name":"Bright Mind","cooldown":0,"mana":30,"item":0,"itemcount":0},{"id":172,"realid":624,"type":2,"job":"Priest","name":"Strong","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":173,"realid":621,"type":2,"job":"Priest","name":"Insensibility Armor","cooldown":0,"mana":40,"item":0,"itemcount":0},{"id":174,"realid":615,"type":2,"job":"Priest","name":"Brave","cooldown":0,"mana":30,"item":0,"itemcount":0},{"id":175,"realid":612,"type":2,"job":"Priest","name":"Insensibility Shell","cooldown":0,"mana":20,"item":0,"itemcount":0},{"id":176,"realid":609,"type":2,"job":"Priest","name":"Resist All","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":177,"realid":606,"type":2,"job":"Priest","name":"Grace","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":178,"realid":603,"type":2,"job":"Priest","name":"Insensibility Skin","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":179,"realid":4,"type":2,"job":"Priest","name":"Strength","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":180,"realid":525,"type":2,"job":"Priest","name":"Cure Curse","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":181,"realid":535,"type":2,"job":"Priest","name":"Cure Disease","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":182,"realid":4,"type":3,"job":"Mage","name":"Summon Friend","cooldown":1,"mana":5,"item":0,"itemcount":0}]''')
+
+
+def _kof_normalize_name(value):
+    value = unicodedata.normalize("NFKD", str(value or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+class KofSkillCatalog:
+    def __init__(self, tracker_skills=None):
+        self.skills = [dict(row) for row in _KOF_SKILL_ROWS]
+        self.tracker_skills = tracker_skills or {}
+
+    def jobs(self):
+        return sorted({row["job"] for row in self.skills})
+
+    def by_job(self, job):
+        return [row for row in self.skills if row["job"].casefold() == str(job).casefold()]
+
+    def tracker_candidates(self, skill):
+        wanted_name = _kof_normalize_name(skill.get("name", ""))
+        suffix = f'{int(skill.get("realid", 0)) % 1000:03d}'
+        found = []
+        for raw_id, entry in self.tracker_skills.items():
+            full_id = int(raw_id)
+            if str(full_id).endswith(suffix) and _kof_normalize_name(entry.get("name", "")) == wanted_name:
+                found.append(full_id)
+        return sorted(set(found))
+
+
+class KofSkillBarStore:
+    """KOF SkillBar persistence; tracker_skill_id is an integration-only mapping."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(self.path))
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS kof_skillbar (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user TEXT NOT NULL,
+                skillid INTEGER NOT NULL,
+                skilltype INTEGER NOT NULL,
+                usetime INTEGER NOT NULL DEFAULT 0,
+                platform TEXT NOT NULL,
+                tracker_skill_id INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(user, skillid)
+            )
+        """)
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(kof_skillbar)")}
+        if "tracker_skill_id" not in columns:
+            self.db.execute("ALTER TABLE kof_skillbar ADD COLUMN tracker_skill_id INTEGER NOT NULL DEFAULT 0")
+        self.db.commit()
+
+    def list(self, user, platform):
+        rows = self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND platform=? ORDER BY skillid DESC",
+            (str(user), str(platform))
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def add(self, user, skill, tracker_skill_id, platform="MYKORETRO"):
+        # KOF duplicate semantics: same user + KOF Skill.Id, platform is not part of duplicate check.
+        existing = self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND skillid=? LIMIT 1",
+            (str(user), int(skill["id"]))
+        ).fetchone()
+        if existing:
+            return dict(existing), False
+        self.db.execute(
+            """INSERT INTO kof_skillbar
+               (user, skillid, skilltype, usetime, platform, tracker_skill_id)
+               VALUES (?, ?, ?, 0, ?, ?)""",
+            (str(user), int(skill["id"]), int(skill["type"]), str(platform), int(tracker_skill_id))
+        )
+        self.db.commit()
+        return dict(self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND skillid=? LIMIT 1",
+            (str(user), int(skill["id"]))
+        ).fetchone()), True
+
+    def remove(self, user, skill_id):
+        self.db.execute(
+            "DELETE FROM kof_skillbar WHERE user=? AND skillid=?",
+            (str(user), int(skill_id))
+        )
+        self.db.commit()
+
+    def record_use(self, user, skill_id, now_ms=None):
+        stamp = int(time.monotonic() * 1000) if now_ms is None else int(now_ms)
+        self.db.execute(
+            "UPDATE kof_skillbar SET usetime=? WHERE user=? AND skillid=?",
+            (stamp, str(user), int(skill_id))
+        )
+        self.db.commit()
+
+    def close(self):
+        self.db.close()
+
+
+def kof_skill_ready(skill, bar_entry, now_ms=None, wait_time=True):
+    now_ms = int(time.monotonic() * 1000) if now_ms is None else int(now_ms)
+    if int(skill.get("type", 0)) == 2 and not wait_time:
+        return True
+    cooldown_ms = int(skill.get("cooldown", 0)) * 1000
+    return cooldown_ms == 0 or now_ms > int(bar_entry.get("usetime", 0)) + cooldown_ms
+
+
+# KOF Mage: deliberately one shared MemberResistTime for Lightning/Flame/Glacier.
+_KOF_MAGE_RESIST_ORDER = (
+    ("lightning", "Immunity Lightning"),
+    ("flame", "Immunity Fire"),
+    ("glacier", "Immunity Cold"),
+)
+_KOF_MAGE_RESIST_INTERVAL_MS = 305000
+_KOF_MAGE_RESIST_RANGE = 30
+_KOF_MAGE_SUMMON_DISTANCE = 50
+
+
+def kof_mage_resist_cycle(enabled, member_resist_time_ms, now_ms,
+                          member_base_found, member_distance, is_self,
+                          has_skill, use_skill):
+    shared_time = int(member_resist_time_ms)
+    attempted = []
+    for option, skill_name in _KOF_MAGE_RESIST_ORDER:
+        if not enabled.get(option, False):
+            continue
+        if not int(now_ms) > shared_time + _KOF_MAGE_RESIST_INTERVAL_MS:
+            continue
+        if not (member_base_found or is_self):
+            continue
+        if not (float(member_distance) < _KOF_MAGE_RESIST_RANGE or is_self):
+            continue
+        if not has_skill(skill_name):
+            continue
+        attempted.append(skill_name)
+        if use_skill(skill_name):
+            shared_time = int(now_ms)
+    return shared_time, attempted
+
+
+def kof_mage_summon_friend_due(enabled, is_self, member_base_found, member_distance):
+    return bool(enabled and not is_self and (
+        not member_base_found or float(member_distance) > _KOF_MAGE_SUMMON_DISTANCE
+    ))
+
+
+def kof_rogue_party_minor_due(enabled, allowed_member, hp, max_hp, threshold):
+    if int(max_hp) <= 0:
+        return False
+    return bool(enabled and allowed_member and (int(hp) * 100 / int(max_hp)) <= int(threshold))
+
+
+def kof_priest_group_heal_due(enabled, allowed_member, hp, max_hp,
+                              threshold, party_count, required_members):
+    if int(max_hp) <= 0:
+        return False
+    return bool(
+        enabled and allowed_member
+        and (int(hp) * 100 / int(max_hp)) <= int(threshold)
+        and int(party_count) >= int(required_members)
+    )
+
+
+def kof_priest_cure_skills(enabled_curse, enabled_disease, cure_flag):
+    result = []
+    if enabled_curse and int(cure_flag) == 256:
+        result.append("Cure Curse")
+    if enabled_disease and int(cure_flag) in (257, 1, 65536):
+        result.append("Cure Disease")
+    return tuple(result)
+
 
 # --- core/state.py ---
 class GameState:
@@ -2491,6 +2672,11 @@ class MainWindow(QMainWindow):
 
         self.capture_service = None
         self.native_live_analyzer = LiveAnalyzer()
+        self.kof_skill_catalog = KofSkillCatalog(self.native_live_analyzer.skills)
+        self.kof_skillbar_store = KofSkillBarStore(
+            Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
+        )
+        self.kof_skillbar_platform = "MYKORETRO"
         self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
@@ -3455,6 +3641,55 @@ class MainWindow(QMainWindow):
         skill_layout.addWidget(self.skill_107515_status)
         layout.addWidget(skill_box)
 
+        # KOF beceri cubugu: sinif katalugu + karaktere ait secili beceriler.
+        kof_box = QFrame()
+        kof_box.setObjectName("Card")
+        kof_layout = QVBoxLayout(kof_box)
+        kof_layout.setContentsMargins(16, 14, 16, 14)
+        kof_layout.setSpacing(8)
+        kof_title = QLabel("KOF Beceri Yonetimi")
+        kof_title.setObjectName("CardTitle")
+        kof_layout.addWidget(kof_title)
+
+        kof_row = QHBoxLayout()
+        self.kof_job_combo = QComboBox()
+        self.kof_job_combo.addItems(self.kof_skill_catalog.jobs())
+        self.kof_job_combo.currentIndexChanged.connect(self.refresh_kof_skill_choices)
+        self.kof_skill_combo = QComboBox()
+        self.kof_skill_combo.currentIndexChanged.connect(self.refresh_kof_tracker_ids)
+        self.kof_tracker_id_combo = QComboBox()
+        self.kof_add_skill_button = QPushButton("BECERI CUBUGUNA EKLE")
+        self.kof_add_skill_button.setObjectName("Action")
+        self.kof_add_skill_button.clicked.connect(self.add_kof_skill_to_bar)
+        kof_row.addWidget(self.kof_job_combo, 1)
+        kof_row.addWidget(self.kof_skill_combo, 2)
+        kof_row.addWidget(self.kof_tracker_id_combo, 1)
+        kof_row.addWidget(self.kof_add_skill_button)
+        kof_layout.addLayout(kof_row)
+
+        self.kof_skillbar_combo = QComboBox()
+        self.kof_remove_skill_button = QPushButton("SECILIYI KALDIR")
+        self.kof_remove_skill_button.clicked.connect(self.remove_kof_skill_from_bar)
+        self.kof_use_skill_button = QPushButton("GODOT NORMAL YOLUYLA KULLAN")
+        self.kof_use_skill_button.setObjectName("Action")
+        self.kof_use_skill_button.clicked.connect(self.request_kof_skill_from_bar)
+        kof_actions = QHBoxLayout()
+        kof_actions.addWidget(self.kof_skillbar_combo, 1)
+        kof_actions.addWidget(self.kof_remove_skill_button)
+        kof_actions.addWidget(self.kof_use_skill_button)
+        kof_layout.addLayout(kof_actions)
+
+        self.kof_skillbar_status = QLabel(
+            "KOF skillbar mantigi tek dosyaya tasindi. KOF RealId, Tracker tam skill ID'si degildir; "
+            "birden fazla aday varsa tam ID acikca secilmelidir."
+        )
+        self.kof_skillbar_status.setObjectName("Subtitle")
+        self.kof_skillbar_status.setWordWrap(True)
+        kof_layout.addWidget(self.kof_skillbar_status)
+        layout.addWidget(kof_box)
+        self.refresh_kof_skill_choices()
+        self.refresh_kof_skillbar()
+
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -3563,6 +3798,99 @@ class MainWindow(QMainWindow):
 
 
 
+
+    def _kof_profile_key(self):
+        character = self.native_live_analyzer.state.character or {}
+        return str(character.get("id") or character.get("name") or "default")
+
+    def refresh_kof_skill_choices(self, *_args):
+        if not hasattr(self, "kof_skill_combo"):
+            return
+        self.kof_skill_combo.clear()
+        job = self.kof_job_combo.currentText()
+        for skill in self.kof_skill_catalog.by_job(job):
+            label = f'{skill["name"]} | RealId {skill["realid"]} | CD {skill["cooldown"]}s'
+            self.kof_skill_combo.addItem(label, skill["id"])
+        self.refresh_kof_tracker_ids()
+
+    def refresh_kof_tracker_ids(self, *_args):
+        if not hasattr(self, "kof_tracker_id_combo"):
+            return
+        self.kof_tracker_id_combo.clear()
+        skill_id = self.kof_skill_combo.currentData()
+        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
+        if not skill:
+            return
+        candidates = self.kof_skill_catalog.tracker_candidates(skill)
+        for full_id in candidates:
+            self.kof_tracker_id_combo.addItem(str(full_id), full_id)
+        if not candidates:
+            self.kof_tracker_id_combo.addItem("Tracker ID eslesmesi yok", 0)
+
+    def refresh_kof_skillbar(self):
+        if not hasattr(self, "kof_skillbar_combo"):
+            return
+        self.kof_skillbar_combo.clear()
+        rows = self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        )
+        for row in rows:
+            skill = next((item for item in self.kof_skill_catalog.skills
+                          if item["id"] == row["skillid"]), None)
+            name = skill["name"] if skill else f'KOF Skill {row["skillid"]}'
+            label = f'{name} | Tracker {row["tracker_skill_id"]} | Type {row["skilltype"]}'
+            self.kof_skillbar_combo.addItem(label, row["skillid"])
+
+    def add_kof_skill_to_bar(self):
+        skill_id = self.kof_skill_combo.currentData()
+        tracker_id = self.kof_tracker_id_combo.currentData()
+        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
+        if not skill or not tracker_id:
+            self.kof_skillbar_status.setText(
+                "Bu beceri icin kesin Tracker ID eslesmesi yok. ID'yi otomatik tahmin etmiyorum."
+            )
+            return
+        row, added = self.kof_skillbar_store.add(
+            self._kof_profile_key(), skill, int(tracker_id), self.kof_skillbar_platform
+        )
+        self.refresh_kof_skillbar()
+        self.kof_skillbar_status.setText(
+            "KOF skillbar kaydi eklendi." if added else
+            "Bu KOF becerisi skillbar'da zaten kayitli; KOF duplicate davranisi korundu."
+        )
+
+    def remove_kof_skill_from_bar(self):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            return
+        self.kof_skillbar_store.remove(self._kof_profile_key(), int(skill_id))
+        self.refresh_kof_skillbar()
+        self.kof_skillbar_status.setText("Secili beceri skillbar'dan kaldirildi.")
+
+    def request_kof_skill_from_bar(self):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            self.kof_skillbar_status.setText("Once skillbar'a bir beceri ekle.")
+            return
+        row = next((item for item in self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        ) if item["skillid"] == int(skill_id)), None)
+        if not row or int(row.get("tracker_skill_id", 0)) <= 0:
+            self.kof_skillbar_status.setText("Secili becerinin Tracker ID eslesmesi eksik.")
+            return
+        target_id = getattr(self, "last_scanned_target_id", None)
+        if target_id is None:
+            target = self.native_live_analyzer.state.target or {}
+            target_id = target.get("id")
+        if target_id is None or int(target_id) < 0:
+            self.kof_skillbar_status.setText("Once gecerli hedef taramasi yap veya hedef sec.")
+            return
+        payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
+        command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        self.kof_skillbar_status.setText(
+            f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
+        )
+        print(f"[KOF SKILLBAR] Komut kuyruga alindi: {command_id} | {payload}")
 
     def send_raw_packet(self):
         """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
@@ -4079,6 +4407,9 @@ class MainWindow(QMainWindow):
 
         if self.tracker_server is not None:
             self.tracker_server.close()
+
+        if hasattr(self, "kof_skillbar_store"):
+            self.kof_skillbar_store.close()
 
         print("[KO_TRACKER] Sunucular kapatildi.")
         event.accept()
