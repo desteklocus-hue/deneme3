@@ -2771,6 +2771,7 @@ class MainWindow(QMainWindow):
         self.update_auto_loot_panel()
         QTimer.singleShot(1500, self.send_bridge_ping)
         self.kof_party_snapshot = []
+        self.kof_party_snapshot_command_id = None
         self.kof_party_pending = {}
         self.kof_party_last_action = 0.0
         self.kof_party_resist_times = {}
@@ -4023,8 +4024,12 @@ class MainWindow(QMainWindow):
             self.kof_party_status.setText("Kapali.")
 
     def request_kof_party_snapshot(self):
-        if hasattr(self, "kof_party_enabled") and self.kof_party_enabled.isChecked():
-            self.tracker_server.enqueue_command("party_snapshot", {})
+        if (hasattr(self, "kof_party_enabled")
+                and self.kof_party_enabled.isChecked()
+                and self.kof_party_snapshot_command_id is None):
+            self.kof_party_snapshot_command_id = self.tracker_server.enqueue_command(
+                "party_snapshot", {}
+            )
 
     def _kof_find_tracker_skill(self, job, skill_name):
         character = self.native_live_analyzer.state.character or {}
@@ -4552,12 +4557,15 @@ class MainWindow(QMainWindow):
                 self.target_scan_button.setEnabled(True)
 
         if command_type == "party_snapshot":
+            self.kof_party_snapshot_command_id = None
             if success:
                 self._process_kof_party_snapshot(message.get("details") or {})
             elif hasattr(self, "kof_party_status"):
                 self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
 
-        if command_type == "command_timeout":
+        if message.get("type") == "command_timeout":
+            if command_type == "party_snapshot":
+                self.kof_party_snapshot_command_id = None
             timed_out = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
             if timed_out:
                 self.kof_party_skill_cooldowns.pop(int(timed_out["skill_id"]), None)
