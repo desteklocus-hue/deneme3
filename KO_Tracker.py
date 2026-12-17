@@ -4094,7 +4094,7 @@ class MainWindow(QMainWindow):
             hp, max_hp = int(member.get("hp", 0)), int(member.get("max_hp", 0))
             if max_hp <= 0:
                 continue
-            percent = hp * 100.0 / max_hp
+            percent = round(hp * 100.0 / max_hp)
             is_self = bool(member.get("is_self", False))
             member_id = int(member.get("id", -1))
             if job == "Priest":
