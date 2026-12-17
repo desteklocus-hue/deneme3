@@ -2775,6 +2775,7 @@ class MainWindow(QMainWindow):
         self.kof_party_last_action = 0.0
         self.kof_party_resist_times = {}
         self.kof_party_skill_cooldowns = {}
+        self.kof_last_class_id = 0
         self.kof_party_timer = QTimer(self)
         self.kof_party_timer.setInterval(1000)
         self.kof_party_timer.timeout.connect(self.request_kof_party_snapshot)
@@ -3060,21 +3061,24 @@ class MainWindow(QMainWindow):
         if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
             character = result.get("character") or {}
             class_id = int(character.get("class", 0) or 0)
-            class_prefix = str(class_id)
-            job_by_prefix = {
-                "101": "Warrior", "105": "Warrior", "106": "Warrior",
-                "201": "Warrior", "205": "Warrior", "206": "Warrior",
-                "102": "Rogue", "107": "Rogue", "108": "Rogue",
-                "202": "Rogue", "207": "Rogue", "208": "Rogue",
-                "103": "Mage", "109": "Mage", "110": "Mage",
-                "203": "Mage", "209": "Mage", "210": "Mage",
-                "104": "Priest", "111": "Priest", "112": "Priest",
-                "204": "Priest", "211": "Priest", "212": "Priest",
-            }
-            detected_job = job_by_prefix.get(class_prefix)
-            if detected_job and self.kof_job_combo.currentText() != detected_job:
-                self.kof_job_combo.setCurrentText(detected_job)
-            self.refresh_kof_tracker_ids()
+            if class_id > 0 and class_id != self.kof_last_class_id:
+                self.kof_last_class_id = class_id
+                class_prefix = str(class_id)
+                job_by_prefix = {
+                    "101": "Warrior", "105": "Warrior", "106": "Warrior",
+                    "201": "Warrior", "205": "Warrior", "206": "Warrior",
+                    "102": "Rogue", "107": "Rogue", "108": "Rogue",
+                    "202": "Rogue", "207": "Rogue", "208": "Rogue",
+                    "103": "Mage", "109": "Mage", "110": "Mage",
+                    "203": "Mage", "209": "Mage", "210": "Mage",
+                    "104": "Priest", "111": "Priest", "112": "Priest",
+                    "204": "Priest", "211": "Priest", "212": "Priest",
+                }
+                detected_job = job_by_prefix.get(class_prefix)
+                if detected_job and self.kof_job_combo.currentText() != detected_job:
+                    self.kof_job_combo.setCurrentText(detected_job)
+                else:
+                    self.refresh_kof_tracker_ids()
         self.native_packet_count += 1
         self.packet_count += 1
 
