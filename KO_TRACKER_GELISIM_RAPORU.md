@@ -295,3 +295,14 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - Parti snapshot isteği için tek-uçuş kilidi eklendi. Önceki snapshot yanıtlanmadan yeni `party_snapshot` komutu kuyruğa eklenmez; böylece gecikmiş köprüde istek kuyruğunun saniyede birikmesi önlenir.
 - Timeout mesajının `type` alanı `command_timeout`, `command_type` alanı ise zaman aşımına uğrayan asıl komuttur. Önceki kontrol yanlış alana baktığı için bekleyen beceri/cooldown temizliği çalışmıyordu; koşul `message["type"]` üzerinden düzeltildi.
 - Bu düzeltme statik kaynak incelemesidir; bağlantı kopması ve gecikme senaryoları canlı test edilmedi.
+
+### 10.8 Bağımsız HP/MP iksir otomasyonu
+
+- Tracker otomasyon ekranına ayrı HP ve MP iksir anahtarları, eşik yüzdeleri ve iksir türü seçicileri eklendi.
+- KOF `ProtectionEvent()` davranışına göre varsayılan eşikler HP %75 ve MP %25; kontrol aralığı 2 saniyedir.
+- Otomatik seçim sırası KOF kaynağındaki gibi Quest iksiri, ardından standart iksir şeklindedir. Manuel seçimde standart, Ibex HP, Crisis MP, Premium HP/MP ve tekil standart iksir türleri sunulur.
+- `tracker_bridge.gd` içine `survival_snapshot` ve `tracker_use_item` komutları eklendi.
+- `ingame.gd` içinde `tracker_survival_snapshot()` HP/MP ve envanter miktarlarını salt-okunur döndürür. `tracker_use_item(item_id)` envanterdeki item'i bulur, `_usable_item_skill()` ile item `effect1` becerisini çözer ve mevcut `tracker_use_skill()` kuyruğuna verir.
+- Ham paket üretilmez; Genie kullanılmaz; Minor/Party Minor koduna dokunulmadı.
+- Ayrıntılı rapor: `reports/HP_MP_POTION_AUTOMATION_REPORT.md`.
+- Kaynak değişiklikleri GitHub dalına yazıldı. Canlı oyun testi, Python syntax kontrolü ve Godot parser/derleme kontrolü henüz yapılmadı. Bridge kabul yanıtı sunucunun iksiri tükettiğini kanıtlamaz.
