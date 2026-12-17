@@ -3774,7 +3774,7 @@ class MainWindow(QMainWindow):
         self.kof_party_group_count.addItems([str(v) for v in range(2, 9)])
         self.kof_party_group_count.setCurrentText("3")
         self.kof_party_heal_skill = QComboBox()
-        self.kof_party_heal_skill.addItem("Otomatik / Complete Healing", "Complete Healing")
+        self.kof_party_heal_skill.addItem("Complete Healing (varsayilan)", "Complete Healing")
         heal_names = sorted({
             str(entry.get("name", ""))
             for entry in self.native_live_analyzer.skills.values()
