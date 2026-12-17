@@ -22,9 +22,10 @@ class KofSkillBarStoreTests(unittest.TestCase):
             store = KofSkillBarStore(Path(tmp) / "skillbar.sqlite3")
             store.set_skillbar("char-a", 10, 1, "USKO")
             store.set_skillbar("char-b", 10, 2, "USKO")
+            # KOF SetSkillBar duplicate detection ignores platform for the same user.
             store.set_skillbar("char-a", 10, 2, "JPKO")
             self.assertEqual(len(store.get_skillbar_list("char-a", "USKO")), 1)
-            self.assertEqual(len(store.get_skillbar_list("char-a", "JPKO")), 1)
+            self.assertEqual(len(store.get_skillbar_list("char-a", "JPKO")), 0)
             self.assertEqual(len(store.get_skillbar_list("char-b", "USKO")), 1)
             store.delete_skillbar("char-a", 10, "USKO")
             self.assertIsNone(store.get_skillbar("char-a", 10, "USKO"))
