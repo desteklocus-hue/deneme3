@@ -3992,6 +3992,15 @@ class MainWindow(QMainWindow):
             target_id = -1
         payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
         command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        self.kof_party_pending[command_id] = {
+            "skill_id": int(row["tracker_skill_id"]),
+            "kof_skill_id": int(row["skillid"]),
+            "skill_name": str((self.native_live_analyzer.skills.get(
+                str(row["tracker_skill_id"]), {}
+            ) or {}).get("name", "KOF skill")),
+            "target_id": int(target_id),
+            "member_name": "manual"
+        }
         self.kof_skillbar_status.setText(
             f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
         )
@@ -4043,7 +4052,9 @@ class MainWindow(QMainWindow):
         payload = {"skill_id": int(skill_id), "target_id": target_id}
         command_id = self.tracker_server.enqueue_command("skill_use", payload)
         self.kof_party_pending[command_id] = {
-            "skill_id": int(skill_id), "skill_name": skill_name,
+            "skill_id": int(skill_id),
+            "kof_skill_id": int(rows[0]["id"]) if rows else None,
+            "skill_name": skill_name,
             "target_id": target_id, "member_name": str(member.get("name", ""))
         }
         self.kof_party_skill_cooldowns[skill_id] = now
@@ -4542,10 +4553,26 @@ class MainWindow(QMainWindow):
         if command_type == "skill_use":
             details = message.get("details") or {}
             pending = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
-            if pending and success and pending["skill_name"] in (
-                "Immunity Lightning", "Immunity Fire", "Immunity Cold"
-            ):
-                self.kof_party_resist_times[str(pending["target_id"])] = time.monotonic()
+            if pending and success:
+                skill_id = int(pending["skill_id"])
+                if pending.get("kof_skill_id") is not None:
+                    self.kof_skillbar_store.record_use(
+                        self._kof_profile_key(), int(pending["kof_skill_id"])
+                    )
+                if pending["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times[str(pending["target_id"])] = time.monotonic()
+                if hasattr(self, "kof_skillbar_status") and pending.get("member_name") == "manual":
+                    self.kof_skillbar_status.setText(
+                        "Godot beceri istegini kabul etti; oyun ici cast sonucu ayrica dogrulanmali."
+                    )
+            elif pending:
+                self.kof_party_skill_cooldowns.pop(int(pending["skill_id"]), None)
+                if pending["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times.pop(str(pending["target_id"]), None)
             if hasattr(self, "skill_107515_status"):
                 if success:
                     self.skill_107515_status.setText(
