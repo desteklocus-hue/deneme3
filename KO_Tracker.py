@@ -31,7 +31,7 @@ from PySide6.QtNetwork import QHostAddress, QTcpServer, QTcpSocket
 from PySide6.QtWebSockets import QWebSocketServer
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QFrame, QStackedWidget,
+    QLabel, QPushButton, QFrame, QStackedWidget, QTabWidget,
     QTableWidget, QTableWidgetItem, QHeaderView, QCheckBox,
     QLineEdit, QMessageBox, QComboBox
 )
@@ -2691,7 +2691,19 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("KO_Tracker")
         self.resize(1280, 800)
         self.setMinimumSize(1000, 650)
-        self.setStyleSheet(STYLE)
+        self.setStyleSheet(STYLE + """
+            QTabWidget#MainTabs::pane, QTabWidget#DetailTabs::pane {
+                border: 1px solid #2d3b4e; background: #141e2a; top: -1px;
+            }
+            QTabBar::tab {
+                background: #1a2635; color: #aab7c9; padding: 10px 20px;
+                margin-right: 3px; border: 1px solid #2d3b4e; border-bottom: none;
+            }
+            QTabBar::tab:selected {
+                background: #29394c; color: #f2c36d; border-color: #536982;
+            }
+            QTabBar::tab:hover { background: #26364a; color: #fff; }
+        """)
 
         self.capture_service = None
         self.native_live_analyzer = LiveAnalyzer()
@@ -2719,62 +2731,72 @@ class MainWindow(QMainWindow):
         )
         self.auto_loot_collected_count = 0
 
+
         central = QWidget()
         self.setCentralWidget(central)
-        root = QHBoxLayout(central)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(12, 10, 12, 12)
+        root.setSpacing(9)
 
-        self.sidebar = QFrame()
-        self.sidebar.setObjectName("Sidebar")
-        self.sidebar.setFixedWidth(225)
-        side = QVBoxLayout(self.sidebar)
-        side.setContentsMargins(15, 25, 15, 18)
-        side.setSpacing(9)
+        header = QFrame()
+        header.setObjectName("TopBar")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(14, 9, 14, 9)
+        brand = QLabel("KO_TRACKER")
+        brand.setObjectName("Logo")
+        header_layout.addWidget(brand)
+        header_layout.addSpacing(18)
+        self.top_page_title = QLabel("Genel Bakış")
+        self.top_page_title.setObjectName("TopTitle")
+        header_layout.addWidget(self.top_page_title)
+        header_layout.addStretch()
+        self.top_connection_status = QLabel("● GODOT İSTEMCİSİ BEKLENİYOR")
+        self.top_connection_status.setObjectName("TopStatus")
+        header_layout.addWidget(self.top_connection_status)
+        root.addWidget(header)
 
-        logo = QLabel("KO_TRACKER")
-        logo.setObjectName("Logo")
-        side.addWidget(logo)
-
-        subtitle = QLabel("KNIGHT ONLINE CONTROL")
-        subtitle.setObjectName("Subtitle")
-        side.addWidget(subtitle)
-        side.addSpacing(30)
-
-        pages = [
-            ("Ã¢ËœÂ°   Genel BakÃ„Â±Ã…Å¸", self.dashboard_page),
-            ("Ã¢â€“Â£   Paket Ã„Â°zleme", self.packet_page),
-            ("Ã¢Å¡â€   Karakter / SavaÃ…Å¸", self.character_page),
-            ("Ã¢Å¡â„¢   Otomasyon", self.automation_page),
+        self.page_widgets = {}
+        self.page_titles = [
+            "Genel Bakış", "Paket İzleme", "Karakter / Savaş", "Beceriler",
+            "Saldırı", "Loot", "Survival", "Party", "Geliştirici"
         ]
+        page_factories = [
+            self.dashboard_page, self.packet_page, self.character_page,
+            self.skills_page, self.automation_page, self.loot_page,
+            self.survival_page, self.party_page, self.developer_page
+        ]
+        for page_index, factory in enumerate(page_factories):
+            self.page_widgets[page_index] = factory()
 
-        self.stack = QStackedWidget()
-        self.nav_buttons = []
-
-        for index, (name, page_func) in enumerate(pages):
-            button = QPushButton(name)
-            button.setObjectName("Nav")
-            button.setCheckable(True)
-            button.clicked.connect(
-                lambda checked=False, i=index: self.change_page(i)
+        self.category_tabs = QTabWidget()
+        self.category_tabs.setObjectName("MainTabs")
+        self.category_tabs.setDocumentMode(True)
+        self.category_tabs.setMovable(False)
+        self.category_pages = {
+            "Genel": [(0, "Kontrol"), (2, "Karakter"), (6, "Survival")],
+            "Saldırı": [(4, "Saldırı"), (3, "Beceriler")],
+            "Party": [(7, "Party")],
+            "Tedarik": [(5, "Loot")],
+            "Araçlar": [(1, "Paket İzleme")],
+            "Developer": [(8, "Geliştirici")],
+        }
+        self.inner_tabs = {}
+        self.page_locations = {}
+        for category, entries in self.category_pages.items():
+            inner = QTabWidget()
+            inner.setObjectName("DetailTabs")
+            inner.setDocumentMode(True)
+            inner.setMovable(False)
+            for page_index, tab_title in entries:
+                inner.addTab(self.page_widgets[page_index], tab_title)
+                self.page_locations[page_index] = (category, inner.count() - 1)
+            self.inner_tabs[category] = inner
+            self.category_tabs.addTab(inner, category)
+            inner.currentChanged.connect(
+                lambda tab_index, cat=category: self._on_detail_tab_changed(cat, tab_index)
             )
-            side.addWidget(button)
-            self.nav_buttons.append(button)
-            self.stack.addWidget(page_func())
-
-        side.addStretch()
-
-        version = QLabel("KO_Tracker  |  Ã„Â°lk sÃƒÂ¼rÃƒÂ¼m")
-        version.setObjectName("Subtitle")
-        side.addWidget(version)
-
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(28, 22, 28, 24)
-        content_layout.addWidget(self.stack)
-
-        root.addWidget(self.sidebar)
-        root.addWidget(content, 1)
+        self.category_tabs.currentChanged.connect(self._on_category_tab_changed)
+        root.addWidget(self.category_tabs, 1)
 
         self.change_page(0)
         self.loot_panel_timer = QTimer(self)
@@ -2802,9 +2824,33 @@ class MainWindow(QMainWindow):
         self.survival_timer.timeout.connect(self.request_survival_snapshot)
 
     def change_page(self, index):
-        self.stack.setCurrentIndex(index)
-        for i, button in enumerate(self.nav_buttons):
-            button.setChecked(i == index)
+        if index not in self.page_locations:
+            return
+        category, detail_index = self.page_locations[index]
+        category_index = self.category_tabs.indexOf(self.inner_tabs[category])
+        if self.category_tabs.currentIndex() != category_index:
+            self.category_tabs.setCurrentIndex(category_index)
+        detail_tabs = self.inner_tabs[category]
+        if detail_tabs.currentIndex() != detail_index:
+            detail_tabs.setCurrentIndex(detail_index)
+        self._set_active_page_title(index)
+
+    def _set_active_page_title(self, index):
+        if 0 <= index < len(self.page_titles):
+            self.top_page_title.setText(self.page_titles[index])
+
+    def _on_category_tab_changed(self, category_index):
+        if category_index < 0:
+            return
+        category = self.category_tabs.tabText(category_index)
+        detail_tabs = self.inner_tabs.get(category)
+        if detail_tabs is not None and detail_tabs.currentIndex() >= 0:
+            self._on_detail_tab_changed(category, detail_tabs.currentIndex())
+
+    def _on_detail_tab_changed(self, category, detail_index):
+        entries = self.category_pages.get(category, [])
+        if 0 <= detail_index < len(entries):
+            self._set_active_page_title(entries[detail_index][0])
 
     def page_container(self, title, description):
         page = QWidget()
@@ -3575,79 +3621,16 @@ class MainWindow(QMainWindow):
 
         table.scrollToBottom()
 
+
     def automation_page(self):
         page, layout = self.page_container(
-            "Otomasyon",
-            "Otomasyon modÃƒÂ¼llerinin yapÃ„Â±landÃ„Â±rma ve kontrol alanÃ„Â±."
+            "Saldırı",
+            "Hedef tarama ve otomatik PvE/PvP kontrolü. Beceri ve parti ayarları kendi sekmelerindedir."
         )
-
-        self.bridge_status = QLabel("HTTP koprusu: Hazir - mesaj bekleniyor")
+        self.bridge_status = QLabel("HTTP köprüsü: Hazır - mesaj bekleniyor")
         self.bridge_status.setObjectName("Card")
-        self.bridge_status.setStyleSheet(
-            "background:#1a222e;padding:12px;color:#aebbd0;"
-        )
+        self.bridge_status.setStyleSheet("background:#1a222e;padding:12px;color:#aebbd0;")
         layout.addWidget(self.bridge_status)
-
-        # Tek seferlik manuel 0x24 sandık açma denemesi.
-        manual_box = QFrame()
-        manual_box.setObjectName("Card")
-        manual_layout = QHBoxLayout(manual_box)
-        manual_layout.setContentsMargins(14, 10, 14, 10)
-
-        manual_label = QLabel("Sandık ID:")
-        self.manual_bundle_id = QLineEdit()
-        self.manual_bundle_id.setPlaceholderText("Örn. 682180")
-        self.manual_bundle_id.setMaximumWidth(180)
-
-        self.manual_open_button = QPushButton("0x24  SANDIK AÇ GÖNDER")
-        self.manual_open_button.setObjectName("Action")
-        self.manual_open_button.clicked.connect(self.send_manual_open_bundle)
-
-        manual_layout.addWidget(manual_label)
-        manual_layout.addWidget(self.manual_bundle_id)
-        manual_layout.addWidget(self.manual_open_button)
-
-        self.manual_send_status = QLabel(
-            "Tek seferlik deneme. Son canlı DATA offset'i kullanılır; "
-            "Godot gönderim kuyruğu/sayaç senkronizasyonu henüz doğrulanmadı."
-        )
-        self.manual_send_status.setObjectName("Subtitle")
-        self.manual_send_status.setWordWrap(True)
-
-        layout.addWidget(manual_box)
-        layout.addWidget(self.manual_send_status)
-
-        # Ham oyun payload testi: hex -> Base64 -> mevcut HTTP komut kuyrugu.
-        raw_box = QFrame()
-        raw_box.setObjectName("Card")
-        raw_layout = QVBoxLayout(raw_box)
-        raw_layout.setContentsMargins(16, 14, 16, 14)
-        raw_layout.setSpacing(8)
-
-        raw_title = QLabel("Ham Paket Testi (Godot gönderim yolu)")
-        raw_title.setObjectName("CardTitle")
-        raw_layout.addWidget(raw_title)
-
-        self.raw_packet_hex = QLineEdit()
-        self.raw_packet_hex.setPlaceholderText("Hex baytlar: 24 01 00 00 00")
-        raw_layout.addWidget(self.raw_packet_hex)
-
-        raw_send_row = QHBoxLayout()
-        self.raw_packet_send_button = QPushButton("HAM PAYLOAD GÖNDER")
-        self.raw_packet_send_button.setObjectName("Action")
-        self.raw_packet_send_button.clicked.connect(self.send_raw_packet)
-        raw_send_row.addWidget(self.raw_packet_send_button)
-        raw_layout.addLayout(raw_send_row)
-
-        self.raw_packet_status = QLabel(
-            "Yalnızca ham oyun payload'ı gir. Şifreleme, sayaç ve taşıma Godot'a aittir. "
-            "Bilinmeyen opcode veya alanlarla deneme yapma."
-        )
-        self.raw_packet_status.setObjectName("Subtitle")
-        self.raw_packet_status.setWordWrap(True)
-        raw_layout.addWidget(self.raw_packet_status)
-        layout.addWidget(raw_box)
-
         # Godot istemcisinde salt-okunur hedef tarama istegi.
         target_box = QFrame()
         target_box.setObjectName("Card")
@@ -3681,6 +3664,59 @@ class MainWindow(QMainWindow):
         target_layout.addWidget(self.target_scan_status)
         layout.addWidget(target_box)
 
+        # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
+        combat_box = QFrame()
+        combat_box.setObjectName("Card")
+        combat_layout = QVBoxLayout(combat_box)
+        combat_layout.setContentsMargins(16, 14, 16, 14)
+        combat_layout.setSpacing(8)
+
+        combat_title = QLabel("Otomatik PvE Saldiri")
+        combat_title.setObjectName("CardTitle")
+        combat_layout.addWidget(combat_title)
+
+        self.auto_combat_checkbox = QCheckBox(
+            "Otomatik hedef secimi ve saldiri"
+        )
+        self.auto_combat_checkbox.setChecked(False)
+        self.auto_combat_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_checkbox)
+
+        self.auto_combat_mode = QComboBox()
+        self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
+        self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
+        self.auto_combat_mode.currentIndexChanged.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_mode)
+
+        self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
+        self.stay_in_place_checkbox.setChecked(False)
+        self.stay_in_place_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.stay_in_place_checkbox)
+
+        self.auto_combat_status = QLabel(
+            "Kapali. Mod secimine gore PvE'de yaratik veya PvP'de dusman oyuncu "
+            "secilir. PvP acikken PvE hedefe geri donulmez. 'Yerinde kal' "
+            "aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
+        )
+        self.auto_combat_status.setObjectName("Subtitle")
+        self.auto_combat_status.setWordWrap(True)
+        combat_layout.addWidget(self.auto_combat_status)
+        layout.addWidget(combat_box)
+
+        layout.addStretch()
+        return page
+
+    def skills_page(self):
+        page, layout = self.page_container(
+            "Beceriler",
+            "KOF beceri kataloğu ve karakterin beceri çubuğu. Kullanım Godot istemcisinin normal beceri yolundan geçer."
+        )
         # Godot istemcisinin normal skill-use yolunu kullanan tek seferlik beceri istegi.
         skill_box = QFrame()
         skill_box.setObjectName("Card")
@@ -3751,6 +3787,14 @@ class MainWindow(QMainWindow):
         self.refresh_kof_skill_choices()
         self.refresh_kof_skillbar()
 
+        layout.addStretch()
+        return page
+
+    def party_page(self):
+        page, layout = self.page_container(
+            "Parti Yönetimi",
+            "Priest, Rogue ve Mage parti destek rutinleri. Minor ayrı bir parti özelliği olarak kalır."
+        )
         # KOF party support settings; all actions are delegated to Godot.
         party_box = QFrame()
         party_box.setObjectName("Card")
@@ -3823,6 +3867,14 @@ class MainWindow(QMainWindow):
         layout.addWidget(party_box)
 
 
+        layout.addStretch()
+        return page
+
+    def survival_page(self):
+        page, layout = self.page_container(
+            "Survival",
+            "HP ve MP iksirleri birbirinden bağımsızdır. Genie kullanılmaz; Minor parti desteğinden ayrıdır."
+        )
         # Independent HP/MP potion automation (not Genie; Minor remains separate).
         survival_box = QFrame()
         survival_box.setObjectName("Card")
@@ -3862,114 +3914,94 @@ class MainWindow(QMainWindow):
         survival_layout.addWidget(self.survival_status)
         layout.addWidget(survival_box)
 
-        # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
-        combat_box = QFrame()
-        combat_box.setObjectName("Card")
-        combat_layout = QVBoxLayout(combat_box)
-        combat_layout.setContentsMargins(16, 14, 16, 14)
-        combat_layout.setSpacing(8)
-
-        combat_title = QLabel("Otomatik PvE Saldiri")
-        combat_title.setObjectName("CardTitle")
-        combat_layout.addWidget(combat_title)
-
-        self.auto_combat_checkbox = QCheckBox(
-            "Otomatik hedef secimi ve saldiri"
-        )
-        self.auto_combat_checkbox.setChecked(False)
-        self.auto_combat_checkbox.toggled.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.auto_combat_checkbox)
-
-        self.auto_combat_mode = QComboBox()
-        self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
-        self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
-        self.auto_combat_mode.currentIndexChanged.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.auto_combat_mode)
-
-        self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
-        self.stay_in_place_checkbox.setChecked(False)
-        self.stay_in_place_checkbox.toggled.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.stay_in_place_checkbox)
-
-        self.auto_combat_status = QLabel(
-            "Kapali. Mod secimine gore PvE'de yaratik veya PvP'de dusman oyuncu "
-            "secilir. PvP acikken PvE hedefe geri donulmez. 'Yerinde kal' "
-            "aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
-        )
-        self.auto_combat_status.setObjectName("Subtitle")
-        self.auto_combat_status.setWordWrap(True)
-        combat_layout.addWidget(self.auto_combat_status)
-        layout.addWidget(combat_box)
-
-        modules = [
-            ("Otomatik SaldÃ„Â±rÃ„Â±", "Hedefe saldÃ„Â±rÃ„Â± kontrolÃƒÂ¼"),
-            ("Otomatik YaratÃ„Â±k Arama", "Uygun hedefleri tarama"),
-            ("Otomatik Loot", "Yerdeki eÃ…Å¸yalarÃ„Â± toplama"),
-            ("Otomatik Pot / Skill", "HP, MP ve yetenek takibi"),
-            ("Parti YÃƒÂ¶netimi", "Parti ÃƒÂ¼yelerini takip etme"),
-            ("Ãƒâ€¡oklu Karakter", "Birden fazla karakteri yÃƒÂ¶netme"),
-        ]
-
-        grid = QGridLayout()
-        grid.setSpacing(14)
-
-        for i, (title, detail) in enumerate(modules):
-            card = QFrame()
-            card.setObjectName("Card")
-            box = QVBoxLayout(card)
-            box.setContentsMargins(16, 14, 16, 14)
-            box.setSpacing(6)
-
-            name = QLabel(title)
-            name.setObjectName("CardTitle")
-            name.setWordWrap(True)
-
-            status = QLabel("HazÃ„Â±rlanÃ„Â±yor")
-            status.setStyleSheet(
-                "font-size:14px;font-weight:bold;color:#58a6ff;"
-            )
-
-            info = QLabel(detail)
-            info.setObjectName("Subtitle")
-            info.setWordWrap(True)
-
-            box.addWidget(name)
-            box.addWidget(status)
-            box.addWidget(info)
-
-            if title == "Otomatik Loot":
-                self.auto_loot_checkbox = QCheckBox(
-                    "Otomatik loot olaylarını ve eylem kuyruğunu etkinleştir"
-                )
-                self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
-                self.auto_loot_checkbox.toggled.connect(
-                    self.set_auto_loot_enabled
-                )
-                box.addWidget(self.auto_loot_checkbox)
-
-                self.auto_loot_status = QLabel(
-                    "Etkinleştirildiğinde uygun loot olayları tarayıcı köprüsüne "
-                    "tekil adaptör komutu olarak gönderilir. Sayaç/kuyruk "
-                    "senkronizasyonu henüz doğrulanmamıştır."
-                )
-                self.auto_loot_status.setObjectName("Subtitle")
-                self.auto_loot_status.setWordWrap(True)
-                box.addWidget(self.auto_loot_status)
-
-            grid.addWidget(card, i // 2, i % 2)
-
-        layout.addLayout(grid)
         layout.addStretch()
         return page
 
+    def loot_page(self):
+        page, layout = self.page_container(
+            "Loot Yönetimi",
+            "Yerdeki eşya ve sandık olaylarının takibi. Loot ayarları saldırı ve parti kontrollerine karıştırılmaz."
+        )
+        self.auto_loot_checkbox = QCheckBox("Otomatik loot olaylarını ve eylem kuyruğunu etkinleştir")
+        self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
+        self.auto_loot_checkbox.toggled.connect(self.set_auto_loot_enabled)
+        layout.addWidget(self.auto_loot_checkbox)
+        self.auto_loot_status = QLabel(
+            "Etkinleştirildiğinde uygun loot olayları izlenir. Gerçek oyun sonucu ayrıca doğrulanmalıdır."
+        )
+        self.auto_loot_status.setObjectName("Subtitle")
+        self.auto_loot_status.setWordWrap(True)
+        layout.addWidget(self.auto_loot_status)
+        layout.addStretch()
+        return page
 
+    def developer_page(self):
+        page, layout = self.page_container(
+            "Geliştirici Araçları",
+            "Tek seferlik tanılama ve manuel test kontrolleri. Günlük otomasyon ayarlarından ayrı tutulur."
+        )
+        # Tek seferlik manuel 0x24 sandık açma denemesi.
+        manual_box = QFrame()
+        manual_box.setObjectName("Card")
+        manual_layout = QHBoxLayout(manual_box)
+        manual_layout.setContentsMargins(14, 10, 14, 10)
 
+        manual_label = QLabel("Sandık ID:")
+        self.manual_bundle_id = QLineEdit()
+        self.manual_bundle_id.setPlaceholderText("Örn. 682180")
+        self.manual_bundle_id.setMaximumWidth(180)
+
+        self.manual_open_button = QPushButton("0x24  SANDIK AÇ GÖNDER")
+        self.manual_open_button.setObjectName("Action")
+        self.manual_open_button.clicked.connect(self.send_manual_open_bundle)
+
+        manual_layout.addWidget(manual_label)
+        manual_layout.addWidget(self.manual_bundle_id)
+        manual_layout.addWidget(self.manual_open_button)
+
+        self.manual_send_status = QLabel(
+            "Tek seferlik deneme. Son canlı DATA offset'i kullanılır; "
+            "Godot gönderim kuyruğu/sayaç senkronizasyonu henüz doğrulanmadı."
+        )
+        self.manual_send_status.setObjectName("Subtitle")
+        self.manual_send_status.setWordWrap(True)
+
+        layout.addWidget(manual_box)
+        layout.addWidget(self.manual_send_status)
+
+        # Ham oyun payload testi: hex -> Base64 -> mevcut HTTP komut kuyrugu.
+        raw_box = QFrame()
+        raw_box.setObjectName("Card")
+        raw_layout = QVBoxLayout(raw_box)
+        raw_layout.setContentsMargins(16, 14, 16, 14)
+        raw_layout.setSpacing(8)
+
+        raw_title = QLabel("Ham Paket Testi (Godot gönderim yolu)")
+        raw_title.setObjectName("CardTitle")
+        raw_layout.addWidget(raw_title)
+
+        self.raw_packet_hex = QLineEdit()
+        self.raw_packet_hex.setPlaceholderText("Hex baytlar: 24 01 00 00 00")
+        raw_layout.addWidget(self.raw_packet_hex)
+
+        raw_send_row = QHBoxLayout()
+        self.raw_packet_send_button = QPushButton("HAM PAYLOAD GÖNDER")
+        self.raw_packet_send_button.setObjectName("Action")
+        self.raw_packet_send_button.clicked.connect(self.send_raw_packet)
+        raw_send_row.addWidget(self.raw_packet_send_button)
+        raw_layout.addLayout(raw_send_row)
+
+        self.raw_packet_status = QLabel(
+            "Yalnızca ham oyun payload'ı gir. Şifreleme, sayaç ve taşıma Godot'a aittir. "
+            "Bilinmeyen opcode veya alanlarla deneme yapma."
+        )
+        self.raw_packet_status.setObjectName("Subtitle")
+        self.raw_packet_status.setWordWrap(True)
+        raw_layout.addWidget(self.raw_packet_status)
+        layout.addWidget(raw_box)
+
+        layout.addStretch()
+        return page
 
     def _kof_profile_key(self):
         character = self.native_live_analyzer.state.character or {}
