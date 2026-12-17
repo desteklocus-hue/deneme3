@@ -306,3 +306,17 @@ KOF `KOF/Migration/1.0.0.sql` içinde `skill` tablosuna eklenen kayıtlar görü
 - Ham paket üretilmez; Genie kullanılmaz; Minor/Party Minor koduna dokunulmadı.
 - Ayrıntılı rapor: `reports/HP_MP_POTION_AUTOMATION_REPORT.md`.
 - Kaynak değişiklikleri GitHub dalına yazıldı. Canlı oyun testi, Python syntax kontrolü ve Godot parser/derleme kontrolü henüz yapılmadı. Bridge kabul yanıtı sunucunun iksiri tükettiğini kanıtlamaz.
+
+### 10.9 Arayüz sekmelerinin geri düzenlenmesi
+
+- KOF aktarımı sırasında yanlışlıkla `main` tabanlı eski sol menülü arayüz kullanılmıştı; önceki sekmeli arayüzün bulunduğu `feature/kof-tracker-foundation-20261217` dalı tespit edildi.
+- KOF aktarım dalında sol menü/`QStackedWidget` kaldırıldı; kategorili ana sekmeler ve alt sekmeler geri getirildi.
+- Genel: Kontrol / Karakter / Survival.
+- Saldırı: Saldırı / Beceriler.
+- Party: Parti destek ayarları.
+- Tedarik: Loot.
+- Araçlar: Paket İzleme.
+- Developer: manuel test ve geliştirici araçları.
+- Önceden tek Otomasyon sayfasında iç içe duran KOF beceri çubuğu, parti desteği ve HP/MP iksir ayarları ayrı sayfalara taşındı. Boş "Hazırlanıyor" modül kartları kaldırıldı.
+- Not: Eski foundation dalındaki Inventory, Movement, Clients ve Diagnostics alt sayfaları bu dalda henüz yeniden birleştirilmedi. Bunlar kaybolmuş gibi gösterilmeyecek; foundation dalındaki uygulamalarıyla ayrı birleştirme işi olarak tutuluyor.
+- UI değişikliği kaynakta yapıldı; PySide6 çalıştırma/görsel doğrulama henüz yapılmadı.
