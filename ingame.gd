@@ -17372,6 +17372,54 @@ func tracker_party_snapshot() -> Dictionary:
 	return {"members": result, "count": result.size(), "my_id": my_id, "my_class": my_class}
 
 
+
+# KO_Tracker HP/MP snapshot: yalnızca mevcut karakter ve envanter durumunu okur.
+func tracker_survival_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"ready": false, "reason": "Oyun karakteri aktif degil."}
+	var items: Array = []
+	for slot in inventory:
+		var item_id := int(slot.get("id", 0))
+		if item_id <= 0:
+			continue
+		items.append({
+			"id": item_id,
+			"count": _inventory_count(item_id)
+		})
+	return {
+		"ready": true,
+		"hp": hp,
+		"max_hp": max_hp,
+		"mp": mp,
+		"max_mp": max_mp,
+		"inventory": items
+	}
+
+
+# Item ID, item.effect1 ve beceri tablosu Godot tarafinda dogrulanir.
+# Kullanım mevcut Tracker skill queue -> _msg_send_magic_process yolundadir.
+func tracker_use_item(item_id: int) -> Dictionary:
+	if item_id <= 0:
+		return {"accepted": false, "reason": "Gecersiz iksir ID."}
+	if not in_world or dead or _zone_loading:
+		return {"accepted": false, "reason": "Oyun karakteri aktif degil."}
+	var bag_index := -1
+	for index in range(inventory.size()):
+		if int(inventory[index].get("id", 0)) == item_id and _inventory_count(item_id) > 0:
+			bag_index = index
+			break
+	if bag_index < 0:
+		return {"accepted": false, "reason": "Iksir envanterde bulunamadi veya miktari sifir."}
+	var skill_id := _usable_item_skill(bag_index)
+	if skill_id <= 0:
+		return {"accepted": false, "reason": "Iksir effect1 gecersiz veya oyun beceri tablosunda yok."}
+	var result := tracker_use_skill(skill_id, my_id)
+	if bool(result.get("accepted", false)):
+		result["item_id"] = item_id
+		result["resolved_skill_id"] = skill_id
+	return result
+
+
 func _tracker_target_allowed(target_id: int) -> bool:
 	if target_id == my_id:
 		return true
