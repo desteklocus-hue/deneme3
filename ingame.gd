@@ -17353,29 +17353,58 @@ const TRACKER_SKILL_QUEUE_LIMIT: int = 8
 const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
 
 
+func tracker_party_snapshot() -> Dictionary:
+	var result: Array[Dictionary] = []
+	for raw_member in party_members:
+		if not raw_member is Dictionary:
+			continue
+		var member: Dictionary = raw_member.duplicate(true)
+		var member_id := int(member.get("id", -1))
+		var is_self := member_id == my_id
+		var avatar: Node3D = _player if is_self else _user_avatars.get(member_id)
+		member["is_self"] = is_self
+		member["base_found"] = avatar != null
+		member["distance"] = null
+		if avatar != null and _player != null:
+			var delta := avatar.global_position - _player.global_position
+			member["distance"] = Vector2(delta.x, delta.z).length()
+		result.append(member)
+	return {"members": result, "count": result.size(), "my_id": my_id, "my_class": my_class}
+
+
+func _tracker_target_allowed(target_id: int) -> bool:
+	if target_id == my_id:
+		return true
+	for member in party_members:
+		if int(member.get("id", -1)) == target_id:
+			return true
+	return _tracker_is_valid_target(target_id, "pve") or _tracker_is_valid_target(target_id, "pvp")
+
+
 func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
-	if skill_id != 107515:
-		return {"accepted": false, "reason": "Tracker icin izin verilmeyen beceri."}
+	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
+		return {"accepted": false, "reason": "Tracker skill ID oyun beceri tablosunda yok."}
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
-		return {"accepted": false, "reason": "Istenen mob artik gecerli degil."}
+	var target_id := my_id if requested_target_id < 0 else requested_target_id
+	if not _tracker_target_allowed(target_id):
+		return {"accepted": false, "reason": "Hedef kendin, parti uyesi veya gecerli oyun hedefi degil."}
 	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
 		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
 
 	_tracker_skill_queue.append({
 		"skill_id": skill_id,
-		"target_id": requested_target_id,
+		"target_id": target_id,
 		"age": 0.0
 	})
 	if _debug_skill:
-		_write("TRACKER SIRA alindi beceri=%d hedef=%d" % [skill_id, requested_target_id])
+		_write("TRACKER SIRA alindi beceri=%d hedef=%d" % [skill_id, target_id])
 	return {
 		"accepted": true,
 		"queued": true,
 		"reason": "Beceri eylemi Godot kuyruguna alindi.",
 		"skill_id": skill_id,
-		"target_id": requested_target_id,
+		"target_id": target_id,
 		"queue_size": _tracker_skill_queue.size()
 	}
 
@@ -17401,7 +17430,7 @@ func _tick_tracker_skill_queue(delta: float) -> void:
 		if _debug_skill:
 			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 		return
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
+	if not _tracker_target_allowed(requested_target_id):
 		_tracker_skill_queue.pop_front()
 		if _debug_skill:
 			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
