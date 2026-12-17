@@ -236,6 +236,40 @@ func _on_commands_completed(
 					detail = "Parti snapshot alindi."
 				else:
 					detail = "Parti snapshot gecersiz sonuc dondurdu."
+
+		elif command_type == "survival_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_survival_snapshot"):
+				detail = "tracker_survival_snapshot metodu bulunamadi."
+			else:
+				var snapshot: Variant = scene.call("tracker_survival_snapshot")
+				if snapshot is Dictionary:
+					details = snapshot
+					success = true
+					detail = "HP/MP ve envanter snapshot alindi."
+				else:
+					detail = "Survival snapshot gecersiz sonuc dondurdu."
+		elif command_type == "tracker_use_item":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz tracker_use_item payload."
+			else:
+				var item_id := int(payload.get("item_id", 0))
+				var scene := get_tree().current_scene
+				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+					detail = "InGame sahnesi aktif degil."
+				elif not scene.has_method("tracker_use_item"):
+					detail = "tracker_use_item metodu bulunamadi."
+				else:
+					var use_result: Variant = scene.call("tracker_use_item", item_id)
+					if use_result is Dictionary:
+						details = use_result
+						success = bool(use_result.get("accepted", false))
+						detail = str(use_result.get("reason", "Iksir istemci kuyruguna verildi."))
+					else:
+						detail = "Iksir kullanimi gecersiz sonuc dondurdu."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
