@@ -4553,6 +4553,17 @@ class MainWindow(QMainWindow):
             elif hasattr(self, "kof_party_status"):
                 self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
 
+        if command_type == "command_timeout":
+            timed_out = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
+            if timed_out:
+                self.kof_party_skill_cooldowns.pop(int(timed_out["skill_id"]), None)
+                if timed_out["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times.pop(str(timed_out["target_id"]), None)
+                if hasattr(self, "kof_skillbar_status") and timed_out.get("member_name") == "manual":
+                    self.kof_skillbar_status.setText("Godot beceri komutu zaman asimina ugradi.")
+
         if command_type == "skill_use":
             details = message.get("details") or {}
             pending = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
