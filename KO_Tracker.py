@@ -859,10 +859,12 @@ class AutoLootManager:
         self.pending_since = 0.0
         self.action_attempts = 0
         self.return_requested = False
+        self.has_loot_activity = False
 
     def set_enabled(self, enabled):
         self.enabled = bool(enabled)
         self.return_requested = False
+        self.has_loot_activity = False
         if not self.enabled:
             self.queue.clear()
             self.active_bundle_id = None
@@ -904,6 +906,7 @@ class AutoLootManager:
         if self.pending_action and self.pending_action.get("type") == "return_home":
             self._clear_pending()
         self.return_requested = False
+        self.has_loot_activity = True
         if bundle_id not in self.bundles:
             self.bundles[bundle_id] = {
                 "bundle_id": bundle_id,
@@ -1107,7 +1110,7 @@ class AutoLootManager:
             return None
 
         if self.active_bundle_id is None:
-            if not self.return_requested:
+            if self.has_loot_activity and not self.return_requested:
                 action = {"type": "return_home", "bundle_id": 0}
                 self.pending_action = action
                 self.pending_since = now
