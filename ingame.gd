@@ -17401,6 +17401,49 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	}
 
 
+func tracker_survival_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"valid": false, "reason": "Oyun dunyasi/karakter aktif degil."}
+	var items: Array[Dictionary] = []
+	for slot_index in inventory.size():
+		var slot: Dictionary = inventory[slot_index]
+		var item_id: int = int(slot.get("id", 0))
+		var count: int = int(slot.get("count", 0))
+		if item_id > 0 and count > 0:
+			items.append({"id": item_id, "count": count, "slot": slot_index})
+	return {
+		"valid": true,
+		"hp": hp,
+		"max_hp": max_hp,
+		"mp": mp,
+		"max_mp": max_mp,
+		"inventory": items
+	}
+
+
+func tracker_use_item(item_id: int) -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
+	if item_id <= 0:
+		return {"accepted": false, "reason": "Gecersiz esya ID."}
+	for slot_index in inventory.size():
+		if int(inventory[slot_index].get("id", 0)) != item_id:
+			continue
+		if int(inventory[slot_index].get("count", 0)) <= 0:
+			continue
+		var effect_skill_id: int = _usable_item_skill(slot_index)
+		if effect_skill_id <= 0:
+			return {"accepted": false, "reason": "Esya istemcinin kullanilabilir esya becerisine sahip degil."}
+		var accepted: bool = _msg_send_magic_process(my_id, effect_skill_id, true)
+		return {
+			"accepted": accepted,
+			"item_id": item_id,
+			"skill_id": effect_skill_id,
+			"reason": "Esya kullanimi istemcinin normal beceri/iksir yoluna verildi." if accepted else "Istemci esya kullanma istegini reddetti."
+		}
+	return {"accepted": false, "reason": "Esya envanterde bulunamadi."}
+
+
 func tracker_position_snapshot() -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"x": _position.x, "z": _position.z, "valid": false}
