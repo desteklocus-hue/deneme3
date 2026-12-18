@@ -858,9 +858,11 @@ class AutoLootManager:
         self.pending_action = None
         self.pending_since = 0.0
         self.action_attempts = 0
+        self.return_requested = False
 
     def set_enabled(self, enabled):
         self.enabled = bool(enabled)
+        self.return_requested = False
         if not self.enabled:
             self.queue.clear()
             self.active_bundle_id = None
@@ -899,6 +901,9 @@ class AutoLootManager:
         if not bundle_id:
             return
 
+        if self.pending_action and self.pending_action.get("type") == "return_home":
+            self._clear_pending()
+        self.return_requested = False
         if bundle_id not in self.bundles:
             self.bundles[bundle_id] = {
                 "bundle_id": bundle_id,
@@ -1026,26 +1031,8 @@ class AutoLootManager:
 
         bundle["state"] = "completed" if not items else "ready"
     def _expire_drops(self, now=None):
-        now = unix_time() if now is None else now
-        expired = [
-            bundle_id for bundle_id, bundle in self.bundles.items()
-            if bundle.get("state") in ("dropped", "opening")
-            and now - bundle.get("created_at", now) > self.DROP_TIMEOUT
-            and not (
-                self.pending_action
-                and self.pending_action.get("bundle_id") == bundle_id
-            )
-        ]
-        for bundle_id in expired:
-            self.bundles.pop(bundle_id, None)
-        if expired:
-            expired_set = set(expired)
-            self.queue = deque(
-                bundle_id for bundle_id in self.queue
-                if bundle_id not in expired_set
-            )
-            if self.active_bundle_id in expired_set:
-                self.active_bundle_id = None
+        # Sandiklar yalnizca yaslari nedeniyle kuyruktan silinmez.
+        return
 
     def _clear_pending(self):
         self.pending_action = None
@@ -1066,13 +1053,14 @@ class AutoLootManager:
         if self.action_attempts >= self.MAX_ATTEMPTS:
             if bundle:
                 if self.pending_action.get("type") == "open_bundle":
-                    bundle["state"] = "open_failed"
-                else:
+                    bundle["state"] = "dropped"
+                elif self.pending_action.get("type") == "get_item":
                     slot_id = self.pending_action.get("slot")
                     item = bundle["items"].get(slot_id)
                     if item:
                         item["state"] = "available"
-                    bundle["state"] = "stalled"
+                    bundle["state"] = "ready"
+                bundle["retry_after"] = now + 5.0
             self._clear_pending()
             return
 
@@ -1089,7 +1077,7 @@ class AutoLootManager:
         self.pending_since = 0.0
 
     def _sync_queue(self):
-        terminal = {"completed", "empty", "open_failed", "stalled"}
+        terminal = {"completed", "empty"}
         self.queue = deque(
             bundle_id for bundle_id in self.queue
             if self.bundles.get(bundle_id, {}).get("state") not in terminal
@@ -1116,9 +1104,18 @@ class AutoLootManager:
             return None
 
         if self.active_bundle_id is None:
+            if not self.return_requested:
+                action = {"type": "return_home", "bundle_id": 0}
+                self.pending_action = action
+                self.pending_since = now
+                self.action_attempts = 1
+                self.return_requested = True
+                return dict(action)
             return None
 
         bundle = self.bundles[self.active_bundle_id]
+        if now < float(bundle.get("retry_after", 0.0)):
+            return None
 
         if bundle["state"] == "dropped":
             # KOF AutoLootEvent: ganimet dustukten hemen sonra degil,
@@ -5446,6 +5443,9 @@ class MainWindow(QMainWindow):
         self.auto_loot_enabled = bool(enabled)
         self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
         self.tracker_server.set_enabled(self.auto_loot_enabled)
+        self.tracker_server.enqueue_command(
+            "loot_action", {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0}
+        )
         self.update_auto_loot_panel()
 
     def dispatch_auto_loot_action(self):
