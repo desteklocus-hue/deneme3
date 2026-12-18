@@ -4620,7 +4620,11 @@ class MainWindow(QMainWindow):
             return False
         rows = [row for row in self.kof_skill_catalog.by_job(job)
                 if _kof_normalize_name(row.get("name")) == _kof_normalize_name(skill_name)]
-        if rows:
+        if _kof_normalize_name(skill_name) == "swift":
+            # Swift'in 600 sn'i beceri kilidi degil, hedefteki buff suresidir.
+            # Her parti uyesine ayri ayri uygulanabilmesi icin hedef bazli izlenir.
+            cooldown = 0
+        elif rows:
             cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
         else:
             game_skill = self.native_live_analyzer.skills.get(str(skill_id), {})
