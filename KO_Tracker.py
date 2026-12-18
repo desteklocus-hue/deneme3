@@ -4207,6 +4207,8 @@ class MainWindow(QMainWindow):
             "mind": {"resistall", "brightmind", "calmmind", "freshmind"},
         }
         seen_buff_names = {"hp": set(), "ac": set(), "mind": set()}
+        for combo in (self.kof_party_hp_buff_skill, self.kof_party_ac_skill, self.kof_party_mind_skill):
+            combo.addItem("Otomatik (skill puanına göre)", "auto")
         for raw_id, entry in self.native_live_analyzer.skills.items():
             skill_name = str(entry.get("name", ""))
             normalized = _kof_normalize_name(skill_name)
@@ -4218,16 +4220,6 @@ class MainWindow(QMainWindow):
                 if normalized in buff_skill_names[kind] and normalized not in seen_buff_names[kind]:
                     combo.addItem(skill_name, skill_name)
                     seen_buff_names[kind].add(normalized)
-        for combo, default_name in (
-            (self.kof_party_hp_buff_skill, "Grace"),
-            (self.kof_party_ac_skill, "Insensibility Skin"),
-            (self.kof_party_mind_skill, "Resist All"),
-        ):
-            index = next((i for i in range(combo.count())
-                          if _kof_normalize_name(combo.itemData(i) or combo.itemText(i))
-                          == _kof_normalize_name(default_name)), -1)
-            if index >= 0:
-                combo.setCurrentIndex(index)
         buff_select_row.addWidget(QLabel("HP buff:"))
         buff_select_row.addWidget(self.kof_party_hp_buff_skill, 1)
         buff_select_row.addWidget(QLabel("AC:"))
@@ -4652,6 +4644,62 @@ class MainWindow(QMainWindow):
         )
         return True
 
+    def _kof_select_priest_buff(self, kind, member, skill_points):
+        points = int(skill_points[1]) if isinstance(skill_points, list) and len(skill_points) > 1 else 0
+        max_hp = int(member.get("max_hp", 0))
+        hp_sixty = int(max_hp * 0.60)
+        if kind == "hp":
+            if points >= 78:
+                candidates = ["Undying"] if hp_sixty >= 2500 else ["Superioris", "Massiveness"]
+            elif points >= 70:
+                candidates = ["Undying"] if hp_sixty >= 2000 else ["Imposingness", "Massiveness"]
+            elif points >= 57:
+                candidates = ["Undying"] if hp_sixty >= 1500 else ["Massiveness"]
+            elif points >= 54:
+                candidates = ["Undying"] if hp_sixty >= 1200 else ["Heapness"]
+            elif points >= 42:
+                candidates = ["Mightness"]
+            elif points >= 33:
+                candidates = ["Hardness"]
+            elif points >= 24:
+                candidates = ["Strong"]
+            elif points >= 15:
+                candidates = ["Brave"]
+            else:
+                candidates = ["Grace"]
+        elif kind == "ac":
+            if points >= 76:
+                candidates = ["Insensibility Guard", "Insensibility Peel"]
+            elif points >= 60:
+                candidates = ["Insensibility Peel"]
+            elif points >= 51:
+                candidates = ["Insensibility Protector"]
+            elif points >= 39:
+                candidates = ["Insensibility Barrier"]
+            elif points >= 30:
+                candidates = ["Insensibility Shield"]
+            elif points >= 21:
+                candidates = ["Insensibility Armor"]
+            elif points >= 12:
+                candidates = ["Insensibility Shell"]
+            else:
+                candidates = ["Insensibility Skin"]
+        elif kind == "mind":
+            if points >= 45:
+                candidates = ["Fresh Mind"]
+            elif points >= 36:
+                candidates = ["Calm Mind"]
+            elif points >= 27:
+                candidates = ["Bright Mind"]
+            else:
+                candidates = ["Resist All"]
+        else:
+            return ""
+        for candidate in candidates:
+            if self._kof_find_tracker_skill("Priest", candidate):
+                return candidate
+        return ""
+
     def _process_kof_party_snapshot(self, details):
         members = details.get("members", [])
         if not isinstance(members, list):
@@ -4662,6 +4710,7 @@ class MainWindow(QMainWindow):
         now = time.monotonic()
         job = self.kof_job_combo.currentText()
         party_count = len(members)
+        skill_points = details.get("skill_points", [])
         heal_limit = int(self.kof_party_heal_threshold.currentText())
         group_limit = int(self.kof_party_group_threshold.currentText())
         group_count = int(self.kof_party_group_count.currentText())
@@ -4719,8 +4768,13 @@ class MainWindow(QMainWindow):
                     last_attempt = self.kof_party_buff_attempts.get(attempt_key, 0.0)
                     if now - last_attempt < 305.0:
                         continue
-                    skill_name = str(combo.currentData() or fallback_name) if combo is not None else fallback_name
-                    if self._kof_enqueue_party_skill(skill_name, member, now):
+                    selected_name = str(combo.currentData() or "auto") if combo is not None else "Strength"
+                    if selected_name == "auto":
+                        kind = "hp" if buff_type == 1 else "ac" if buff_type == 2 else "mind" if buff_type == 8 else "strength"
+                        skill_name = self._kof_select_priest_buff(kind, member, skill_points) if kind != "strength" else "Strength"
+                    else:
+                        skill_name = selected_name
+                    if skill_name and self._kof_enqueue_party_skill(skill_name, member, now):
                         self.kof_party_buff_attempts[attempt_key] = now
                         return
             elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
