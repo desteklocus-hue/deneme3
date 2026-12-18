@@ -26027,8 +26027,8 @@ func _tick_tracker_automation() -> void:
 			_target_select(-1)
 		id = nearest_id
 	elif nearest_id >= 0 and nearest_id != id:
-		var current_distance: float = (_chr_position(id) - _position).length()
-		var nearest_distance: float = (_chr_position(nearest_id) - _position).length()
+		var current_distance: float = _tracker_target_distance(id)
+		var nearest_distance: float = _tracker_target_distance(nearest_id)
 		if nearest_distance < current_distance:
 			id = nearest_id
 
@@ -26080,6 +26080,13 @@ func _tracker_try_arc_shot(id: int) -> bool:
 	return _msg_send_magic_process(id, skill_id, false)
 
 
+func _tracker_target_distance(id: int) -> float:
+	var delta: Vector3 = _chr_position(id) - _position
+	delta.y = 0.0
+	# KOF CoordinateDistance integer-rounds the planar X/Y distance.
+	return float(roundi(delta.length()))
+
+
 func _tracker_is_valid_target(id: int, mode: String) -> bool:
 	if id < 0:
 		return false
@@ -26096,9 +26103,7 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 	var candidate_name: String = str(entry.get("name", ""))
 	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
 		return false
-	var range_delta: Vector3 = _chr_position(id) - _position
-	range_delta.y = 0.0
-	var distance: float = range_delta.length()
+	var distance: float = _tracker_target_distance(id)
 	if distance >= float(_tracker_attack_distance):
 		return false
 	return true
@@ -26143,9 +26148,7 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
 			continue
 
-		var range_delta: Vector3 = _chr_position(id) - _position
-		range_delta.y = 0.0
-		var distance: float = range_delta.length()
+		var distance: float = _tracker_target_distance(id)
 
 		if distance < best_distance:
 			best_distance = distance
@@ -26177,7 +26180,10 @@ func tracker_target_catalog(mode: String) -> Dictionary:
 		var id: int = int(raw_id)
 		if id == my_id:
 			continue
-		var candidate_name: String = str(source_table[raw_id].get("name", "")).strip_edges()
+		var entry: Dictionary = source_table[raw_id]
+		if not entry.has("position"):
+			continue
+		var candidate_name: String = str(entry.get("name", "")).strip_edges()
 		if not candidate_name.is_empty() and not names.has(candidate_name):
 			names.append(candidate_name)
 	names.sort()
