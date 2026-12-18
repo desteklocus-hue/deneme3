@@ -858,9 +858,14 @@ class AutoLootManager:
         self.pending_action = None
         self.pending_since = 0.0
         self.action_attempts = 0
+        self.return_requested = False
+        self.has_loot_activity = False
+        self.allow_approach = True
 
     def set_enabled(self, enabled):
         self.enabled = bool(enabled)
+        self.return_requested = False
+        self.has_loot_activity = False
         if not self.enabled:
             self.queue.clear()
             self.active_bundle_id = None
@@ -899,6 +904,10 @@ class AutoLootManager:
         if not bundle_id:
             return
 
+        if self.pending_action and self.pending_action.get("type") == "return_home":
+            self._clear_pending()
+        self.return_requested = False
+        self.has_loot_activity = True
         if bundle_id not in self.bundles:
             self.bundles[bundle_id] = {
                 "bundle_id": bundle_id,
@@ -927,7 +936,8 @@ class AutoLootManager:
             self._clear_pending()
 
         if int(event.get("result", 0)) not in (0, 1):
-            bundle["state"] = "open_failed"
+            bundle["state"] = "dropped"
+            bundle["retry_after"] = unix_time() + 5.0
             return
 
         items = {}
@@ -1016,36 +1026,20 @@ class AutoLootManager:
 
         if result in self.SUCCESS_RESULTS or result in self.PARTY_RESULTS:
             items.pop(item["slot"], None)
+        elif result in (0, 7):
+            # Sunucu envanter/alim reddi verdi; diger esyalara ve sandiklara devam et.
+            item["state"] = "blocked"
         else:
-            # Ornegin envanter dolu: ayni esyayi sonsuza dek tekrar isteme.
             item["attempts"] = item.get("attempts", 0) + 1
-            if item["attempts"] >= self.MAX_ITEM_ATTEMPTS:
-                items.pop(item["slot"], None)
-            else:
-                item["state"] = "available"
+            item["state"] = (
+                "blocked" if item["attempts"] >= self.MAX_ITEM_ATTEMPTS
+                else "available"
+            )
 
         bundle["state"] = "completed" if not items else "ready"
     def _expire_drops(self, now=None):
-        now = unix_time() if now is None else now
-        expired = [
-            bundle_id for bundle_id, bundle in self.bundles.items()
-            if bundle.get("state") in ("dropped", "opening")
-            and now - bundle.get("created_at", now) > self.DROP_TIMEOUT
-            and not (
-                self.pending_action
-                and self.pending_action.get("bundle_id") == bundle_id
-            )
-        ]
-        for bundle_id in expired:
-            self.bundles.pop(bundle_id, None)
-        if expired:
-            expired_set = set(expired)
-            self.queue = deque(
-                bundle_id for bundle_id in self.queue
-                if bundle_id not in expired_set
-            )
-            if self.active_bundle_id in expired_set:
-                self.active_bundle_id = None
+        # Sandiklar yalnizca yaslari nedeniyle kuyruktan silinmez.
+        return
 
     def _clear_pending(self):
         self.pending_action = None
@@ -1066,13 +1060,14 @@ class AutoLootManager:
         if self.action_attempts >= self.MAX_ATTEMPTS:
             if bundle:
                 if self.pending_action.get("type") == "open_bundle":
-                    bundle["state"] = "open_failed"
-                else:
+                    bundle["state"] = "dropped"
+                elif self.pending_action.get("type") == "get_item":
                     slot_id = self.pending_action.get("slot")
                     item = bundle["items"].get(slot_id)
                     if item:
                         item["state"] = "available"
-                    bundle["state"] = "stalled"
+                    bundle["state"] = "ready"
+                bundle["retry_after"] = now + 5.0
             self._clear_pending()
             return
 
@@ -1089,17 +1084,25 @@ class AutoLootManager:
         self.pending_since = 0.0
 
     def _sync_queue(self):
-        terminal = {"completed", "empty", "open_failed", "stalled"}
+        terminal = {"completed", "empty"}
         self.queue = deque(
             bundle_id for bundle_id in self.queue
             if self.bundles.get(bundle_id, {}).get("state") not in terminal
         )
 
-    def _select_active(self):
-        if self.active_bundle_id in self.queue:
-            return
-
-        self.active_bundle_id = self.queue[0] if self.queue else None
+    def _select_active(self, now=None):
+        now = unix_time() if now is None else now
+        eligible = next(
+            (
+                bundle_id for bundle_id in self.queue
+                if now >= float(self.bundles.get(bundle_id, {}).get("retry_after", 0.0))
+            ),
+            None,
+        )
+        if eligible is not None:
+            self.active_bundle_id = eligible
+        elif self.active_bundle_id not in self.queue:
+            self.active_bundle_id = self.queue[0] if self.queue else None
 
     def next_action(self, now=None):
         """Sonraki islemi tarif eder; oyun istemcisine komut gondermez."""
@@ -1116,9 +1119,18 @@ class AutoLootManager:
             return None
 
         if self.active_bundle_id is None:
+            if self.allow_approach and self.has_loot_activity and not self.return_requested:
+                action = {"type": "return_home", "bundle_id": 0}
+                self.pending_action = action
+                self.pending_since = now
+                self.action_attempts = 1
+                self.return_requested = True
+                return dict(action)
             return None
 
         bundle = self.bundles[self.active_bundle_id]
+        if now < float(bundle.get("retry_after", 0.0)):
+            return None
 
         if bundle["state"] == "dropped":
             # KOF AutoLootEvent: ganimet dustukten hemen sonra degil,
@@ -1140,6 +1152,14 @@ class AutoLootManager:
                 None,
             )
             if item is None:
+                if bundle["items"] and all(
+                    entry.get("state") == "blocked"
+                    for entry in bundle["items"].values()
+                ):
+                    bundle["state"] = "completed"
+                    self._sync_queue()
+                    self._select_active()
+                    return self.next_action(now)
                 return None
 
             action = {
@@ -2435,6 +2455,8 @@ class TrackerServer(QObject):
         self.http_messages = []
         self.command_queue = deque()
         self.command_results = []
+        self.connected_clients = {}
+        self.active_client_id = "legacy"
         self.pending_commands = {}
         self.command_timeout_seconds = 10
         self.command_timer = QTimer(self)
@@ -2498,9 +2520,27 @@ class TrackerServer(QObject):
 
     # PYTHON -> BROWSER COMMAND QUEUE
 
-    def enqueue_command(self, command_type, payload=None):
+    def set_active_client(self, client_id):
+        self.active_client_id = str(client_id or "legacy")
+
+    def register_client(self, client_id, name="", metadata=None):
+        client_id = str(client_id or "").strip()
+        if not client_id:
+            return
+        entry = self.connected_clients.get(client_id, {})
+        entry.update({
+            "client_id": client_id,
+            "name": str(name or entry.get("name") or client_id),
+            "metadata": metadata if isinstance(metadata, dict) else entry.get("metadata", {}),
+            "last_seen": time.monotonic(),
+        })
+        self.connected_clients[client_id] = entry
+
+    def enqueue_command(self, command_type, payload=None, client_id=None):
+        target_id = str(client_id or self.active_client_id or "legacy")
         command = {
             "id": uuid.uuid4().hex,
+            "client_id": target_id,
             "type": str(command_type),
             "payload": payload or {}
         }
@@ -2546,7 +2586,9 @@ class TrackerServer(QObject):
             self._http_response(socket, 400, {"ok": False, "error": "Invalid request"})
             return
 
-        method, path = parts[0], parts[1]
+        method, request_target = parts[0], parts[1]
+        path, _, query_string = request_target.partition("?")
+        query = parse_qs(query_string)
         headers = {}
 
         for line in lines[1:]:
@@ -2587,7 +2629,16 @@ class TrackerServer(QObject):
 
         if method == "GET" and path == "/commands":
             try:
-                commands = list(self.command_queue)
+                client_id = str((query.get("client_id") or ["legacy"])[0] or "legacy")
+                commands = [
+                    command for command in self.command_queue
+                    if str(command.get("client_id", "legacy")) == client_id
+                ]
+                selected_ids = {command["id"] for command in commands}
+                self.command_queue = deque(
+                    command for command in self.command_queue
+                    if command["id"] not in selected_ids
+                )
                 now = time.monotonic()
 
                 for command in commands:
@@ -2598,9 +2649,9 @@ class TrackerServer(QObject):
 
                 self._http_response(socket, 200, {
                     "ok": True,
+                    "client_id": client_id,
                     "commands": commands
                 })
-                self.command_queue.clear()
 
             except Exception as exc:
                 error = f"/commands: {type(exc).__name__}: {exc}"
@@ -2624,13 +2675,32 @@ class TrackerServer(QObject):
                 if not isinstance(message, dict):
                     raise ValueError("JSON object required")
 
+                client_id = str(message.get("client_id") or "legacy")
+                message["client_id"] = client_id
+                if message.get("type") == "client_hello":
+                    self.register_client(
+                        client_id,
+                        message.get("name", ""),
+                        message.get("metadata", {})
+                    )
+                else:
+                    self.register_client(client_id)
                 self.http_messages.append(message)
-                self.http_messages = self.http_messages[-200:]
+                self.http_messages = self.http_messages[-500:]
 
                 if message.get("type") == "command_result":
                     command_id = message.get("command_id") or message.get("id")
                     if command_id:
-                        self.pending_commands.pop(str(command_id), None)
+                        pending = self.pending_commands.pop(str(command_id), None)
+                        if pending:
+                            expected_client = str(pending["command"].get("client_id", "legacy"))
+                            if expected_client != client_id:
+                                print(
+                                    f"[BRIDGE] Yanlış istemciden komut sonucu reddedildi: "
+                                    f"{command_id} | beklenen={expected_client} gelen={client_id}"
+                                )
+                                self._http_response(socket, 409, {"ok": False, "error": "client_id mismatch"})
+                                return
 
                     self.command_results.append(message)
                     self.command_results = self.command_results[-200:]
@@ -2670,6 +2740,7 @@ class TrackerServer(QObject):
                 "type": "command_timeout",
                 "command_id": command_id,
                 "command_type": command.get("type", ""),
+                "client_id": command.get("client_id", "legacy"),
                 "message": "Komut 10 saniye icinde yanitlanmadi."
             }
             self.command_results.append(result)
@@ -2917,7 +2988,20 @@ class MainWindow(QMainWindow):
         self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
+        self.auto_loot_approach_enabled = True
         self.auto_loot_manager = AutoLootManager()
+        self.client_sessions = {
+            "legacy": {
+                "client_id": "legacy",
+                "name": "Eski köprü / varsayılan",
+                "analyzer": self.native_live_analyzer,
+                "loot_manager": self.auto_loot_manager,
+                "auto_loot_enabled": False,
+                "auto_loot_approach_enabled": True,
+                "auto_loot_collected_count": 0,
+            }
+        }
+        self.active_client_id = "legacy"
         self.tracker_server = TrackerServer(self)
         self.bridge_message_count = 0
         self.websocket_send_log_path = Path(__file__).resolve().parent / "data" / "ko_websocket_sends.jsonl"
@@ -2970,6 +3054,12 @@ class MainWindow(QMainWindow):
         self.top_connection_status.setObjectName("TopStatus")
         self.top_connection_status.setWordWrap(True)
         sidebar_layout.addWidget(self.top_connection_status)
+        self.client_selector = QComboBox()
+        self.client_selector.setObjectName("ClientSelector")
+        self.client_selector.addItem("Eski köprü / varsayılan", "legacy")
+        self.client_selector.currentIndexChanged.connect(self._on_client_selected)
+        sidebar_layout.addWidget(QLabel("Aktif oyun istemcisi"))
+        sidebar_layout.addWidget(self.client_selector)
         sidebar_scroll = QScrollArea()
         sidebar_scroll.setWidgetResizable(True)
         sidebar_scroll.setFrameShape(QFrame.NoFrame)
@@ -3046,6 +3136,152 @@ class MainWindow(QMainWindow):
         self.survival_timer = QTimer(self)
         self.survival_timer.setInterval(2000)
         self.survival_timer.timeout.connect(self.request_survival_snapshot)
+
+    def _on_client_selected(self, index):
+        if index < 0:
+            return
+        client_id = str(self.client_selector.itemData(index) or "legacy")
+        self._activate_client(client_id)
+
+    def _activate_client(self, client_id):
+        client_id = str(client_id or "legacy")
+        session = self.client_sessions.get(client_id)
+        if not session:
+            return
+        self.active_client_id = client_id
+        self.tracker_server.set_active_client(client_id)
+        self.native_live_analyzer = session["analyzer"]
+        self.auto_loot_manager = session["loot_manager"]
+        self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
+        self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
+        self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
+        if hasattr(self, "top_connection_status"):
+            self.top_connection_status.setText(
+                "● AKTİF İSTEMCİ: " + str(session.get("name", client_id))
+                + " | " + client_id[:8]
+            )
+        character = self.native_live_analyzer.state.character or {}
+        class_prefix = str(int(character.get("class", 0) or 0))
+        job_by_prefix = {
+            "101": "Warrior", "105": "Warrior", "106": "Warrior",
+            "201": "Warrior", "205": "Warrior", "206": "Warrior",
+            "102": "Rogue", "107": "Rogue", "108": "Rogue",
+            "202": "Rogue", "207": "Rogue", "208": "Rogue",
+            "103": "Mage", "109": "Mage", "110": "Mage",
+            "203": "Mage", "209": "Mage", "210": "Mage",
+            "104": "Priest", "111": "Priest", "112": "Priest",
+            "204": "Priest", "211": "Priest", "212": "Priest",
+        }
+        detected_job = job_by_prefix.get(class_prefix)
+        if detected_job and hasattr(self, "kof_job_combo"):
+            self.kof_job_combo.setCurrentText(detected_job)
+        if hasattr(self, "kof_tracker_id_combo"):
+            self.refresh_kof_tracker_ids()
+        if hasattr(self, "kof_skillbar_combo"):
+            self.refresh_kof_skillbar()
+        if hasattr(self, "kof_attack_skill_list"):
+            self.refresh_kof_automation_skill_lists()
+        if hasattr(self, "target_allowlist"):
+            self.refresh_target_allowlist()
+        settings = session.get("automation_settings")
+        if not isinstance(settings, dict):
+            settings = {
+                "enabled": False,
+                "r_attack": False,
+                "stay_in_place": False,
+                "mode": "pve",
+                "attack_distance": 50,
+                "target_names": [],
+                "attack_skills": [],
+                "timed_skills": [],
+                "timed_skills_enabled": False,
+                "attack_skill_interval_ms": 800,
+                "area_enabled": False,
+                "area_x": 0.0,
+                "area_z": 0.0,
+            }
+            session["automation_settings"] = dict(settings)
+        self._apply_client_automation_settings(settings)
+        self.tracker_server.enqueue_command(
+            "automation_settings", settings, client_id=client_id
+        )
+        if hasattr(self, "auto_loot_checkbox"):
+            self.auto_loot_checkbox.blockSignals(True)
+            self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
+            self.auto_loot_checkbox.blockSignals(False)
+            self.auto_loot_approach_checkbox.blockSignals(True)
+            self.auto_loot_approach_checkbox.setChecked(self.auto_loot_approach_enabled)
+            self.auto_loot_approach_checkbox.blockSignals(False)
+        if hasattr(self, "update_auto_loot_panel"):
+            self.update_auto_loot_panel()
+
+    def _apply_client_automation_settings(self, settings):
+        controls = {
+            "enabled": getattr(self, "auto_combat_checkbox", None),
+            "r_attack": getattr(self, "r_attack_checkbox", None),
+            "stay_in_place": getattr(self, "stay_in_place_checkbox", None),
+            "timed_skills_enabled": getattr(self, "kof_timed_skills_enabled", None),
+            "area_enabled": getattr(self, "area_anchor_enabled", None),
+        }
+        for key, widget in controls.items():
+            if widget is None or key not in settings:
+                continue
+            widget.blockSignals(True)
+            widget.setChecked(bool(settings[key]))
+            widget.blockSignals(False)
+        numeric = {
+            "attack_distance": getattr(self, "attack_distance_spin", None),
+            "attack_skill_interval_ms": getattr(self, "attack_skill_interval_spin", None),
+            "area_x": getattr(self, "area_anchor_x", None),
+            "area_z": getattr(self, "area_anchor_z", None),
+        }
+        for key, widget in numeric.items():
+            if widget is None or key not in settings:
+                continue
+            widget.blockSignals(True)
+            widget.setValue(type(widget.value())(settings[key]))
+            widget.blockSignals(False)
+        mode_widget = getattr(self, "auto_combat_mode", None)
+        if mode_widget is not None and "mode" in settings:
+            mode_widget.blockSignals(True)
+            index = mode_widget.findData(str(settings["mode"]))
+            if index >= 0:
+                mode_widget.setCurrentIndex(index)
+            mode_widget.blockSignals(False)
+
+    def _register_game_client(self, message):
+        client_id = str(message.get("client_id") or "").strip()
+        if not client_id:
+            return
+        session = self.client_sessions.get(client_id)
+        if session is None:
+            session = {
+                "client_id": client_id,
+                "name": str(message.get("name") or client_id),
+                "analyzer": LiveAnalyzer(),
+                "loot_manager": AutoLootManager(),
+                "auto_loot_enabled": False,
+                "auto_loot_approach_enabled": True,
+                "auto_loot_collected_count": 0,
+            }
+            self.client_sessions[client_id] = session
+        else:
+            session["name"] = str(message.get("name") or session.get("name") or client_id)
+        index = self.client_selector.findData(client_id)
+        if index < 0:
+            self.client_selector.addItem(
+                str(session.get("name", client_id)) + " [" + client_id[:8] + "]",
+                client_id
+            )
+            index = self.client_selector.findData(client_id)
+        else:
+            self.client_selector.setItemText(
+                index, str(session.get("name", client_id)) + " [" + client_id[:8] + "]"
+            )
+        if self.active_client_id == "legacy":
+            self.client_selector.setCurrentIndex(index)
+            if self.active_client_id != client_id:
+                self._activate_client(client_id)
 
     def change_page(self, index):
         if index not in self.page_locations:
@@ -3318,8 +3554,8 @@ class MainWindow(QMainWindow):
                 with open(log_path, "a", encoding="utf-8") as log:
                     log.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    def add_native_telemetry_record(self, record):
-        """Display and analyze one native logical payload; never dispatch game actions."""
+    def add_native_telemetry_record(self, record, client_id="legacy"):
+        """Analyze payload in its owning game-client session; never mix character state."""
         if not isinstance(record, dict):
             return
 
@@ -3338,8 +3574,32 @@ class MainWindow(QMainWindow):
             print("[NATIVE TELEMETRY] Boş veya 64 KiB üzeri payload atlandı.")
             return
 
-        result = self.native_live_analyzer.process_native_payload(payload, direction)
-        self.update_native_display(result)
+        session = self.client_sessions.get(str(client_id))
+        if session is None:
+            self._register_game_client({"client_id": str(client_id)})
+            session = self.client_sessions.get(str(client_id))
+        analyzer = session["analyzer"]
+        result = analyzer.process_native_payload(payload, direction)
+        character = result.get("character") or {}
+        if character.get("name"):
+            session["name"] = str(character["name"])
+            selector_index = self.client_selector.findData(str(client_id))
+            if selector_index >= 0:
+                self.client_selector.setItemText(
+                    selector_index,
+                    str(character["name"]) + " [" + str(client_id)[:8] + "]"
+                )
+        if str(client_id) == self.active_client_id:
+            self.native_live_analyzer = analyzer
+            self.auto_loot_manager = session["loot_manager"]
+            self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
+            self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
+            self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
+            self.update_native_display(result)
+        else:
+            loot_manager = session["loot_manager"]
+            loot_manager.process_events(result.get("events", []))
+            self.dispatch_auto_loot_action(str(client_id))
         if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
             character = result.get("character") or {}
             class_id = int(character.get("class", 0) or 0)
@@ -3482,7 +3742,7 @@ class MainWindow(QMainWindow):
                 continue
             if event.get("type") == "item_get_result":
                 try:
-                    if int(event.get("result", 0)) in (1, 2, 5):
+                    if int(event.get("result", 0)) in (1, 2, 3, 4, 5):
                         self.auto_loot_collected_count += 1
                 except (TypeError, ValueError):
                     pass
@@ -3491,6 +3751,10 @@ class MainWindow(QMainWindow):
                 ("loot_", "bundle_", "item_get_")
             ):
                 self.add_loot_event(event)
+
+        active_session = self.client_sessions.get(self.active_client_id)
+        if active_session is not None:
+            active_session["auto_loot_collected_count"] = self.auto_loot_collected_count
 
         if events and hasattr(self, "capture_status"):
             self.capture_status.setText(
@@ -3850,6 +4114,16 @@ class MainWindow(QMainWindow):
             self.send_auto_combat_settings
         )
         combat_layout.addWidget(self.auto_combat_checkbox)
+
+        self.r_attack_checkbox = QCheckBox("R atak — normal saldırı")
+        self.r_attack_checkbox.setChecked(False)
+        self.r_attack_checkbox.setToolTip(
+            "Açıksa seçili beceriler kullanılamadığında normal saldırı yapılır."
+        )
+        self.r_attack_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.r_attack_checkbox)
 
         self.auto_combat_mode = QComboBox()
         self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
@@ -4323,6 +4597,13 @@ class MainWindow(QMainWindow):
         self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
         self.auto_loot_checkbox.toggled.connect(self.set_auto_loot_enabled)
         layout.addWidget(self.auto_loot_checkbox)
+        self.auto_loot_approach_checkbox = QCheckBox("Kutuya koş")
+        self.auto_loot_approach_checkbox.setChecked(self.auto_loot_approach_enabled)
+        self.auto_loot_approach_checkbox.setToolTip(
+            "Açıksa menzil dışındaki kutuya yaklaşır. Kapalıysa karakter yerinde kalır ve yalnızca menzildeki kutuları açar."
+        )
+        self.auto_loot_approach_checkbox.toggled.connect(self.set_auto_loot_approach_enabled)
+        layout.addWidget(self.auto_loot_approach_checkbox)
         self.auto_loot_status = QLabel(
             "Etkinleştirildiğinde uygun loot olayları izlenir. Gerçek oyun sonucu ayrıca doğrulanmalıdır."
         )
@@ -5009,6 +5290,7 @@ class MainWindow(QMainWindow):
         )
         payload = {
             "enabled": self.auto_combat_checkbox.isChecked(),
+            "r_attack": self.r_attack_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
             "mode": str(self.auto_combat_mode.currentData() or "pve"),
             "attack_distance": attack_distance,
@@ -5031,8 +5313,10 @@ class MainWindow(QMainWindow):
             "area_x": self.area_anchor_x.value(),
             "area_z": self.area_anchor_z.value(),
         }
+        session = self.client_sessions.setdefault(self.active_client_id, {})
+        session["automation_settings"] = dict(payload)
         command_id = self.tracker_server.enqueue_command(
-            "automation_settings", payload
+            "automation_settings", payload, client_id=self.active_client_id
         )
         if hasattr(self, "auto_combat_status"):
             state = "Acma" if payload["enabled"] else "Kapatma"
@@ -5094,13 +5378,22 @@ class MainWindow(QMainWindow):
 
         message_type = str(message.get("type", "unknown"))
 
+        if message_type == "client_hello":
+            self._register_game_client(message)
+            return
+
         if message_type == "native_telemetry":
+            client_id = str(message.get("client_id") or "legacy")
+            self._register_game_client({
+                "client_id": client_id,
+                "name": message.get("character_name", client_id)
+            })
             records = message.get("records", [])
             if not isinstance(records, list):
                 print("[NATIVE TELEMETRY] records alanı liste değil.")
                 return
             for record in records[:32]:
-                self.add_native_telemetry_record(record)
+                self.add_native_telemetry_record(record, client_id)
             if len(records) > 32:
                 print(
                     f"[NATIVE TELEMETRY] Batch sınırı aşıldı; "
@@ -5292,6 +5585,21 @@ class MainWindow(QMainWindow):
             f"{'OK' if success else 'HATA'} | {detail}"
         )
 
+        if command_type == "loot_action":
+            loot_details = message.get("details") or {}
+            if success and bool(loot_details.get("out_of_range", False)):
+                pending = self.auto_loot_manager.pending_action
+                if pending and pending.get("type") == "open_bundle":
+                    bundle_id = int(pending.get("bundle_id", 0))
+                    self.auto_loot_manager._clear_pending()
+                    bundle = self.auto_loot_manager.bundles.get(bundle_id)
+                    if bundle:
+                        bundle["state"] = "dropped"
+                        bundle["retry_after"] = unix_time() + 2.0
+                    self.auto_loot_manager.active_bundle_id = None
+                    self.auto_loot_manager._select_active()
+                    self.dispatch_auto_loot_action()
+
         if command_type == "automation_settings":
             details = message.get("details") or {}
             if hasattr(self, "auto_combat_status"):
@@ -5444,16 +5752,46 @@ class MainWindow(QMainWindow):
 
     def set_auto_loot_enabled(self, enabled):
         self.auto_loot_enabled = bool(enabled)
+        session = self.client_sessions.setdefault(self.active_client_id, {})
+        session["auto_loot_enabled"] = self.auto_loot_enabled
+        session["auto_loot_approach_enabled"] = self.auto_loot_approach_enabled
+        session["auto_loot_collected_count"] = self.auto_loot_collected_count
+        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
         self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
-        self.tracker_server.set_enabled(self.auto_loot_enabled)
+        self.tracker_server.enqueue_command(
+            "loot_action",
+            {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0}
+        )
         self.update_auto_loot_panel()
 
-    def dispatch_auto_loot_action(self):
-        """Siradaki loot eylemini oyun sayfasindaki Godot koprusune kuyruklar."""
-        if not self.auto_loot_enabled:
+    def set_auto_loot_approach_enabled(self, enabled):
+        self.auto_loot_approach_enabled = bool(enabled)
+        session = self.client_sessions.setdefault(self.active_client_id, {})
+        session["auto_loot_approach_enabled"] = self.auto_loot_approach_enabled
+        session["auto_loot_enabled"] = self.auto_loot_enabled
+        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
+        pending = self.auto_loot_manager.pending_action
+        if not self.auto_loot_approach_enabled and pending and pending.get("type") == "return_home":
+            self.auto_loot_manager._clear_pending()
+            self.auto_loot_manager.return_requested = False
+        if self.auto_loot_enabled:
+            self.tracker_server.enqueue_command(
+                "loot_action",
+                {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled}
+            )
+            self.dispatch_auto_loot_action()
+
+    def dispatch_auto_loot_action(self, client_id=None):
+        """Siradaki loot eylemini yalnizca sahibi olan oyun istemcisine kuyruklar."""
+        target_client_id = str(client_id or self.active_client_id or "legacy")
+        session = self.client_sessions.get(target_client_id)
+        if session is None:
+            return
+        manager = session["loot_manager"]
+        if not bool(session.get("auto_loot_enabled", False)):
             return
 
-        action = self.auto_loot_manager.next_action()
+        action = manager.next_action()
         if action is None:
             if hasattr(self, "auto_loot_status"):
                 pending = self.auto_loot_manager.pending_action
@@ -5473,14 +5811,15 @@ class MainWindow(QMainWindow):
         }
         if action["type"] == "open_bundle":
             payload["mob_id"] = int(action["mob_id"])
+            payload["allow_approach"] = self.auto_loot_approach_enabled
         elif action["type"] == "get_item":
             payload["item_id"] = int(action["item_id"])
             payload["slot"] = int(action["slot"])
-        else:
+        elif action["type"] != "return_home":
             return
 
         command_id = self.tracker_server.enqueue_command(
-            "loot_action", payload
+            "loot_action", payload, client_id=target_client_id
         )
         print(
             f"[AUTO LOOT] Komut kuyruğa alındı: {command_id} | "

@@ -6,6 +6,8 @@ extends Node
 const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
 const COMMANDS_URL := "http://127.0.0.1:8766/commands"
 
+var _client_id := ""
+
 const MAX_QUEUE_RECORDS := 2048
 const MAX_QUEUE_BASE64_CHARS := 2 * 1024 * 1024
 const MAX_PAYLOAD_BYTES := 64 * 1024
@@ -38,6 +40,8 @@ var dropped_records := 0
 
 
 func _ready() -> void:
+	var crypto := Crypto.new()
+	_client_id = crypto.generate_random_bytes(16).hex_encode()
 	_http = HTTPRequest.new()
 	_http.use_threads = true
 	_http.timeout = 2.0
@@ -60,6 +64,28 @@ func _ready() -> void:
 	_result_http.body_size_limit = 16 * 1024
 	add_child(_result_http)
 	_result_http.request_completed.connect(_on_result_completed)
+	_register_client()
+
+func _register_client() -> void:
+	var hello := {
+		"type": "client_hello",
+		"client_id": _client_id,
+		"name": OS.get_name() + " | PID " + str(OS.get_process_id()),
+		"metadata": {
+			"process_id": OS.get_process_id(),
+			"engine": Engine.get_version_info().get("string", "")
+		}
+	}
+	_busy = true
+	var error := _http.request(
+		BRIDGE_URL,
+		_bridge_headers(),
+		HTTPClient.METHOD_POST,
+		JSON.stringify(hello)
+	)
+	if error != OK:
+		_busy = false
+		push_warning("KO_Tracker istemci kaydi baslatilamadi: %s" % error)
 
 
 # Net tarafindan cagrilir. Orijinal oyun payload'ini degistirmez.
@@ -131,7 +157,7 @@ func _poll_commands() -> void:
 	_commands_busy = true
 	_command_poll_wait = COMMAND_POLL_INTERVAL
 	var error := _commands_http.request(
-		COMMANDS_URL,
+		COMMANDS_URL + "?client_id=" + _client_id.uri_encode(),
 		_bridge_headers(),
 		HTTPClient.METHOD_GET
 	)
@@ -183,14 +209,22 @@ func _on_commands_completed(
 				detail = "Gecersiz automation_settings payload."
 			else:
 				var enabled := bool(payload.get("enabled", false))
+				var r_attack := bool(payload.get("r_attack", false))
 				var stay_in_place := bool(payload.get("stay_in_place", false))
 				var mode := str(payload.get("mode", "pve"))
 				var attack_distance := clampi(int(payload.get("attack_distance", 50)), 0, 999999)
 				var target_names: Variant = payload.get("target_names", [])
+				var attack_skills: Variant = payload.get("attack_skills", [])
+				var timed_skills: Variant = payload.get("timed_skills", [])
+				var attack_skill_interval_ms := clampi(int(payload.get("attack_skill_interval_ms", 800)), 100, 5000)
+				var area_enabled := bool(payload.get("area_enabled", false))
+				var area_x := float(payload.get("area_x", 0.0))
+				var area_z := float(payload.get("area_z", 0.0))
+				var timed_skills_enabled := bool(payload.get("timed_skills_enabled", false))
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
-				if not target_names is Array:
-					detail = "Gecersiz hedef izin listesi."
+				if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
+					detail = "Gecersiz hedef veya beceri listesi."
 				else:
 					var scene := get_tree().current_scene
 					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
@@ -200,7 +234,9 @@ func _on_commands_completed(
 					else:
 						var settings_result: Variant = scene.call(
 							"tracker_set_automation", enabled, stay_in_place, mode,
-							attack_distance, target_names
+							attack_distance, target_names, attack_skills, timed_skills,
+							attack_skill_interval_ms, area_enabled, area_x, area_z,
+							timed_skills_enabled, r_attack
 						)
 						if settings_result is Dictionary:
 							details = settings_result
@@ -230,6 +266,67 @@ func _on_commands_completed(
 							detail = "Hedef isim listesi alindi."
 						else:
 							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
+		elif command_type == "position_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_position_snapshot"):
+				detail = "tracker_position_snapshot metodu bulunamadi."
+			else:
+				var position_result: Variant = scene.call("tracker_position_snapshot")
+				if position_result is Dictionary:
+					details = position_result
+					success = bool(position_result.get("valid", false))
+					detail = "Karakter konumu alindi." if success else "Karakter dunyada degil."
+				else:
+					detail = "Karakter konumu sonucu gecersiz."
+		elif command_type == "party_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_party_snapshot"):
+				detail = "tracker_party_snapshot metodu bulunamadi."
+			else:
+				var snapshot_result: Variant = scene.call("tracker_party_snapshot")
+				if snapshot_result is Dictionary:
+					details = snapshot_result
+					success = true
+					detail = "Parti snapshot'i alindi."
+				else:
+					detail = "Parti snapshot sonucu gecersiz."
+		elif command_type == "survival_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_survival_snapshot"):
+				detail = "tracker_survival_snapshot metodu bulunamadi."
+			else:
+				var survival_result: Variant = scene.call("tracker_survival_snapshot")
+				if survival_result is Dictionary:
+					details = survival_result
+					success = bool(survival_result.get("valid", false))
+					detail = "HP/MP ve envanter snapshot'i alindi." if success else str(survival_result.get("reason", "Survival verisi hazir degil."))
+				else:
+					detail = "Survival snapshot sonucu gecersiz."
+		elif command_type == "tracker_use_item":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz tracker_use_item payload."
+			else:
+				var item_id := int(payload.get("item_id", 0))
+				var scene := get_tree().current_scene
+				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+					detail = "InGame sahnesi aktif degil."
+				elif not scene.has_method("tracker_use_item"):
+					detail = "tracker_use_item metodu bulunamadi."
+				else:
+					var item_result: Variant = scene.call("tracker_use_item", item_id)
+					if item_result is Dictionary:
+						details = item_result
+						success = bool(item_result.get("accepted", false))
+						detail = str(item_result.get("reason", "Iksir kullanma istegi islendi."))
+					else:
+						detail = "Iksir kullanma sonucu gecersiz."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
@@ -288,21 +385,25 @@ func _on_commands_completed(
 				var mob_id := int(payload.get("mob_id", 0))
 				var item_id := int(payload.get("item_id", 0))
 				var slot := int(payload.get("slot", -1))
-				var scene := get_tree().current_scene
-				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-					detail = "InGame sahnesi aktif degil."
-				elif not scene.has_method("tracker_loot_action"):
-					detail = "tracker_loot_action metodu bulunamadi."
+				var allow_approach := bool(payload.get("allow_approach", true))
+				if action not in ["start", "stop", "set_approach", "return_home", "open_bundle", "get_item"]:
+					detail = "Desteklenmeyen loot eylemi."
 				else:
-					var loot_result: Variant = scene.call(
-						"tracker_loot_action", action, bundle_id, mob_id, item_id, slot
-					)
-					if loot_result is Dictionary:
-						details = loot_result
-						success = bool(loot_result.get("accepted", false))
-						detail = str(loot_result.get("reason", "Loot eylemi istemciye devredildi."))
+					var scene := get_tree().current_scene
+					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+						detail = "InGame sahnesi aktif degil."
+					elif not scene.has_method("tracker_loot_action"):
+						detail = "tracker_loot_action metodu bulunamadi."
 					else:
-						detail = "Loot eylemi gecersiz sonuc dondurdu."
+						var loot_result: Variant = scene.call(
+							"tracker_loot_action", action, bundle_id, mob_id, item_id, slot, allow_approach
+						)
+						if loot_result is Dictionary:
+							details = loot_result
+							success = bool(loot_result.get("accepted", false))
+							detail = str(loot_result.get("reason", "Loot eylemi istemciye devredildi."))
+						else:
+							detail = "Loot eylemi gecersiz sonuc dondurdu."
 
 		else:
 			detail = "Desteklenmeyen komut; calistirilmadi: " + command_type
@@ -323,6 +424,7 @@ func _send_next_command_result() -> void:
 	if _result_queue.is_empty():
 		return
 	_result_in_flight = _result_queue.pop_front()
+	_result_in_flight["client_id"] = _client_id
 	var body := JSON.stringify(_result_in_flight)
 	_result_busy = true
 	var error := _result_http.request(
@@ -380,6 +482,7 @@ func _send_batch() -> void:
 		return
 	var message := {
 		"type": "native_telemetry",
+		"client_id": _client_id,
 		"source": "godot_native",
 		"records": _in_flight
 	}
