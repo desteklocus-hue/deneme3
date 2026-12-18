@@ -462,13 +462,20 @@ class KofSkillCatalog:
         wanted_name = _kof_normalize_name(skill.get("name", ""))
         suffix = f'{int(skill.get("realid", 0)) % 1000:03d}'
         class_prefix = str(int(class_id)) if class_id else ""
+        # Myko names can differ from KOF's legacy display names even when the
+        # RealId suffix and class-specific Tracker ID identify the same skill.
+        name_aliases = {
+            "bloodofwolf": {"bloodofwolf", "strengthofwolf"},
+        }
+        accepted_names = name_aliases.get(wanted_name, {wanted_name})
         found = []
         for raw_id, entry in self.tracker_skills.items():
             full_id = int(raw_id)
             full_text = str(full_id)
+            tracker_name = _kof_normalize_name(entry.get("name", ""))
             if (full_text.endswith(suffix)
                     and (not class_prefix or full_text.startswith(class_prefix))
-                    and _kof_normalize_name(entry.get("name", "")) == wanted_name):
+                    and tracker_name in accepted_names):
                 found.append(full_id)
         return sorted(set(found))
 
