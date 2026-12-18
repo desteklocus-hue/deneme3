@@ -26044,6 +26044,11 @@ func _tick_tracker_automation() -> void:
 	_tracker_auto_target_id = id
 	_face_selected(id)
 
+	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
+	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
+	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
+		return
+
 	# Arc Shot: skill barina bagli olmadan istemcinin normal skill akisindan kullan.
 	# Menzil disindaysa hareket/normal hedef davranisi devam eder.
 	if _tracker_try_arc_shot(id):
@@ -26098,15 +26103,7 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 		return false
 	if mode == "pvp" and _in_my_party(id):
 		return false
-	if not _is_hostile_id(id):
-		return false
-	var candidate_name: String = str(entry.get("name", ""))
-	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
-		return false
-	var distance: float = _tracker_target_distance(id)
-	if distance >= float(_tracker_attack_distance):
-		return false
-	return true
+	return _is_hostile_id(id)
 
 
 
