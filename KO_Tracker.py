@@ -4206,15 +4206,18 @@ class MainWindow(QMainWindow):
             "ac": {"insensibilityskin", "insensibilityshell", "insensibilityarmor", "insensibilityshield", "insensibilitybarrier", "insensibilityprotector", "insensibilitypeel", "insensibilityguard"},
             "mind": {"resistall", "brightmind", "calmmind", "freshmind"},
         }
+        seen_buff_names = {"hp": set(), "ac": set(), "mind": set()}
         for raw_id, entry in self.native_live_analyzer.skills.items():
             skill_name = str(entry.get("name", ""))
             normalized = _kof_normalize_name(skill_name)
-            if normalized in buff_skill_names["hp"]:
-                self.kof_party_hp_buff_skill.addItem(skill_name, skill_name)
-            if normalized in buff_skill_names["ac"]:
-                self.kof_party_ac_skill.addItem(skill_name, skill_name)
-            if normalized in buff_skill_names["mind"]:
-                self.kof_party_mind_skill.addItem(skill_name, skill_name)
+            for kind, combo in (
+                ("hp", self.kof_party_hp_buff_skill),
+                ("ac", self.kof_party_ac_skill),
+                ("mind", self.kof_party_mind_skill),
+            ):
+                if normalized in buff_skill_names[kind] and normalized not in seen_buff_names[kind]:
+                    combo.addItem(skill_name, skill_name)
+                    seen_buff_names[kind].add(normalized)
         for combo, default_name in (
             (self.kof_party_hp_buff_skill, "Grace"),
             (self.kof_party_ac_skill, "Insensibility Skin"),
@@ -4646,32 +4649,6 @@ class MainWindow(QMainWindow):
         self.kof_party_last_action = now
         self.kof_party_status.setText(
             f'{skill_name} istegi Godot kuyruguna eklendi: {member.get("name", target_id)}'
-        )
-        return True
-
-    def _kof_enqueue_party_skill_id(self, skill_id, skill_name, member, now):
-        entry = self.native_live_analyzer.skills.get(str(int(skill_id)), {})
-        if not entry or _kof_normalize_name(entry.get("name", "")) != _kof_normalize_name(skill_name):
-            return False
-        if now - self.kof_party_last_action < 0.20:
-            return False
-        cooldown = int(entry.get("cooldown", 0)) / 10.0
-        if cooldown and now - self.kof_party_skill_cooldowns.get(int(skill_id), 0.0) < cooldown:
-            return False
-        target_id = int(member.get("id", -1))
-        if target_id < 0:
-            return False
-        command_id = self.tracker_server.enqueue_command(
-            "skill_use", {"skill_id": int(skill_id), "target_id": target_id}
-        )
-        self.kof_party_pending[command_id] = {
-            "skill_id": int(skill_id), "skill_name": skill_name,
-            "target_id": target_id, "member_name": str(member.get("name", ""))
-        }
-        self.kof_party_skill_cooldowns[int(skill_id)] = now
-        self.kof_party_last_action = now
-        self.kof_party_status.setText(
-            f"{skill_name} isteği Godot kuyruğuna eklendi: {member.get('name', target_id)}"
         )
         return True
 
