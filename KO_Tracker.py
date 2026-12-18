@@ -5660,7 +5660,7 @@ class MainWindow(QMainWindow):
             elif hasattr(self, "survival_status"):
                 self.survival_status.setText("HP/MP snapshot alınamadı: " + str(detail))
 
-        if command_type == "tracker_use_item":
+        if command_type == "tracker_use_item" and is_active_client:
             pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
             if hasattr(self, "survival_status") and pending:
                 if success:
@@ -5679,11 +5679,11 @@ class MainWindow(QMainWindow):
                 self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
 
         if message.get("type") == "command_timeout":
-            if command_type == "party_snapshot":
+            if command_type == "party_snapshot" and is_active_client:
                 self.kof_party_snapshot_command_id = None
-            if command_type == "survival_snapshot":
+            if command_type == "survival_snapshot" and is_active_client:
                 self.survival_snapshot_command_id = None
-            if command_type == "tracker_use_item":
+            if command_type == "tracker_use_item" and is_active_client:
                 timed_out_item = self.survival_pending.pop(str(message.get("command_id", "")), None)
                 if timed_out_item and hasattr(self, "survival_status"):
                     self.survival_status.setText("İksir komutu zaman aşımına uğradı; tekrar denenecek.")
@@ -5710,7 +5710,7 @@ class MainWindow(QMainWindow):
                     "Immunity Lightning", "Immunity Fire", "Immunity Cold"
                 ):
                     self.kof_party_resist_times[str(pending["target_id"])] = time.monotonic()
-                if hasattr(self, "kof_skillbar_status") and pending.get("member_name") == "manual":
+                if is_active_client and hasattr(self, "kof_skillbar_status") and pending.get("member_name") == "manual":
                     self.kof_skillbar_status.setText(
                         "Godot beceri istegini kabul etti; oyun ici cast sonucu ayrica dogrulanmali."
                     )
@@ -5720,7 +5720,7 @@ class MainWindow(QMainWindow):
                     "Immunity Lightning", "Immunity Fire", "Immunity Cold"
                 ):
                     self.kof_party_resist_times.pop(str(pending["target_id"]), None)
-        if command_type == "raw_packet":
+        if command_type == "raw_packet" and is_active_client:
             if hasattr(self, "raw_packet_status"):
                 if success:
                     byte_count = (message.get("details") or {}).get("bytes", "?")
