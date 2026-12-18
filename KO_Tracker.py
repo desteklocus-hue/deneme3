@@ -845,7 +845,7 @@ class AutoLootManager:
     PARTY_RESULTS = (3, 4)
     ACTION_TIMEOUT = 8.0
     DROP_TIMEOUT = 20.0
-    DROP_OPEN_WAIT = 2.5
+    DROP_OPEN_WAIT = 1.0
     MAX_ATTEMPTS = 3
     MAX_ITEM_ATTEMPTS = 3
 
