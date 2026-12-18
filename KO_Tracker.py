@@ -3138,6 +3138,10 @@ class MainWindow(QMainWindow):
         self.survival_timer = QTimer(self)
         self.survival_timer.setInterval(2000)
         self.survival_timer.timeout.connect(self.request_survival_snapshot)
+        self.multi_client_automation_timer = QTimer(self)
+        self.multi_client_automation_timer.setInterval(500)
+        self.multi_client_automation_timer.timeout.connect(self._multi_client_automation_tick)
+        self.multi_client_automation_timer.start()
 
     _CLIENT_RUNTIME_FIELDS = (
         "kof_party_snapshot", "kof_party_snapshot_command_id",
@@ -3278,9 +3282,13 @@ class MainWindow(QMainWindow):
         session = self.client_sessions.get(client_id)
         if not session:
             return
+        previous_session = self.client_sessions.get(self.active_client_id)
+        if previous_session and self.active_client_id != client_id:
+            self._save_client_runtime(previous_session)
         self.active_client_id = client_id
         self.tracker_server.set_active_client(client_id)
         self.native_live_analyzer = session["analyzer"]
+        self._load_client_runtime(session)
         self.auto_loot_manager = session["loot_manager"]
         self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
         self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
@@ -3394,6 +3402,38 @@ class MainWindow(QMainWindow):
                 "auto_loot_enabled": False,
                 "auto_loot_approach_enabled": True,
                 "auto_loot_collected_count": 0,
+                "registered": True,
+                "controls": {
+                    "kof_party_enabled": {"kind": "check", "value": False},
+                    "kof_party_allowed": {"kind": "text", "value": ""},
+                    "kof_party_heal_enabled": {"kind": "check", "value": False},
+                    "kof_party_group_heal_enabled": {"kind": "check", "value": False},
+                    "kof_party_cure_enabled": {"kind": "check", "value": False},
+                    "kof_party_cure_disease_enabled": {"kind": "check", "value": False},
+                    "kof_party_hp_buff_enabled": {"kind": "check", "value": False},
+                    "kof_party_ac_enabled": {"kind": "check", "value": False},
+                    "kof_party_mind_enabled": {"kind": "check", "value": False},
+                    "kof_party_strength_enabled": {"kind": "check", "value": False},
+                    "kof_party_minor_enabled": {"kind": "check", "value": False},
+                    "kof_party_swift_enabled": {"kind": "check", "value": False},
+                    "kof_party_pull_enabled": {"kind": "check", "value": False},
+                    "kof_party_lightning": {"kind": "check", "value": False},
+                    "kof_party_fire": {"kind": "check", "value": False},
+                    "kof_party_cold": {"kind": "check", "value": False},
+                    "kof_party_hp_buff_skill": {"kind": "combo", "data": "auto", "text": "Otomatik (skill puanına göre)"},
+                    "kof_party_ac_skill": {"kind": "combo", "data": "auto", "text": "Otomatik (skill puanına göre)"},
+                    "kof_party_mind_skill": {"kind": "combo", "data": "auto", "text": "Otomatik (skill puanına göre)"},
+                    "kof_party_heal_threshold": {"kind": "combo", "data": None, "text": "70"},
+                    "kof_party_group_threshold": {"kind": "combo", "data": None, "text": "60"},
+                    "kof_party_group_count": {"kind": "combo", "data": None, "text": "3"},
+                    "kof_party_heal_skill": {"kind": "combo", "data": "Complete Healing", "text": "Complete Healing (varsayilan)"},
+                    "survival_hp_enabled": {"kind": "check", "value": False},
+                    "survival_mp_enabled": {"kind": "check", "value": False},
+                    "survival_hp_threshold": {"kind": "combo", "data": None, "text": "75"},
+                    "survival_mp_threshold": {"kind": "combo", "data": None, "text": "25"},
+                    "survival_hp_type": {"kind": "combo", "data": None, "text": "Otomatik"},
+                    "survival_mp_type": {"kind": "combo", "data": None, "text": "Otomatik"},
+                },
             }
             self.client_sessions[client_id] = session
         else:
@@ -5789,14 +5829,14 @@ class MainWindow(QMainWindow):
                     "Hedef listesi alınamadı: " + str(detail)
                 )
 
-        if command_type == "survival_snapshot" and is_active_client:
+        if command_type == "survival_snapshot":
             self.survival_snapshot_command_id = None
             if success:
                 self._process_survival_snapshot(message.get("details") or {})
             elif hasattr(self, "survival_status"):
                 self.survival_status.setText("HP/MP snapshot alınamadı: " + str(detail))
 
-        if command_type == "tracker_use_item" and is_active_client:
+        if command_type == "tracker_use_item":
             pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
             if hasattr(self, "survival_status") and pending:
                 if success:
@@ -5807,7 +5847,7 @@ class MainWindow(QMainWindow):
                 else:
                     self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
 
-        if command_type == "party_snapshot" and is_active_client:
+        if command_type == "party_snapshot":
             self.kof_party_snapshot_command_id = None
             if success:
                 self._process_kof_party_snapshot(message.get("details") or {})
@@ -5815,11 +5855,11 @@ class MainWindow(QMainWindow):
                 self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
 
         if message.get("type") == "command_timeout":
-            if command_type == "party_snapshot" and is_active_client:
+            if command_type == "party_snapshot":
                 self.kof_party_snapshot_command_id = None
-            if command_type == "survival_snapshot" and is_active_client:
+            if command_type == "survival_snapshot":
                 self.survival_snapshot_command_id = None
-            if command_type == "tracker_use_item" and is_active_client:
+            if command_type == "tracker_use_item":
                 timed_out_item = self.survival_pending.pop(str(message.get("command_id", "")), None)
                 if timed_out_item and hasattr(self, "survival_status"):
                     self.survival_status.setText("İksir komutu zaman aşımına uğradı; tekrar denenecek.")
