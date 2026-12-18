@@ -541,6 +541,70 @@ class KofSkillBarStore:
         self.db.close()
 
 
+class KofAutomationSkillStore:
+    """Per-character ordered attack/timed skill lists."""
+    def __init__(self, path):
+        self.db = sqlite3.connect(str(path))
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS kof_automation_skills (
+                user TEXT NOT NULL, platform TEXT NOT NULL, mode TEXT NOT NULL,
+                position INTEGER NOT NULL, tracker_skill_id INTEGER NOT NULL,
+                kof_skill_id INTEGER NOT NULL, name TEXT NOT NULL,
+                PRIMARY KEY(user, platform, mode, tracker_skill_id)
+            )
+        """)
+        self.db.commit()
+
+    def list(self, user, platform, mode):
+        rows = self.db.execute(
+            "SELECT * FROM kof_automation_skills WHERE user=? AND platform=? AND mode=? ORDER BY position",
+            (str(user), str(platform), str(mode))
+        ).fetchall()
+        return [dict(zip(("user","platform","mode","position","tracker_skill_id","kof_skill_id","name"), row)) for row in rows]
+
+    def add(self, user, platform, mode, row):
+        if self.db.execute(
+            "SELECT 1 FROM kof_automation_skills WHERE user=? AND platform=? AND mode=? AND tracker_skill_id=?",
+            (str(user), str(platform), str(mode), int(row["tracker_skill_id"]))
+        ).fetchone():
+            return False
+        position = len(self.list(user, platform, mode))
+        self.db.execute(
+            "INSERT INTO kof_automation_skills VALUES(?,?,?,?,?,?,?)",
+            (str(user), str(platform), str(mode), position, int(row["tracker_skill_id"]),
+             int(row["skillid"]), str(row["name"]))
+        )
+        self.db.commit()
+        return True
+
+    def remove(self, user, platform, mode, tracker_skill_id):
+        rows = [r for r in self.list(user, platform, mode)
+                if int(r["tracker_skill_id"]) != int(tracker_skill_id)]
+        self._save(user, platform, mode, rows)
+
+    def move(self, user, platform, mode, tracker_skill_id, offset):
+        rows = self.list(user, platform, mode)
+        index = next((i for i, r in enumerate(rows)
+                      if int(r["tracker_skill_id"]) == int(tracker_skill_id)), -1)
+        target = index + int(offset)
+        if index < 0 or target < 0 or target >= len(rows):
+            return
+        rows[index], rows[target] = rows[target], rows[index]
+        self._save(user, platform, mode, rows)
+
+    def _save(self, user, platform, mode, rows):
+        self.db.execute(
+            "DELETE FROM kof_automation_skills WHERE user=? AND platform=? AND mode=?",
+            (str(user), str(platform), str(mode))
+        )
+        self.db.executemany(
+            "INSERT INTO kof_automation_skills VALUES(?,?,?,?,?,?,?)",
+            [(str(user), str(platform), str(mode), i, int(r["tracker_skill_id"]),
+              int(r["kof_skill_id"]), str(r["name"])) for i, r in enumerate(rows)]
+        )
+        self.db.commit()
+
+
 class KofTargetStore:
     """KOF-style checked target names, stored per character and platform."""
     def __init__(self, path):
@@ -2845,6 +2909,9 @@ class MainWindow(QMainWindow):
         self.kof_target_store = KofTargetStore(
             Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
         )
+        self.kof_automation_skill_store = KofAutomationSkillStore(
+            Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
+        )
         self.kof_skillbar_platform = "MYKORETRO"
         self._target_allowlist_refreshing = False
         self.native_packet_count = 0
@@ -3926,8 +3993,123 @@ class MainWindow(QMainWindow):
         self.refresh_kof_skill_choices()
         self.refresh_kof_skillbar()
 
+        rotation_box = QFrame()
+        rotation_box.setObjectName("Card")
+        rotation_layout = QVBoxLayout(rotation_box)
+        rotation_layout.setContentsMargins(16, 12, 16, 12)
+        rotation_layout.setSpacing(6)
+        rotation_layout.addWidget(QLabel("Otomatik beceri listeleri"))
+        rotation_layout.addWidget(QLabel("Önce yukarıdaki beceri çubuğuna ekle; seçili beceriyi uygun listeye aktar. Sıra korunur."))
+        lists_row = QHBoxLayout()
+        attack_col = QVBoxLayout()
+        attack_col.addWidget(QLabel("Saldırı becerileri"))
+        self.kof_attack_skill_list = QListWidget()
+        self.kof_attack_skill_list.setMaximumHeight(120)
+        attack_col.addWidget(self.kof_attack_skill_list)
+        timed_col = QVBoxLayout()
+        timed_col.addWidget(QLabel("Zamanlı / destek becerileri"))
+        self.kof_timed_skill_list = QListWidget()
+        self.kof_timed_skill_list.setMaximumHeight(120)
+        timed_col.addWidget(self.kof_timed_skill_list)
+        lists_row.addLayout(attack_col)
+        lists_row.addLayout(timed_col)
+        rotation_layout.addLayout(lists_row)
+        rotation_buttons = QGridLayout()
+        for col, (label, mode) in enumerate((("Saldırıya ekle", "attack"), ("Zamanlıya ekle", "timed"))):
+            button = QPushButton(label)
+            button.clicked.connect(lambda _=False, m=mode: self.add_kof_automation_skill(m))
+            rotation_buttons.addWidget(button, 0, col)
+        for col, (label, mode, offset) in enumerate((
+            ("Saldırı ↑", "attack", -1), ("Saldırı ↓", "attack", 1),
+            ("Zamanlı ↑", "timed", -1), ("Zamanlı ↓", "timed", 1)
+        )):
+            button = QPushButton(label)
+            button.clicked.connect(lambda _=False, m=mode, o=offset: self.move_kof_automation_skill(m, o))
+            rotation_buttons.addWidget(button, 1 + col // 2, col % 2)
+        remove_attack = QPushButton("Saldırı listesinden kaldır")
+        remove_attack.clicked.connect(lambda: self.remove_kof_automation_skill("attack"))
+        remove_timed = QPushButton("Zamanlı listesinden kaldır")
+        remove_timed.clicked.connect(lambda: self.remove_kof_automation_skill("timed"))
+        rotation_buttons.addWidget(remove_attack, 3, 0)
+        rotation_buttons.addWidget(remove_timed, 3, 1)
+        rotation_layout.addLayout(rotation_buttons)
+        self.kof_rotation_status = QLabel("Listeler karakter profiline kaydedilir.")
+        self.kof_rotation_status.setObjectName("Subtitle")
+        rotation_layout.addWidget(self.kof_rotation_status)
+        layout.addWidget(rotation_box)
+        self.refresh_kof_automation_skill_lists()
+
         layout.addStretch()
         return page
+
+    def _refresh_kof_automation_list(self, mode):
+        widget = self.kof_attack_skill_list if mode == "attack" else self.kof_timed_skill_list
+        widget.clear()
+        for row in self.kof_automation_skill_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform, mode
+        ):
+            item = QListWidgetItem(f'{row["name"]} | {row["tracker_skill_id"]}')
+            item.setData(Qt.ItemDataRole.UserRole, int(row["tracker_skill_id"]))
+            widget.addItem(item)
+
+    def refresh_kof_automation_skill_lists(self):
+        if not hasattr(self, "kof_attack_skill_list"):
+            return
+        self._refresh_kof_automation_list("attack")
+        self._refresh_kof_automation_list("timed")
+
+    def add_kof_automation_skill(self, mode):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            self.kof_rotation_status.setText("Önce beceri çubuğundan bir beceri seç.")
+            return
+        row = next((r for r in self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        ) if int(r["skillid"]) == int(skill_id)), None)
+        if not row or int(row.get("tracker_skill_id", 0)) <= 0:
+            self.kof_rotation_status.setText("Becerinin doğrulanmış Tracker ID eşleşmesi yok.")
+            return
+        expected_type = 1 if mode == "attack" else 2
+        if int(row.get("skilltype", 0)) != expected_type:
+            self.kof_rotation_status.setText(
+                "Saldırı listesine yalnızca saldırı; zamanlı listeye destek/zamanlı beceri eklenebilir."
+            )
+            return
+        catalog_row = next((r for r in self.kof_skill_catalog.skills
+                            if int(r["id"]) == int(skill_id)), None)
+        name = catalog_row["name"] if catalog_row else f'Beceri {skill_id}'
+        saved = dict(row)
+        saved["name"] = name
+        added = self.kof_automation_skill_store.add(
+            self._kof_profile_key(), self.kof_skillbar_platform, mode, saved
+        )
+        self.refresh_kof_automation_skill_lists()
+        self.send_auto_combat_settings()
+        self.kof_rotation_status.setText("Listeye eklendi." if added else "Bu beceri listede zaten var.")
+
+    def move_kof_automation_skill(self, mode, offset):
+        widget = self.kof_attack_skill_list if mode == "attack" else self.kof_timed_skill_list
+        item = widget.currentItem()
+        if item is None:
+            return
+        self.kof_automation_skill_store.move(
+            self._kof_profile_key(), self.kof_skillbar_platform, mode,
+            int(item.data(Qt.ItemDataRole.UserRole)), offset
+        )
+        self.refresh_kof_automation_skill_lists()
+        self.send_auto_combat_settings()
+
+    def remove_kof_automation_skill(self, mode):
+        widget = self.kof_attack_skill_list if mode == "attack" else self.kof_timed_skill_list
+        item = widget.currentItem()
+        if item is None:
+            return
+        self.kof_automation_skill_store.remove(
+            self._kof_profile_key(), self.kof_skillbar_platform, mode,
+            int(item.data(Qt.ItemDataRole.UserRole))
+        )
+        self.refresh_kof_automation_skill_lists()
+        self.send_auto_combat_settings()
 
     def party_page(self):
         page, layout = self.page_container(
@@ -3957,6 +4139,10 @@ class MainWindow(QMainWindow):
         self.kof_party_heal_enabled = QCheckBox("Priest: Parti Heal")
         self.kof_party_group_heal_enabled = QCheckBox("Priest: Group Heal")
         self.kof_party_cure_enabled = QCheckBox("Priest: Cure Curse")
+        self.kof_party_cure_disease_enabled = QCheckBox("Priest: Cure Disease")
+        self.kof_party_ac_enabled = QCheckBox("Priest: AC")
+        self.kof_party_mind_enabled = QCheckBox("Priest: Mind / Resist")
+        self.kof_party_strength_enabled = QCheckBox("Priest: Strength")
         self.kof_party_minor_enabled = QCheckBox("Rogue: Party Minor")
         self.kof_party_pull_enabled = QCheckBox("Mage: Summon Friend")
         self.kof_party_lightning = QCheckBox("Mage: Lightning Resist")
@@ -3964,7 +4150,9 @@ class MainWindow(QMainWindow):
         self.kof_party_cold = QCheckBox("Mage: Cold Resist")
         for index, widget in enumerate((
             self.kof_party_heal_enabled, self.kof_party_group_heal_enabled,
-            self.kof_party_cure_enabled, self.kof_party_minor_enabled,
+            self.kof_party_cure_enabled, self.kof_party_cure_disease_enabled,
+            self.kof_party_ac_enabled, self.kof_party_mind_enabled,
+            self.kof_party_strength_enabled, self.kof_party_minor_enabled,
             self.kof_party_pull_enabled, self.kof_party_lightning,
             self.kof_party_fire, self.kof_party_cold
         )):
@@ -4387,6 +4575,32 @@ class MainWindow(QMainWindow):
         )
         return True
 
+    def _kof_enqueue_party_skill_id(self, skill_id, skill_name, member, now):
+        entry = self.native_live_analyzer.skills.get(str(int(skill_id)), {})
+        if not entry or _kof_normalize_name(entry.get("name", "")) != _kof_normalize_name(skill_name):
+            return False
+        if now - self.kof_party_last_action < 0.20:
+            return False
+        cooldown = int(entry.get("cooldown", 0)) / 10.0
+        if cooldown and now - self.kof_party_skill_cooldowns.get(int(skill_id), 0.0) < cooldown:
+            return False
+        target_id = int(member.get("id", -1))
+        if target_id < 0:
+            return False
+        command_id = self.tracker_server.enqueue_command(
+            "skill_use", {"skill_id": int(skill_id), "target_id": target_id}
+        )
+        self.kof_party_pending[command_id] = {
+            "skill_id": int(skill_id), "skill_name": skill_name,
+            "target_id": target_id, "member_name": str(member.get("name", ""))
+        }
+        self.kof_party_skill_cooldowns[int(skill_id)] = now
+        self.kof_party_last_action = now
+        self.kof_party_status.setText(
+            f"{skill_name} isteği Godot kuyruğuna eklendi: {member.get('name', target_id)}"
+        )
+        return True
+
     def _process_kof_party_snapshot(self, details):
         members = details.get("members", [])
         if not isinstance(members, list):
@@ -4430,6 +4644,27 @@ class MainWindow(QMainWindow):
                 if (self.kof_party_cure_enabled.isChecked()
                         and bool(member.get("suffer_etc", False))):
                     if self._kof_enqueue_party_skill("Cure Curse", member, now):
+                        return
+                if (self.kof_party_cure_disease_enabled.isChecked()
+                        and bool(member.get("suffer_hp", False))):
+                    if self._kof_enqueue_party_skill("Cure Disease", member, now):
+                        return
+                for enabled, skill_id, skill_name, buff_type in (
+                    (self.kof_party_ac_enabled.isChecked(), 111603, "Insensibility Skin", 2),
+                    (self.kof_party_mind_enabled.isChecked(), 111609, "Resist All", 8),
+                    (self.kof_party_strength_enabled.isChecked(), 111004, "Strength", 7),
+                ):
+                    if not enabled:
+                        continue
+                    buffs = member.get("buffs", {})
+                    if isinstance(buffs, dict) and float(buffs.get(str(buff_type), 0.0)) > 0.0:
+                        continue
+                    attempt_key = f'{member_id}:{buff_type}'
+                    last_attempt = self.kof_party_resist_times.get(attempt_key, 0.0)
+                    if now - last_attempt < 305.0:
+                        continue
+                    if self._kof_enqueue_party_skill_id(skill_id, skill_name, member, now):
+                        self.kof_party_resist_times[attempt_key] = now
                         return
             elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
                 if percent <= heal_limit:
@@ -4649,6 +4884,16 @@ class MainWindow(QMainWindow):
             "target_names": self.kof_target_store.checked_names(
                 target_profile, self.kof_skillbar_platform
             ),
+            "attack_skills": [
+                int(row["tracker_skill_id"]) for row in self.kof_automation_skill_store.list(
+                    self._kof_profile_key(), self.kof_skillbar_platform, "attack"
+                )
+            ],
+            "timed_skills": [
+                int(row["tracker_skill_id"]) for row in self.kof_automation_skill_store.list(
+                    self._kof_profile_key(), self.kof_skillbar_platform, "timed"
+                )
+            ],
         }
         command_id = self.tracker_server.enqueue_command(
             "automation_settings", payload
