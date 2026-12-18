@@ -835,6 +835,8 @@ var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
+var _tracker_attack_distance: int = 50
+var _tracker_target_names: Array[String] = []
 const TRACKER_ARC_SHOT_SKILL_ID: = 207540
 
 var target_id: = -1
@@ -25934,7 +25936,8 @@ func _genie_go_back() -> void :
 # KO_Tracker PvE otomasyonu. Eylemler Godot istemcisinin mevcut
 # hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
 func tracker_set_automation(
-	enabled: bool, stay_in_place: bool, mode: String = "pve"
+	enabled: bool, stay_in_place: bool, mode: String = "pve",
+	attack_distance: int = 50, target_names: Array = []
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
@@ -25942,6 +25945,12 @@ func tracker_set_automation(
 	_tracker_auto_enabled = enabled
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_mode = mode
+	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
+	_tracker_target_names.clear()
+	for raw_name in target_names:
+		var allowed_name: String = str(raw_name).strip_edges()
+		if not allowed_name.is_empty() and not _tracker_target_names.has(allowed_name):
+			_tracker_target_names.append(allowed_name)
 
 	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
 	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
@@ -25956,7 +25965,9 @@ func tracker_set_automation(
 	return {
 		"enabled": _tracker_auto_enabled,
 		"stay_in_place": _tracker_stay_in_place,
-		"mode": _tracker_auto_mode
+		"mode": _tracker_auto_mode,
+		"attack_distance": _tracker_attack_distance,
+		"target_names": _tracker_target_names.duplicate()
 	}
 
 
@@ -26080,7 +26091,15 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 		return false
 	if mode == "pvp" and _in_my_party(id):
 		return false
-	return _is_hostile_id(id)
+	if not _is_hostile_id(id):
+		return false
+	var candidate_name: String = str(entry.get("name", ""))
+	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
+		return false
+	var distance: float = (_chr_position(id) - _position).length()
+	if distance >= float(_tracker_attack_distance):
+		return false
+	return true
 
 
 
@@ -26096,7 +26115,8 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		}
 
 	var source_table: Dictionary = npcs if mode == "pve" else users
-	var max_distance: float = float(Settings.view_distance) if mode == "pve" else INF
+	# KOF AttackDistance hem PvE hem PvP hedef aramasinda ayni sinirdir.
+	var max_distance: float = float(_tracker_attack_distance)
 
 	var best_id: int = -1
 	var best_distance: float = max_distance
@@ -26117,6 +26137,10 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		elif not _is_hostile_id(id):
 			continue
 
+		var candidate_name: String = str(source_table[raw_id].get("name", ""))
+		if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
+			continue
+
 		var distance: float = (_chr_position(id) - _position).length()
 
 		if distance < best_distance:
@@ -26129,3 +26153,28 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		"target_kind": ("npc" if mode == "pve" else "player") if best_id >= 0 else "",
 		"distance": best_distance if best_id >= 0 else -1.0
 	}
+
+
+# KOF SearchMob / SearchPlayer karsiligi: o anda istemcide bulunan isimleri dondurur.
+# Yalnizca mevcut entity tablolarini okur; hedef secmez veya paket gondermez.
+func tracker_target_catalog(mode: String) -> Dictionary:
+	if mode == "current":
+		var current_name: String = str(_record_of(target_id).get("name", ""))
+		var current_targets: Array[String] = []
+		if target_id >= 0 and not current_name.is_empty():
+			current_targets.append(current_name)
+		return {"mode": mode, "targets": current_targets, "count": current_targets.size()}
+	if mode != "npc" and mode != "player":
+		return {"mode": mode, "targets": [], "count": 0}
+
+	var source_table: Dictionary = npcs if mode == "npc" else users
+	var names: Array[String] = []
+	for raw_id in source_table:
+		var id: int = int(raw_id)
+		if id == my_id:
+			continue
+		var candidate_name: String = str(source_table[raw_id].get("name", "")).strip_edges()
+		if not candidate_name.is_empty() and not names.has(candidate_name):
+			names.append(candidate_name)
+	names.sort()
+	return {"mode": mode, "targets": names, "count": names.size()}
