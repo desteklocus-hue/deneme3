@@ -247,8 +247,8 @@ func _on_commands_completed(
 				var position_result: Variant = scene.call("tracker_position_snapshot")
 				if position_result is Dictionary:
 					details = position_result
-					success = true
-					detail = "Karakter konumu alindi."
+					success = bool(position_result.get("valid", false))
+					detail = "Karakter konumu alindi." if success else "Karakter dunyada degil."
 				else:
 					detail = "Karakter konumu sonucu gecersiz."
 		elif command_type == "party_snapshot":
