@@ -4031,6 +4031,10 @@ class MainWindow(QMainWindow):
         rotation_layout.setSpacing(6)
         rotation_layout.addWidget(QLabel("Otomatik beceri listeleri"))
         rotation_layout.addWidget(QLabel("Önce yukarıdaki beceri çubuğuna ekle; seçili beceriyi uygun listeye aktar. Sıra korunur."))
+        self.kof_timed_skills_enabled = QCheckBox("Zamanlı beceri otomasyonunu etkinleştir")
+        self.kof_timed_skills_enabled.setChecked(False)
+        self.kof_timed_skills_enabled.toggled.connect(self.send_auto_combat_settings)
+        rotation_layout.addWidget(self.kof_timed_skills_enabled)
         lists_row = QHBoxLayout()
         attack_col = QVBoxLayout()
         attack_col.addWidget(QLabel("Saldırı becerileri"))
@@ -4935,6 +4939,7 @@ class MainWindow(QMainWindow):
                     self._kof_profile_key(), self.kof_skillbar_platform, "timed"
                 )
             ],
+            "timed_skills_enabled": self.kof_timed_skills_enabled.isChecked(),
             "attack_skill_interval_ms": self.attack_skill_interval_spin.value(),
             "area_enabled": self.area_anchor_enabled.isChecked(),
             "area_x": self.area_anchor_x.value(),
