@@ -5577,6 +5577,8 @@ class MainWindow(QMainWindow):
             return
 
         command_type = str(message.get("command_type", message.get("type", "unknown")))
+        client_id = str(message.get("client_id") or "legacy")
+        is_active_client = client_id == self.active_client_id
         success = bool(message.get("success", message.get("ok", False)))
         detail = message.get("message", message.get("error", ""))
 
@@ -5587,20 +5589,22 @@ class MainWindow(QMainWindow):
 
         if command_type == "loot_action":
             loot_details = message.get("details") or {}
-            if success and bool(loot_details.get("out_of_range", False)):
-                pending = self.auto_loot_manager.pending_action
+            session = self.client_sessions.get(client_id)
+            manager = session.get("loot_manager") if session else None
+            if success and bool(loot_details.get("out_of_range", False)) and manager is not None:
+                pending = manager.pending_action
                 if pending and pending.get("type") == "open_bundle":
                     bundle_id = int(pending.get("bundle_id", 0))
-                    self.auto_loot_manager._clear_pending()
-                    bundle = self.auto_loot_manager.bundles.get(bundle_id)
+                    manager._clear_pending()
+                    bundle = manager.bundles.get(bundle_id)
                     if bundle:
                         bundle["state"] = "dropped"
                         bundle["retry_after"] = unix_time() + 2.0
-                    self.auto_loot_manager.active_bundle_id = None
-                    self.auto_loot_manager._select_active()
-                    self.dispatch_auto_loot_action()
+                    manager.active_bundle_id = None
+                    manager._select_active()
+                    self.dispatch_auto_loot_action(client_id)
 
-        if command_type == "automation_settings":
+        if command_type == "automation_settings" and is_active_client:
             details = message.get("details") or {}
             if hasattr(self, "auto_combat_status"):
                 if success:
@@ -5616,7 +5620,7 @@ class MainWindow(QMainWindow):
                         "Otomasyon ayari hatasi: " + str(detail)
                     )
 
-        if command_type == "position_snapshot":
+        if command_type == "position_snapshot" and is_active_client:
             details = message.get("details") or {}
             if success and bool(details.get("valid", False)):
                 self.area_anchor_x.blockSignals(True)
@@ -5633,7 +5637,7 @@ class MainWindow(QMainWindow):
             else:
                 self.auto_combat_status.setText("Konum alınamadı: karakter dünyada değil veya istemci hazır değil.")
 
-        if command_type == "target_catalog":
+        if command_type == "target_catalog" and is_active_client:
             details = message.get("details") or {}
             if success:
                 names = details.get("targets", [])
@@ -5649,7 +5653,7 @@ class MainWindow(QMainWindow):
                     "Hedef listesi alınamadı: " + str(detail)
                 )
 
-        if command_type == "survival_snapshot":
+        if command_type == "survival_snapshot" and is_active_client:
             self.survival_snapshot_command_id = None
             if success:
                 self._process_survival_snapshot(message.get("details") or {})
@@ -5667,7 +5671,7 @@ class MainWindow(QMainWindow):
                 else:
                     self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
 
-        if command_type == "party_snapshot":
+        if command_type == "party_snapshot" and is_active_client:
             self.kof_party_snapshot_command_id = None
             if success:
                 self._process_kof_party_snapshot(message.get("details") or {})
@@ -5728,7 +5732,7 @@ class MainWindow(QMainWindow):
                     self.raw_packet_status.setText("GODOT GONDERIMI REDDETTI: " + str(detail))
                 self.raw_packet_send_button.setEnabled(True)
 
-        if command_type == "loot_action":
+        if command_type == "loot_action" and is_active_client:
             if hasattr(self, "manual_send_status"):
                 details = message.get("details") or {}
                 if success:
@@ -5743,7 +5747,7 @@ class MainWindow(QMainWindow):
                     )
                 self.manual_open_button.setEnabled(True)
 
-        if hasattr(self, "bridge_status"):
+        if is_active_client and hasattr(self, "bridge_status"):
             if command_type == "loot_action" and success:
                 state = "GODOT İSTEMCİ EYLEMİ KABUL ETTİ"
             else:
