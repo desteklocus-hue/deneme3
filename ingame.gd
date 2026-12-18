@@ -17417,8 +17417,6 @@ func tracker_party_snapshot() -> Dictionary:
 			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
 			if remaining > 0.0:
 				buffs[parts[1]] = remaining
-			else:
-				_tracker_party_buff_until.erase(raw_key)
 		result.append({
 			"id": id,
 			"name": str(member.get("name", "")),
@@ -26083,6 +26081,7 @@ func tracker_loot_action(
 func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
+	_tick_tracker_timed_skills()
 
 	# Her dongude en yakin uygun hedefi yeniden degerlendir.
 	# Gecerli olsa bile daha yakin bir dusman/yaratik varsa uzak hedefi birak.
@@ -26118,7 +26117,6 @@ func _tick_tracker_automation() -> void:
 
 	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
 	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
-	_tick_tracker_timed_skills()
 	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
 		return
 
