@@ -17432,6 +17432,10 @@ func tracker_party_snapshot() -> Dictionary:
 			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
 			if remaining > 0.0:
 				buffs[parts[1]] = remaining
+		# Kendi karakterimizin aktif buff cubugu, Tracker baslamadan once
+		# uygulanmis Swift dahil, sunucu olay haritasindan bagimsiz okunur.
+		if is_self and _buff_bar != null and _buff_bar.has_type(6):
+			buffs["6"] = maxf(float(buffs.get("6", 0.0)), 1.0)
 		result.append({
 			"id": id,
 			"name": str(member.get("name", "")),
