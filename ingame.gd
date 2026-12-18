@@ -13853,6 +13853,7 @@ func _recv_party_buff_end(reader: PacketReader) -> void :
 	var reason: = reader.u8()
 	if _debug_skill:
 		_write("PARTI etki bitti id=%d tur=%d neden=%d" % [member, buff_type, reason])
+	_tracker_party_buff_until.erase("%d:%d" % [member, buff_type])
 	_genie_on_party_buff_end(member, buff_type, reason)
 
 
@@ -15615,8 +15616,10 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 	if source == my_id and tables.has(4) and KoSkillRules.type4_landed(
 			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
-		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, 
-			float(data[KoSkillRules.TYPE4_DATA_DURATION]))
+		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
+		_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
+		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
 
 
 
@@ -17351,17 +17354,24 @@ func use_skill(skill_id: int) -> void :
 
 
 var _tracker_skill_queue: Array[Dictionary] = []
+var _tracker_attack_skills: Array[int] = []
+var _tracker_timed_skills: Array[int] = []
+var _tracker_attack_skill_index: int = 0
+var _tracker_timed_skill_index: int = 0
+var _tracker_next_timed_skill_at: float = 0.0
+var _tracker_party_buff_until: Dictionary = {}
 const TRACKER_SKILL_QUEUE_LIMIT: int = 8
 const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
 
 
 func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
-	if skill_id != 107515:
-		return {"accepted": false, "reason": "Tracker icin izin verilmeyen beceri."}
+	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
+		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
-		return {"accepted": false, "reason": "Istenen mob artik gecerli degil."}
+	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, _tracker_auto_mode):
+		return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
 	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
 		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
 
@@ -17380,6 +17390,49 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		"target_id": requested_target_id,
 		"queue_size": _tracker_skill_queue.size()
 	}
+
+
+func tracker_party_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"members": [], "reason": "Oyun dunyasi/karakter aktif degil."}
+	var result: Array[Dictionary] = []
+	var now: float = _now()
+	for member: Dictionary in party_members:
+		var id: int = int(member.get("id", -1))
+		if id < 0:
+			continue
+		var is_self: bool = id == my_id
+		var base_found: bool = is_self or (
+			users.has(id) and users[id].has("position")
+			and not _is_avatar_dead(id) and not _unseen(id)
+		)
+		var distance: Variant = 0.0 if is_self else (
+			_genie_flat_distance(_chr_position(id), _position) if base_found else null
+		)
+		var buffs: Dictionary = {}
+		for raw_key in _tracker_party_buff_until.keys():
+			var parts: PackedStringArray = str(raw_key).split(":")
+			if parts.size() != 2 or int(parts[0]) != id:
+				continue
+			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
+			if remaining > 0.0:
+				buffs[parts[1]] = remaining
+			else:
+				_tracker_party_buff_until.erase(raw_key)
+		result.append({
+			"id": id,
+			"name": str(member.get("name", "")),
+			"hp": int(member.get("hp", 0)),
+			"max_hp": int(member.get("max_hp", 0)),
+			"class": int(member.get("class", 0)),
+			"is_self": is_self,
+			"suffer_etc": bool(member.get("suffer_etc", false)),
+			"suffer_hp": bool(member.get("suffer_hp", false)),
+			"distance": distance,
+			"base_found": base_found,
+			"buffs": buffs
+		})
+	return {"members": result}
 
 
 func _tick_tracker_skill_queue(delta: float) -> void:
@@ -17403,7 +17456,8 @@ func _tick_tracker_skill_queue(delta: float) -> void:
 		if _debug_skill:
 			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 		return
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
+	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, _tracker_auto_mode):
 		_tracker_skill_queue.pop_front()
 		if _debug_skill:
 			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
@@ -25937,7 +25991,8 @@ func _genie_go_back() -> void :
 # hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
 func tracker_set_automation(
 	enabled: bool, stay_in_place: bool, mode: String = "pve",
-	attack_distance: int = 50, target_names: Array = []
+	attack_distance: int = 50, target_names: Array = [],
+	attack_skills: Array = [], timed_skills: Array = []
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
@@ -25947,6 +26002,18 @@ func tracker_set_automation(
 	_tracker_auto_mode = mode
 	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
 	_tracker_target_names.clear()
+	_tracker_attack_skills.clear()
+	_tracker_timed_skills.clear()
+	for raw_skill_id in attack_skills:
+		var attack_id: int = int(raw_skill_id)
+		if attack_id > 0 and not GameData.skill(attack_id).is_empty() and not _tracker_attack_skills.has(attack_id):
+			_tracker_attack_skills.append(attack_id)
+	for raw_timed_id in timed_skills:
+		var timed_id: int = int(raw_timed_id)
+		if timed_id > 0 and GameData.skill_tables(timed_id).has(4) and not _tracker_timed_skills.has(timed_id):
+			_tracker_timed_skills.append(timed_id)
+	_tracker_attack_skill_index = 0
+	_tracker_timed_skill_index = 0
 	for raw_name in target_names:
 		var allowed_name: String = str(raw_name).strip_edges()
 		if not allowed_name.is_empty() and not _tracker_target_names.has(allowed_name):
@@ -25967,7 +26034,9 @@ func tracker_set_automation(
 		"stay_in_place": _tracker_stay_in_place,
 		"mode": _tracker_auto_mode,
 		"attack_distance": _tracker_attack_distance,
-		"target_names": _tracker_target_names.duplicate()
+		"target_names": _tracker_target_names.duplicate(),
+		"attack_skills": _tracker_attack_skills.duplicate(),
+		"timed_skills": _tracker_timed_skills.duplicate()
 	}
 
 
@@ -26049,12 +26118,11 @@ func _tick_tracker_automation() -> void:
 
 	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
 	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
+	_tick_tracker_timed_skills()
 	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
 		return
 
-	# Arc Shot: skill barina bagli olmadan istemcinin normal skill akisindan kullan.
-	# Menzil disindaysa hareket/normal hedef davranisi devam eder.
-	if _tracker_try_arc_shot(id):
+	if _tracker_try_selected_attack_skill(id):
 		return
 
 	if _tracker_stay_in_place:
@@ -26066,29 +26134,44 @@ func _tick_tracker_automation() -> void:
 	_attack_or_approach(id, false)
 
 
-func _tracker_try_arc_shot(id: int) -> bool:
-	if id < 0 or not _tracker_is_valid_target(id, _tracker_auto_mode):
+func _tracker_try_selected_attack_skill(id: int) -> bool:
+	if _tracker_attack_skills.is_empty() or id < 0:
 		return false
+	var count: int = _tracker_attack_skills.size()
+	for offset in count:
+		var index: int = (_tracker_attack_skill_index + offset) % count
+		var skill_id: int = int(_tracker_attack_skills[index])
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			continue
+		var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
+		if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
+			continue
+		if _msg_send_magic_process(id, skill_id, false):
+			_tracker_attack_skill_index = (index + 1) % count
+			return true
+	return false
 
-	var skill_id: int = TRACKER_ARC_SHOT_SKILL_ID
-	var entry: Dictionary = GameData.skill(skill_id)
-	if entry.is_empty():
-		return false
-	if _magic_id == skill_id or _queued_skill_id == skill_id:
-		return false
-	if _is_skill_locked() or _queued_skill_id > 0:
-		return false
-	if _skill_cooldown_state(skill_id).x > 0.0:
-		return false
 
-	var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
-	if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
-		return false
-
-	return _msg_send_magic_process(id, skill_id, false)
-
-
-func _tracker_target_distance(id: int) -> float:
+func _tick_tracker_timed_skills() -> void:
+	if _tracker_timed_skills.is_empty() or _now() < _tracker_next_timed_skill_at:
+		return
+	_tracker_next_timed_skill_at = _now() + 1.0
+	var count: int = _tracker_timed_skills.size()
+	for offset in count:
+		var index: int = (_tracker_timed_skill_index + offset) % count
+		var skill_id: int = int(_tracker_timed_skills[index])
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			return
+		if _msg_send_magic_process(my_id, skill_id, false):
+			_tracker_timed_skill_index = (index + 1) % count
+			return
+(id: int) -> float:
 	var delta: Vector3 = _chr_position(id) - _position
 	delta.y = 0.0
 	# KOF CoordinateDistance integer-rounds the planar X/Y distance.
