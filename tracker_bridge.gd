@@ -84,6 +84,7 @@ func _register_client() -> void:
 		JSON.stringify(hello)
 	)
 	if error != OK:
+		_busy = false
 		push_warning("KO_Tracker istemci kaydi baslatilamadi: %s" % error)
 
 
