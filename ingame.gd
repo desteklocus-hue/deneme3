@@ -26099,9 +26099,9 @@ func tracker_set_automation(
 	and _target_or_pos_move and _move_target_id == previous_target:
 		_command_move_stop()
 
+	if (not enabled or not r_attack) and previous_target >= 0 and target_id == previous_target:
+		_stop_auto_attack()
 	if not enabled:
-		if previous_target >= 0 and target_id == previous_target:
-			_stop_auto_attack()
 		_tracker_auto_target_id = -1
 	return {
 		"enabled": _tracker_auto_enabled,
