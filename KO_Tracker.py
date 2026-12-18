@@ -3162,8 +3162,48 @@ class MainWindow(QMainWindow):
             )
         if hasattr(self, "kof_tracker_id_combo"):
             self.refresh_kof_tracker_ids()
+        settings = session.get("automation_settings")
+        if isinstance(settings, dict):
+            self._apply_client_automation_settings(settings)
+            self.tracker_server.enqueue_command(
+                "automation_settings", settings, client_id=client_id
+            )
         if hasattr(self, "update_auto_loot_panel"):
             self.update_auto_loot_panel()
+
+    def _apply_client_automation_settings(self, settings):
+        controls = {
+            "enabled": getattr(self, "auto_combat_checkbox", None),
+            "r_attack": getattr(self, "r_attack_checkbox", None),
+            "stay_in_place": getattr(self, "stay_in_place_checkbox", None),
+            "timed_skills_enabled": getattr(self, "kof_timed_skills_enabled", None),
+            "area_enabled": getattr(self, "area_anchor_enabled", None),
+        }
+        for key, widget in controls.items():
+            if widget is None or key not in settings:
+                continue
+            widget.blockSignals(True)
+            widget.setChecked(bool(settings[key]))
+            widget.blockSignals(False)
+        numeric = {
+            "attack_distance": getattr(self, "attack_distance_spin", None),
+            "attack_skill_interval_ms": getattr(self, "attack_skill_interval_spin", None),
+            "area_x": getattr(self, "area_anchor_x", None),
+            "area_z": getattr(self, "area_anchor_z", None),
+        }
+        for key, widget in numeric.items():
+            if widget is None or key not in settings:
+                continue
+            widget.blockSignals(True)
+            widget.setValue(type(widget.value())(settings[key]))
+            widget.blockSignals(False)
+        mode_widget = getattr(self, "auto_combat_mode", None)
+        if mode_widget is not None and "mode" in settings:
+            mode_widget.blockSignals(True)
+            index = mode_widget.findData(str(settings["mode"]))
+            if index >= 0:
+                mode_widget.setCurrentIndex(index)
+            mode_widget.blockSignals(False)
 
     def _register_game_client(self, message):
         client_id = str(message.get("client_id") or "").strip()
@@ -3495,6 +3535,15 @@ class MainWindow(QMainWindow):
             session = self.client_sessions.get(str(client_id))
         analyzer = session["analyzer"]
         result = analyzer.process_native_payload(payload, direction)
+        character = result.get("character") or {}
+        if character.get("name"):
+            session["name"] = str(character["name"])
+            selector_index = self.client_selector.findData(str(client_id))
+            if selector_index >= 0:
+                self.client_selector.setItemText(
+                    selector_index,
+                    str(character["name"]) + " [" + str(client_id)[:8] + "]"
+                )
         if str(client_id) == self.active_client_id:
             self.native_live_analyzer = analyzer
             self.auto_loot_manager = session["loot_manager"]
@@ -5215,8 +5264,10 @@ class MainWindow(QMainWindow):
             "area_x": self.area_anchor_x.value(),
             "area_z": self.area_anchor_z.value(),
         }
+        session = self.client_sessions.setdefault(self.active_client_id, {})
+        session["automation_settings"] = dict(payload)
         command_id = self.tracker_server.enqueue_command(
-            "automation_settings", payload
+            "automation_settings", payload, client_id=self.active_client_id
         )
         if hasattr(self, "auto_combat_status"):
             state = "Acma" if payload["enabled"] else "Kapatma"
