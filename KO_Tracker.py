@@ -3314,6 +3314,10 @@ class MainWindow(QMainWindow):
         if detected_job and hasattr(self, "kof_job_combo"):
             self.kof_job_combo.setCurrentText(detected_job)
         self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
+        if hasattr(self, "kof_job_combo") and detected_job:
+            self.kof_job_combo.blockSignals(True)
+            self.kof_job_combo.setCurrentText(detected_job)
+            self.kof_job_combo.blockSignals(False)
         if hasattr(self, "kof_tracker_id_combo"):
             self.refresh_kof_tracker_ids()
         if hasattr(self, "kof_skillbar_combo"):
@@ -3404,6 +3408,7 @@ class MainWindow(QMainWindow):
                 "auto_loot_collected_count": 0,
                 "registered": True,
                 "controls": {
+                    "kof_job_combo": {"kind": "combo", "data": None, "text": "Rogue"},
                     "kof_party_enabled": {"kind": "check", "value": False},
                     "kof_party_allowed": {"kind": "text", "value": ""},
                     "kof_party_heal_enabled": {"kind": "check", "value": False},
@@ -4973,7 +4978,12 @@ class MainWindow(QMainWindow):
         for full_id in candidates:
             self.kof_tracker_id_combo.addItem(str(full_id), full_id)
         if not candidates:
-            self.kof_tracker_id_combo.addItem("Tracker ID eslesmesi yok", 0)
+            if not self.kof_skill_catalog.tracker_skills:
+                self.kof_tracker_id_combo.addItem("Oyun beceri tablosu henüz alınmadı", 0)
+            else:
+                self.kof_tracker_id_combo.addItem(
+                    "Kesin eşleşme yok (sınıf / isim / ID son eki)", 0
+                )
 
     def refresh_kof_skillbar(self):
         self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
