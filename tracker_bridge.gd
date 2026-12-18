@@ -193,6 +193,7 @@ func _on_commands_completed(
 				var area_enabled := bool(payload.get("area_enabled", false))
 				var area_x := float(payload.get("area_x", 0.0))
 				var area_z := float(payload.get("area_z", 0.0))
+				var timed_skills_enabled := bool(payload.get("timed_skills_enabled", false))
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
 				if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
@@ -207,7 +208,8 @@ func _on_commands_completed(
 						var settings_result: Variant = scene.call(
 							"tracker_set_automation", enabled, stay_in_place, mode,
 							attack_distance, target_names, attack_skills, timed_skills,
-							attack_skill_interval_ms, area_enabled, area_x, area_z
+							attack_skill_interval_ms, area_enabled, area_x, area_z,
+							timed_skills_enabled
 						)
 						if settings_result is Dictionary:
 							details = settings_result
