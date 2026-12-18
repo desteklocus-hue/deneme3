@@ -33,7 +33,8 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QFrame, QStackedWidget, QTabWidget,
     QTableWidget, QTableWidgetItem, QHeaderView, QCheckBox,
-    QLineEdit, QMessageBox, QComboBox, QScrollArea
+    QLineEdit, QMessageBox, QComboBox, QScrollArea,
+    QListWidget, QListWidgetItem, QSpinBox
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
@@ -533,6 +534,62 @@ class KofSkillBarStore:
         self.db.execute(
             "UPDATE kof_skillbar SET usetime=? WHERE user=? AND skillid=?",
             (stamp, str(user), int(skill_id))
+        )
+        self.db.commit()
+
+    def close(self):
+        self.db.close()
+
+
+class KofTargetStore:
+    """KOF-style checked target names, stored per character and platform."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(self.path))
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS kof_target_allowlist (
+                user TEXT NOT NULL,
+                platform TEXT NOT NULL,
+                name TEXT NOT NULL,
+                checked INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(user, platform, name)
+            )
+        """)
+        self.db.commit()
+
+    def entries(self, user, platform):
+        rows = self.db.execute(
+            "SELECT name, checked FROM kof_target_allowlist "
+            "WHERE user=? AND platform=? ORDER BY name COLLATE NOCASE",
+            (str(user), str(platform))
+        ).fetchall()
+        return {str(name): bool(checked) for name, checked in rows}
+
+    def checked_names(self, user, platform):
+        rows = self.db.execute(
+            "SELECT name FROM kof_target_allowlist "
+            "WHERE user=? AND platform=? AND checked=1 ORDER BY name COLLATE NOCASE",
+            (str(user), str(platform))
+        ).fetchall()
+        return [str(row[0]) for row in rows]
+
+    def set_checked(self, user, platform, name, checked):
+        name = str(name).strip()
+        if not name:
+            return
+        self.db.execute(
+            "INSERT INTO kof_target_allowlist(user, platform, name, checked) "
+            "VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(user, platform, name) DO UPDATE SET checked=excluded.checked",
+            (str(user), str(platform), name, 1 if checked else 0)
+        )
+        self.db.commit()
+
+    def clear(self, user, platform):
+        self.db.execute(
+            "DELETE FROM kof_target_allowlist WHERE user=? AND platform=?",
+            (str(user), str(platform))
         )
         self.db.commit()
 
@@ -2761,7 +2818,11 @@ class MainWindow(QMainWindow):
         self.kof_skillbar_store = KofSkillBarStore(
             Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
         )
+        self.kof_target_store = KofTargetStore(
+            Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
+        )
         self.kof_skillbar_platform = "MYKORETRO"
+        self._target_allowlist_refreshing = False
         self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
@@ -3398,21 +3459,6 @@ class MainWindow(QMainWindow):
         self.combat_info.setWordWrap(True)
         layout.addWidget(self.combat_info)
 
-        self.magic_process_button = QPushButton(
-            "TEST: 207540 (GÖNDERİM ŞİMDİLİK KAPALI)"
-        )
-        self.magic_process_button.setObjectName("PrimaryButton")
-        self.magic_process_button.setEnabled(False)
-        layout.addWidget(self.magic_process_button)
-
-        self.magic_process_status = QLabel(
-            "Gönderim kapalı: istemciye ait gerçek yetenek/aksiyon çağrısı "
-            "henüz doğrulanmadı. Paket/frame Python tarafından üretilmez."
-        )
-        self.magic_process_status.setObjectName("Subtitle")
-        self.magic_process_status.setWordWrap(True)
-        layout.addWidget(self.magic_process_status)
-
         loot_panel = QFrame()
         loot_panel.setObjectName("Card")
         loot_grid = QGridLayout(loot_panel)
@@ -3769,7 +3815,68 @@ class MainWindow(QMainWindow):
         self.auto_combat_status.setObjectName("Subtitle")
         self.auto_combat_status.setWordWrap(True)
         combat_layout.addWidget(self.auto_combat_status)
+
+        distance_row = QHBoxLayout()
+        distance_row.addWidget(QLabel("Hedef mesafesi (M):"))
+        self.attack_distance_spin = QSpinBox()
+        self.attack_distance_spin.setRange(0, 999999)
+        self.attack_distance_spin.setSingleStep(5)
+        self.attack_distance_spin.setValue(50)
+        self.attack_distance_spin.valueChanged.connect(
+            self.send_auto_combat_settings
+        )
+        distance_row.addWidget(self.attack_distance_spin)
+        distance_row.addStretch(1)
+        combat_layout.addLayout(distance_row)
         layout.addWidget(combat_box)
+
+        # KOF TargetList: yaratık/oyuncu adları taranır; işaretlenen adlar
+        # varsa yalnızca onlar hedeflenir. Hiçbiri işaretli değilse filtre yoktur.
+        allowlist_box = QFrame()
+        allowlist_box.setObjectName("Card")
+        allowlist_layout = QVBoxLayout(allowlist_box)
+        allowlist_layout.setContentsMargins(16, 14, 16, 14)
+        allowlist_layout.setSpacing(8)
+        allowlist_title = QLabel("Hedef İzin Listesi")
+        allowlist_title.setObjectName("CardTitle")
+        allowlist_layout.addWidget(allowlist_title)
+
+        allowlist_buttons = QHBoxLayout()
+        scan_mobs_button = QPushButton("YARATIK TARA")
+        scan_mobs_button.clicked.connect(
+            lambda: self.request_target_catalog("npc")
+        )
+        scan_players_button = QPushButton("OYUNCU TARA")
+        scan_players_button.clicked.connect(
+            lambda: self.request_target_catalog("player")
+        )
+        add_current_button = QPushButton("MEVCUT HEDEFİ EKLE")
+        add_current_button.clicked.connect(
+            lambda: self.request_target_catalog("current")
+        )
+        clear_targets_button = QPushButton("TEMİZLE")
+        clear_targets_button.clicked.connect(self.clear_target_allowlist)
+        for button in (
+            scan_mobs_button, scan_players_button,
+            add_current_button, clear_targets_button
+        ):
+            allowlist_buttons.addWidget(button)
+        allowlist_layout.addLayout(allowlist_buttons)
+
+        self.target_allowlist = QListWidget()
+        self.target_allowlist.setMaximumHeight(190)
+        self.target_allowlist.itemChanged.connect(
+            self.on_target_allowlist_changed
+        )
+        allowlist_layout.addWidget(self.target_allowlist)
+        self.target_filter_status = QLabel(
+            "Liste boş. KOF mantığı: hiçbir isim işaretli değilse tüm uygun hedefler serbesttir."
+        )
+        self.target_filter_status.setObjectName("Subtitle")
+        self.target_filter_status.setWordWrap(True)
+        allowlist_layout.addWidget(self.target_filter_status)
+        layout.addWidget(allowlist_box)
+        self.refresh_target_allowlist()
 
         layout.addStretch()
         return page
@@ -4068,6 +4175,81 @@ class MainWindow(QMainWindow):
     def _kof_profile_key(self):
         character = self.native_live_analyzer.state.character or {}
         return str(character.get("id") or character.get("name") or "default")
+
+    def _kof_target_profile_key(self):
+        character = self.native_live_analyzer.state.character or {}
+        return str(character.get("name") or character.get("id") or "default")
+
+    def refresh_target_allowlist(self, discovered_names=None):
+        if not hasattr(self, "target_allowlist"):
+            return
+        user = self._kof_target_profile_key()
+        saved = self.kof_target_store.entries(user, self.kof_skillbar_platform)
+        for name in discovered_names or []:
+            clean_name = str(name).strip()
+            if clean_name and clean_name not in saved:
+                saved[clean_name] = False
+                self.kof_target_store.set_checked(
+                    user, self.kof_skillbar_platform, clean_name, False
+                )
+
+        self._target_allowlist_refreshing = True
+        self.target_allowlist.blockSignals(True)
+        self.target_allowlist.clear()
+        for name in sorted(saved, key=str.casefold):
+            item = QListWidgetItem(name)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if saved[name] else Qt.CheckState.Unchecked
+            )
+            self.target_allowlist.addItem(item)
+        self.target_allowlist.blockSignals(False)
+        self._target_allowlist_refreshing = False
+        self.update_target_filter_status()
+
+    def update_target_filter_status(self):
+        if not hasattr(self, "target_filter_status"):
+            return
+        names = self.kof_target_store.checked_names(
+            self._kof_target_profile_key(), self.kof_skillbar_platform
+        )
+        if names:
+            self.target_filter_status.setText(
+                f"Hedef filtresi açık: {len(names)} isim seçili. Yalnızca işaretli isimler hedeflenir."
+            )
+        else:
+            self.target_filter_status.setText(
+                "Hedef filtresi kapalı: hiçbir isim işaretli değil; tüm uygun hedefler serbest."
+            )
+
+    def on_target_allowlist_changed(self, item):
+        if self._target_allowlist_refreshing:
+            return
+        self.kof_target_store.set_checked(
+            self._kof_target_profile_key(),
+            self.kof_skillbar_platform,
+            item.text(),
+            item.checkState() == Qt.CheckState.Checked
+        )
+        self.update_target_filter_status()
+        self.send_auto_combat_settings()
+
+    def clear_target_allowlist(self):
+        self.kof_target_store.clear(
+            self._kof_target_profile_key(), self.kof_skillbar_platform
+        )
+        self.refresh_target_allowlist()
+        self.send_auto_combat_settings()
+
+    def request_target_catalog(self, mode):
+        command_id = self.tracker_server.enqueue_command(
+            "target_catalog", {"mode": str(mode)}
+        )
+        if hasattr(self, "target_filter_status"):
+            labels = {"npc": "yaratık", "player": "oyuncu", "current": "mevcut hedef"}
+            self.target_filter_status.setText(
+                f"{labels.get(mode, mode)} listesi isteniyor ({command_id})..."
+            )
 
     def refresh_kof_skill_choices(self, *_args):
         if not hasattr(self, "kof_skill_combo"):
@@ -4512,6 +4694,13 @@ class MainWindow(QMainWindow):
             "enabled": self.auto_combat_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
             "mode": str(self.auto_combat_mode.currentData() or "pve"),
+            "attack_distance": (
+                self.attack_distance_spin.value()
+                if hasattr(self, "attack_distance_spin") else 50
+            ),
+            "target_names": self.kof_target_store.checked_names(
+                self._kof_target_profile_key(), self.kof_skillbar_platform
+            ),
         }
         command_id = self.tracker_server.enqueue_command(
             "automation_settings", payload
@@ -4790,6 +4979,22 @@ class MainWindow(QMainWindow):
                         "Otomasyon ayari hatasi: " + str(detail)
                     )
 
+        if command_type == "target_catalog":
+            details = message.get("details") or {}
+            if success:
+                names = details.get("targets", [])
+                if not isinstance(names, list):
+                    names = []
+                self.refresh_target_allowlist(names)
+                mode = str(details.get("mode", ""))
+                self.target_filter_status.setText(
+                    f"{len(names)} isim bulundu ({mode}). İşaretli isimler hedef filtresine uygulanır."
+                )
+            elif hasattr(self, "target_filter_status"):
+                self.target_filter_status.setText(
+                    "Hedef listesi alınamadı: " + str(detail)
+                )
+
         if command_type == "target_scan":
             details = message.get("details") or {}
             if hasattr(self, "target_scan_status"):
@@ -4938,19 +5143,6 @@ class MainWindow(QMainWindow):
         self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
         self.tracker_server.set_enabled(self.auto_loot_enabled)
         self.update_auto_loot_panel()
-
-    def dispatch_magic_process_test(self):
-        """Gönderim, istemciye ait gerçek eylem API'si kanıtlanana kadar kapalıdır."""
-        if hasattr(self, "magic_process_status"):
-            self.magic_process_status.setText(
-                "GÖNDERİM KAPALI: Tracker henüz oyun istemcisinin gerçek "
-                "yetenek/aksiyon API'sine bağlı değil. Ham WebSocket paketi "
-                "üretmek veya oturum sayacını taklit etmek güvenli değildir."
-            )
-        print(
-            "[CLIENT ACTION] MAGIC PROCESS isteği durduruldu: "
-            "istemciye ait eylem çağrısı henüz doğrulanmadı."
-        )
 
     def dispatch_auto_loot_action(self):
         """Siradaki loot eylemini oyun sayfasindaki Godot koprusune kuyruklar."""
