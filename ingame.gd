@@ -835,6 +835,7 @@ var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
+var _tracker_r_attack: bool = false
 var _tracker_attack_distance: int = 50
 var _tracker_target_names: Array[String] = []
 var _tracker_attack_skill_interval: float = 0.8
@@ -26060,12 +26061,13 @@ func tracker_set_automation(
 	attack_skills: Array = [], timed_skills: Array = [],
 	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
 	area_x: float = 0.0, area_z: float = 0.0,
-	timed_skills_enabled: bool = false
+	timed_skills_enabled: bool = false, r_attack: bool = false
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
 	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
+	_tracker_r_attack = r_attack
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_mode = mode
 	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
@@ -26327,13 +26329,23 @@ func _tick_tracker_automation() -> void:
 	if _tracker_try_selected_attack_skill(id):
 		return
 
-	if _tracker_stay_in_place:
-		var distance: float = (_chr_position(id) - _position).length()
-		if distance <= _attackable_distance(id) and _is_attackable(id, false):
-			_start_auto_attack(id)
+	# Normal saldiri, beceri rotasyonundan bagimsiz olarak yalnizca R atakla acilir.
+	if _tracker_r_attack:
+		if _tracker_stay_in_place:
+			var distance: float = (_chr_position(id) - _position).length()
+			if distance <= _attackable_distance(id) and _is_attackable(id, false):
+				_start_auto_attack(id)
+			return
+		_attack_or_approach(id, false)
 		return
 
-	_attack_or_approach(id, false)
+	# R atak kapaliyken hedefe menzile kadar yaklas; normal saldiri baslatma.
+	if _tracker_stay_in_place:
+		return
+	if not _is_attackable(id, false):
+		_set_move_target_id(id)
+	elif _target_or_pos_move and _move_target_id == id:
+		_command_move_stop()
 
 
 func _tracker_try_selected_attack_skill(id: int) -> bool:
