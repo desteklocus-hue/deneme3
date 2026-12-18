@@ -17359,6 +17359,7 @@ func use_skill(skill_id: int) -> void :
 var _tracker_skill_queue: Array[Dictionary] = []
 var _tracker_attack_skills: Array[int] = []
 var _tracker_timed_skills: Array[int] = []
+var _tracker_timed_enabled: bool = false
 var _tracker_attack_skill_index: int = 0
 var _tracker_timed_skill_index: int = 0
 var _tracker_next_timed_skill_at: float = 0.0
@@ -26004,7 +26005,8 @@ func tracker_set_automation(
 	attack_distance: int = 50, target_names: Array = [],
 	attack_skills: Array = [], timed_skills: Array = [],
 	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
-	area_x: float = 0.0, area_z: float = 0.0
+	area_x: float = 0.0, area_z: float = 0.0,
+	timed_skills_enabled: bool = false
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
@@ -26016,6 +26018,7 @@ func tracker_set_automation(
 	_tracker_attack_skill_interval = float(clampi(attack_skill_interval_ms, 100, 5000)) / 1000.0
 	_tracker_area_enabled = area_enabled
 	_tracker_area_anchor = Vector3(area_x, _position.y, area_z)
+	_tracker_timed_enabled = timed_skills_enabled
 	_tracker_target_names.clear()
 	_tracker_attack_skills.clear()
 	_tracker_timed_skills.clear()
@@ -26055,7 +26058,8 @@ func tracker_set_automation(
 		"area_z": _tracker_area_anchor.z,
 		"target_names": _tracker_target_names.duplicate(),
 		"attack_skills": _tracker_attack_skills.duplicate(),
-		"timed_skills": _tracker_timed_skills.duplicate()
+		"timed_skills": _tracker_timed_skills.duplicate(),
+		"timed_skills_enabled": _tracker_timed_enabled
 	}
 
 
@@ -26100,9 +26104,12 @@ func tracker_loot_action(
 
 
 func _tick_tracker_automation() -> void:
-	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
+	if not in_world or dead or _zone_loading:
 		return
-	_tick_tracker_timed_skills()
+	if _tracker_timed_enabled:
+		_tick_tracker_timed_skills()
+	if not _tracker_auto_enabled:
+		return
 	if _tracker_area_enabled and _genie_flat_distance(_position, _tracker_area_anchor) > float(_tracker_attack_distance):
 		if _move_keys_down() or _now() < _genie_manual_until:
 			return
@@ -26184,7 +26191,7 @@ func _tracker_try_selected_attack_skill(id: int) -> bool:
 
 
 func _tick_tracker_timed_skills() -> void:
-	if _tracker_timed_skills.is_empty() or _now() < _tracker_next_timed_skill_at:
+	if not _tracker_timed_enabled or _tracker_timed_skills.is_empty() or _now() < _tracker_next_timed_skill_at:
 		return
 	_tracker_next_timed_skill_at = _now() + 1.0
 	var count: int = _tracker_timed_skills.size()
