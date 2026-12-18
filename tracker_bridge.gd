@@ -185,21 +185,51 @@ func _on_commands_completed(
 				var enabled := bool(payload.get("enabled", false))
 				var stay_in_place := bool(payload.get("stay_in_place", false))
 				var mode := str(payload.get("mode", "pve"))
+				var attack_distance := clampi(int(payload.get("attack_distance", 50)), 0, 999999)
+				var target_names: Variant = payload.get("target_names", [])
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
-				var scene := get_tree().current_scene
-				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-					detail = "InGame sahnesi aktif degil."
-				elif not scene.has_method("tracker_set_automation"):
-					detail = "tracker_set_automation metodu bulunamadi."
+				if not target_names is Array:
+					detail = "Gecersiz hedef izin listesi."
 				else:
-					var settings_result: Variant = scene.call("tracker_set_automation", enabled, stay_in_place, mode)
-					if settings_result is Dictionary:
-						details = settings_result
-						success = true
-						detail = "%s otomasyon ayarlari uygulandi." % mode.to_upper()
+					var scene := get_tree().current_scene
+					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+						detail = "InGame sahnesi aktif degil."
+					elif not scene.has_method("tracker_set_automation"):
+						detail = "tracker_set_automation metodu bulunamadi."
 					else:
-						detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
+						var settings_result: Variant = scene.call(
+							"tracker_set_automation", enabled, stay_in_place, mode,
+							attack_distance, target_names
+						)
+						if settings_result is Dictionary:
+							details = settings_result
+							success = true
+							detail = "%s otomasyon ayarlari uygulandi." % mode.to_upper()
+						else:
+							detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
+		elif command_type == "target_catalog":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz target_catalog payload."
+			else:
+				var mode := str(payload.get("mode", ""))
+				if mode != "npc" and mode != "player" and mode != "current":
+					detail = "Gecersiz hedef listeleme modu."
+				else:
+					var scene := get_tree().current_scene
+					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+						detail = "InGame sahnesi aktif degil."
+					elif not scene.has_method("tracker_target_catalog"):
+						detail = "tracker_target_catalog metodu bulunamadi."
+					else:
+						var catalog_result: Variant = scene.call("tracker_target_catalog", mode)
+						if catalog_result is Dictionary:
+							details = catalog_result
+							success = true
+							detail = "Hedef isim listesi alindi."
+						else:
+							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
 		elif command_type == "target_scan":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
