@@ -556,6 +556,30 @@ class KofTargetStore:
                 PRIMARY KEY(user, platform, name)
             )
         """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS kof_target_settings (
+                user TEXT NOT NULL,
+                platform TEXT NOT NULL,
+                attack_distance INTEGER NOT NULL DEFAULT 50,
+                PRIMARY KEY(user, platform)
+            )
+        """)
+        self.db.commit()
+
+    def get_attack_distance(self, user, platform):
+        row = self.db.execute(
+            "SELECT attack_distance FROM kof_target_settings WHERE user=? AND platform=?",
+            (str(user), str(platform))
+        ).fetchone()
+        return 50 if row is None else int(row[0])
+
+    def set_attack_distance(self, user, platform, distance):
+        self.db.execute(
+            "INSERT INTO kof_target_settings(user, platform, attack_distance) "
+            "VALUES (?, ?, ?) "
+            "ON CONFLICT(user, platform) DO UPDATE SET attack_distance=excluded.attack_distance",
+            (str(user), str(platform), max(0, min(999999, int(distance))))
+        )
         self.db.commit()
 
     def entries(self, user, platform):
@@ -4193,6 +4217,13 @@ class MainWindow(QMainWindow):
                     user, self.kof_skillbar_platform, clean_name, False
                 )
 
+        if hasattr(self, "attack_distance_spin"):
+            self.attack_distance_spin.blockSignals(True)
+            self.attack_distance_spin.setValue(
+                self.kof_target_store.get_attack_distance(user, self.kof_skillbar_platform)
+            )
+            self.attack_distance_spin.blockSignals(False)
+
         self._target_allowlist_refreshing = True
         self.target_allowlist.blockSignals(True)
         self.target_allowlist.clear()
@@ -4690,16 +4721,21 @@ class MainWindow(QMainWindow):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
         if not hasattr(self, "auto_combat_checkbox"):
             return
+        target_profile = self._kof_target_profile_key()
+        attack_distance = (
+            self.attack_distance_spin.value()
+            if hasattr(self, "attack_distance_spin") else 50
+        )
+        self.kof_target_store.set_attack_distance(
+            target_profile, self.kof_skillbar_platform, attack_distance
+        )
         payload = {
             "enabled": self.auto_combat_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
             "mode": str(self.auto_combat_mode.currentData() or "pve"),
-            "attack_distance": (
-                self.attack_distance_spin.value()
-                if hasattr(self, "attack_distance_spin") else 50
-            ),
+            "attack_distance": attack_distance,
             "target_names": self.kof_target_store.checked_names(
-                self._kof_target_profile_key(), self.kof_skillbar_platform
+                target_profile, self.kof_skillbar_platform
             ),
         }
         command_id = self.tracker_server.enqueue_command(
