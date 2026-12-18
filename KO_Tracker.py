@@ -1090,11 +1090,19 @@ class AutoLootManager:
             if self.bundles.get(bundle_id, {}).get("state") not in terminal
         )
 
-    def _select_active(self):
-        if self.active_bundle_id in self.queue:
-            return
-
-        self.active_bundle_id = self.queue[0] if self.queue else None
+    def _select_active(self, now=None):
+        now = unix_time() if now is None else now
+        eligible = next(
+            (
+                bundle_id for bundle_id in self.queue
+                if now >= float(self.bundles.get(bundle_id, {}).get("retry_after", 0.0))
+            ),
+            None,
+        )
+        if eligible is not None:
+            self.active_bundle_id = eligible
+        elif self.active_bundle_id not in self.queue:
+            self.active_bundle_id = self.queue[0] if self.queue else None
 
     def next_action(self, now=None):
         """Sonraki islemi tarif eder; oyun istemcisine komut gondermez."""
@@ -5311,6 +5319,21 @@ class MainWindow(QMainWindow):
             f"[BRIDGE COMMAND] {command_type} | "
             f"{'OK' if success else 'HATA'} | {detail}"
         )
+
+        if command_type == "loot_action":
+            loot_details = message.get("details") or {}
+            if success and bool(loot_details.get("out_of_range", False)):
+                pending = self.auto_loot_manager.pending_action
+                if pending and pending.get("type") == "open_bundle":
+                    bundle_id = int(pending.get("bundle_id", 0))
+                    self.auto_loot_manager._clear_pending()
+                    bundle = self.auto_loot_manager.bundles.get(bundle_id)
+                    if bundle:
+                        bundle["state"] = "dropped"
+                        bundle["retry_after"] = unix_time() + 2.0
+                    self.auto_loot_manager.active_bundle_id = None
+                    self.auto_loot_manager._select_active()
+                    self.dispatch_auto_loot_action()
 
         if command_type == "automation_settings":
             details = message.get("details") or {}
