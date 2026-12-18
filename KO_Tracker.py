@@ -3763,39 +3763,6 @@ class MainWindow(QMainWindow):
         self.bridge_status.setObjectName("Card")
         self.bridge_status.setStyleSheet("background:#1a222e;padding:12px;color:#aebbd0;")
         layout.addWidget(self.bridge_status)
-        # Godot istemcisinde salt-okunur hedef tarama istegi.
-        target_box = QFrame()
-        target_box.setObjectName("Card")
-        target_layout = QVBoxLayout(target_box)
-        target_layout.setContentsMargins(16, 14, 16, 14)
-        target_layout.setSpacing(8)
-
-        target_title = QLabel("Hedef Tarama (salt-okunur)")
-        target_title.setObjectName("CardTitle")
-        target_layout.addWidget(target_title)
-
-        target_controls = QHBoxLayout()
-        target_mode_label = QLabel("Mod:")
-        self.target_scan_mode = QComboBox()
-        self.target_scan_mode.addItem("PvE — en yakin uygun yaratik", "pve")
-        self.target_scan_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
-        self.target_scan_button = QPushButton("HEDEFI TARA")
-        self.target_scan_button.setObjectName("Action")
-        self.target_scan_button.clicked.connect(self.request_target_scan)
-        target_controls.addWidget(target_mode_label)
-        target_controls.addWidget(self.target_scan_mode, 1)
-        target_controls.addWidget(self.target_scan_button)
-        target_layout.addLayout(target_controls)
-
-        self.target_scan_status = QLabel(
-            "Tarama yalnizca hedef adayini raporlar; hedef secmez, hareket etmez "
-            "ve oyun paketi gondermez. Godot tarafinda target_scan destegi gerekir."
-        )
-        self.target_scan_status.setObjectName("Subtitle")
-        self.target_scan_status.setWordWrap(True)
-        target_layout.addWidget(self.target_scan_status)
-        layout.addWidget(target_box)
-
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -3910,27 +3877,6 @@ class MainWindow(QMainWindow):
             "Beceriler",
             "KOF beceri kataloğu ve karakterin beceri çubuğu. Kullanım Godot istemcisinin normal beceri yolundan geçer."
         )
-        # Godot istemcisinin normal skill-use yolunu kullanan tek seferlik beceri istegi.
-        skill_box = QFrame()
-        skill_box.setObjectName("Card")
-        skill_layout = QVBoxLayout(skill_box)
-        skill_layout.setContentsMargins(16, 14, 16, 14)
-        skill_layout.setSpacing(8)
-        skill_title = QLabel("Manuel Beceri Kullanimi")
-        skill_title.setObjectName("CardTitle")
-        skill_layout.addWidget(skill_title)
-        self.skill_107515_button = QPushButton("107515 — 3 OK BECERISINI KULLAN")
-        self.skill_107515_button.setObjectName("Action")
-        self.skill_107515_button.clicked.connect(self.request_skill_107515)
-        skill_layout.addWidget(self.skill_107515_button)
-        self.skill_107515_status = QLabel(
-            "Secili hedefe, Godot istemcisinin normal beceri kontrolu ve gonderim yolu kullanilarak istek gonderir."
-        )
-        self.skill_107515_status.setObjectName("Subtitle")
-        self.skill_107515_status.setWordWrap(True)
-        skill_layout.addWidget(self.skill_107515_status)
-        layout.addWidget(skill_box)
-
         # KOF beceri cubugu: sinif katalugu + karaktere ait secili beceriler.
         kof_box = QFrame()
         kof_box.setObjectName("Card")
@@ -4359,10 +4305,8 @@ class MainWindow(QMainWindow):
         if not row or int(row.get("tracker_skill_id", 0)) <= 0:
             self.kof_skillbar_status.setText("Secili becerinin Tracker ID eslesmesi eksik.")
             return
-        target_id = getattr(self, "last_scanned_target_id", None)
-        if target_id is None:
-            target = self.native_live_analyzer.state.target or {}
-            target_id = target.get("id")
+        target = self.native_live_analyzer.state.target or {}
+        target_id = target.get("id")
         if target_id is None:
             target_id = -1
         payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
@@ -4685,38 +4629,6 @@ class MainWindow(QMainWindow):
         )
         print(f"[RAW PACKET] Kuyruga alindi: {command_id} | bytes={len(raw_bytes)} | {preview}")
 
-    def request_target_scan(self):
-        """Godot'tan salt-okunur PvE/PvP hedef taramasi ister."""
-        if not hasattr(self, "target_scan_mode"):
-            return
-
-        mode = str(self.target_scan_mode.currentData() or "pve")
-        payload = {"mode": mode}
-        command_id = self.tracker_server.enqueue_command("target_scan", payload)
-
-        self.target_scan_button.setEnabled(False)
-        self.target_scan_status.setText(
-            f"{mode.upper()} tarama istegi kuyruga alindi ({command_id}). "
-            "Godot istemci sonucu bekleniyor..."
-        )
-        print(f"[TARGET SCAN] Komut kuyruga alindi: {command_id} | {payload}")
-
-    def request_skill_107515(self):
-        """Son PvE taramasinda bulunan mob icin 107515 eylemini Godot kuyruguna ekler."""
-        target_id = getattr(self, "last_scanned_target_id", None)
-        if target_id is None or int(target_id) < 0:
-            self.skill_107515_status.setText(
-                "Once PvE hedef taramasi yap; gecerli mob ID'si bulunamadi."
-            )
-            return
-
-        payload = {"skill_id": 107515, "target_id": int(target_id)}
-        command_id = self.tracker_server.enqueue_command("skill_use", payload)
-        self.skill_107515_status.setText(
-            f"107515 | Mob: {target_id} | Komut kuyrukta ({command_id})..."
-        )
-        print(f"[SKILL USE] Komut kuyruga alindi: {command_id} | {payload}")
-
     def send_auto_combat_settings(self, _checked=False):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
         if not hasattr(self, "auto_combat_checkbox"):
@@ -5031,36 +4943,6 @@ class MainWindow(QMainWindow):
                     "Hedef listesi alınamadı: " + str(detail)
                 )
 
-        if command_type == "target_scan":
-            details = message.get("details") or {}
-            if hasattr(self, "target_scan_status"):
-                if success:
-                    target_id = details.get("target_id", details.get("id", "yok"))
-                    target_kind = details.get("target_kind", details.get("kind", ""))
-                    distance = details.get("distance", "")
-                    self.last_scanned_target_id = (
-                        int(target_id)
-                        if details.get("mode") == "pve"
-                        and target_kind == "npc"
-                        and target_id not in (None, "", -1)
-                        else None
-                    )
-                    if target_id in (None, "", -1):
-                        self.target_scan_status.setText(
-                            f"{details.get('mode', '?').upper()} tarama tamamlandı: "
-                            "gecerli hedef bulunamadi."
-                        )
-                    else:
-                        self.target_scan_status.setText(
-                            f"Hedef bulundu | ID: {target_id} | Tur: {target_kind} | "
-                            f"Mesafe: {distance}"
-                        )
-                else:
-                    self.target_scan_status.setText(
-                        "Hedef tarama hatasi: " + str(detail)
-                    )
-                self.target_scan_button.setEnabled(True)
-
         if command_type == "survival_snapshot":
             self.survival_snapshot_command_id = None
             if success:
@@ -5128,18 +5010,6 @@ class MainWindow(QMainWindow):
                     "Immunity Lightning", "Immunity Fire", "Immunity Cold"
                 ):
                     self.kof_party_resist_times.pop(str(pending["target_id"]), None)
-            if hasattr(self, "skill_107515_status"):
-                if success:
-                    self.skill_107515_status.setText(
-                        f"Kuyruga alindi | Beceri: {details.get('skill_id', 107515)} | "
-                        f"Mob: {details.get('target_id', '?')} | "
-                        f"Sıra: {details.get('queue_size', '?')}"
-                    )
-                else:
-                    self.skill_107515_status.setText(
-                        "Beceri istegi reddedildi: " + str(detail)
-                    )
-
         if command_type == "raw_packet":
             if hasattr(self, "raw_packet_status"):
                 if success:
