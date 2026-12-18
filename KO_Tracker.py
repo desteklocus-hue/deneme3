@@ -932,7 +932,8 @@ class AutoLootManager:
             self._clear_pending()
 
         if int(event.get("result", 0)) not in (0, 1):
-            bundle["state"] = "open_failed"
+            bundle["state"] = "dropped"
+            bundle["retry_after"] = unix_time() + 5.0
             return
 
         items = {}
@@ -5476,7 +5477,7 @@ class MainWindow(QMainWindow):
         elif action["type"] == "get_item":
             payload["item_id"] = int(action["item_id"])
             payload["slot"] = int(action["slot"])
-        else:
+        elif action["type"] != "return_home":
             return
 
         command_id = self.tracker_server.enqueue_command(
