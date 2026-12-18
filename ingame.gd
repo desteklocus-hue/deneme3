@@ -26019,7 +26019,8 @@ func _tick_tracker_automation() -> void:
 	# Gecerli olsa bile daha yakin bir dusman/yaratik varsa uzak hedefi birak.
 	var id: int = target_id
 	var current_valid: bool = id >= 0 and _tracker_is_valid_target(id, _tracker_auto_mode)
-	var nearest_id: int = int(tracker_scan_target(_tracker_auto_mode).get("target_id", -1))
+	var scan: Dictionary = tracker_scan_target(_tracker_auto_mode)
+	var nearest_id: int = int(scan.get("target_id", -1))
 
 	if not current_valid:
 		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
@@ -26027,9 +26028,11 @@ func _tick_tracker_automation() -> void:
 			_target_select(-1)
 		id = nearest_id
 	elif nearest_id >= 0 and nearest_id != id:
-		var current_distance: float = _tracker_target_distance(id)
-		var nearest_distance: float = _tracker_target_distance(nearest_id)
-		if nearest_distance < current_distance:
+		# KOF keeps a still-valid current target; only an attacker takes
+		# priority over it. Otherwise the nearest candidate is chosen.
+		var nearest_attacks: bool = bool(scan.get("attacks_us", false))
+		var current_attacks: bool = _tracker_auto_mode == "pve" and _genie_attacks_us(id)
+		if nearest_attacks and not current_attacks:
 			id = nearest_id
 
 	if id < 0:
@@ -26136,7 +26139,12 @@ func tracker_scan_target(mode: String) -> Dictionary:
 			best_distance = distance
 			best_attacks = attacks
 
-	return {"target_id": best_id, "count": candidate_count, "distance": best_distance}
+	return {
+		"target_id": best_id,
+		"count": candidate_count,
+		"distance": best_distance,
+		"attacks_us": best_attacks
+	}
 
 
 func _tracker_is_valid_target(id: int, mode: String) -> bool:
