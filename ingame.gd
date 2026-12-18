@@ -26109,56 +26109,6 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 
 # KO_Tracker: Salt-okunur hedef taramasi.
 # Hedef secmez, karakteri dondurmez ve paket gondermez.
-func tracker_scan_target(mode: String) -> Dictionary:
-	if mode != "pve" and mode != "pvp":
-		return {
-			"mode": mode,
-			"target_id": -1,
-			"target_kind": "",
-			"distance": -1.0
-		}
-
-	var source_table: Dictionary = npcs if mode == "pve" else users
-	# KOF AttackDistance hem PvE hem PvP hedef aramasinda ayni sinirdir.
-	var max_distance: float = float(_tracker_attack_distance)
-
-	var best_id: int = -1
-	var best_distance: float = max_distance
-
-	for raw_id in source_table:
-		var id: int = int(raw_id)
-
-		if id == my_id:
-			continue
-		if not source_table[raw_id].has("position"):
-			continue
-		if _is_avatar_dead(id) or _unseen(id):
-			continue
-
-		if mode == "pvp":
-			if _in_my_party(id) or not _is_hostile_id(id):
-				continue
-		elif not _is_hostile_id(id):
-			continue
-
-		var candidate_name: String = str(source_table[raw_id].get("name", ""))
-		if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
-			continue
-
-		var distance: float = _tracker_target_distance(id)
-
-		if distance < best_distance:
-			best_distance = distance
-			best_id = id
-
-	return {
-		"mode": mode,
-		"target_id": best_id,
-		"target_kind": ("npc" if mode == "pve" else "player") if best_id >= 0 else "",
-		"distance": best_distance if best_id >= 0 else -1.0
-	}
-
-
 # KOF SearchMob / SearchPlayer karsiligi: o anda istemcide bulunan isimleri dondurur.
 # Yalnizca mevcut entity tablolarini okur; hedef secmez veya paket gondermez.
 func tracker_target_catalog(mode: String) -> Dictionary:
