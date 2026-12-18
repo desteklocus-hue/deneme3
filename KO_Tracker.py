@@ -4181,6 +4181,7 @@ class MainWindow(QMainWindow):
         self.kof_party_mind_enabled = QCheckBox("Priest: Mind / Resist")
         self.kof_party_strength_enabled = QCheckBox("Priest: Strength")
         self.kof_party_minor_enabled = QCheckBox("Rogue: Party Minor")
+        self.kof_party_swift_enabled = QCheckBox("Rogue: Party Swift")
         self.kof_party_pull_enabled = QCheckBox("Mage: Summon Friend")
         self.kof_party_lightning = QCheckBox("Mage: Lightning Resist")
         self.kof_party_fire = QCheckBox("Mage: Fire Resist")
@@ -4190,7 +4191,7 @@ class MainWindow(QMainWindow):
             self.kof_party_cure_enabled, self.kof_party_cure_disease_enabled,
             self.kof_party_hp_buff_enabled, self.kof_party_ac_enabled,
             self.kof_party_mind_enabled, self.kof_party_strength_enabled,
-            self.kof_party_minor_enabled,
+            self.kof_party_minor_enabled, self.kof_party_swift_enabled,
             self.kof_party_pull_enabled, self.kof_party_lightning,
             self.kof_party_fire, self.kof_party_cold
         )):
@@ -4777,8 +4778,17 @@ class MainWindow(QMainWindow):
                     if skill_name and self._kof_enqueue_party_skill(skill_name, member, now):
                         self.kof_party_buff_attempts[attempt_key] = now
                         return
-            elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
-                if percent <= heal_limit:
+            elif job == "Rogue":
+                if self.kof_party_swift_enabled.isChecked():
+                    buffs = member.get("buffs", {})
+                    swift_active = isinstance(buffs, dict) and float(buffs.get("6", 0.0)) > 0.0
+                    swift_key = f"{member_id}:6"
+                    last_swift = self.kof_party_buff_attempts.get(swift_key, 0.0)
+                    if not swift_active and now - last_swift >= 600.0:
+                        if self._kof_enqueue_party_skill("Swift", member, now):
+                            self.kof_party_buff_attempts[swift_key] = now
+                            return
+                if self.kof_party_minor_enabled.isChecked() and percent <= heal_limit:
                     char = self.native_live_analyzer.state.character or {}
                     class_id = int(char.get("class", 0) or 0)
                     minor_id = int(str(class_id) + "705") if class_id > 0 else 0
