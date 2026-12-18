@@ -26094,9 +26094,12 @@ func tracker_set_automation(
 		if not allowed_name.is_empty() and not _tracker_target_names.has(allowed_name):
 			_tracker_target_names.append(allowed_name)
 
-	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
-	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
-	if (not enabled or stay_in_place) and previous_target >= 0\
+	# Tracker'in baslattigi beceri-menzili hareketini kapatma/yerinde kal
+	# durumunda durdur. Bu hareket hedef-ID degil konum hareketidir.
+	if (not enabled or stay_in_place) and _tracker_skill_approaching:
+		_command_move_stop()
+		_tracker_skill_approaching = false
+	elif (not enabled or stay_in_place) and previous_target >= 0\
 	and _target_or_pos_move and _move_target_id == previous_target:
 		_command_move_stop()
 
@@ -26282,6 +26285,9 @@ func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled:
 		return
 	if _tracker_area_enabled and _genie_flat_distance(_position, _tracker_area_anchor) > float(_tracker_attack_distance):
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		if _move_keys_down() or _now() < _genie_manual_until:
 			return
 		if attacking:
@@ -26311,8 +26317,15 @@ func _tick_tracker_automation() -> void:
 			id = nearest_id
 
 	if id < 0:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		_tracker_auto_target_id = -1
 		return
+
+	if _tracker_auto_target_id >= 0 and _tracker_auto_target_id != id and _tracker_skill_approaching:
+		_command_move_stop()
+		_tracker_skill_approaching = false
 
 	if target_id != id:
 		_target_select(id)
@@ -26325,6 +26338,9 @@ func _tick_tracker_automation() -> void:
 	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
 	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
 	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		return
 
 	if _tracker_try_selected_attack_skill(id):
@@ -26381,8 +26397,9 @@ func _tracker_selected_attack_range(id: int) -> float:
 			continue
 		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
 			continue
-		var reach: float = float(int(entry.get("range", 0))) + target_radius + 1.0
+		var base_range: float = float(int(entry.get("range", 0)))
 		var tables: = GameData.skill_tables(skill_id)
+		var reach: float = base_range + target_radius + 1.0 if base_range > 0.0 else 0.0
 		if tables.has(1):
 			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
 			if weapon != null:
@@ -26419,7 +26436,9 @@ func _tracker_try_selected_attack_skill(id: int) -> bool:
 		if _tracker_skill_approaching:
 			_command_move_stop()
 			_tracker_skill_approaching = false
-		if _msg_send_magic_process(id, skill_id, false):
+		# Elle kullanilan beceriyle ayni istemci yolunu kullan:
+		# from_player=true, istemcinin normal beceri kuyrugu davranisini korur.
+		if _msg_send_magic_process(id, skill_id, true):
 			_tracker_attack_skill_index = (index + 1) % count
 			_tracker_next_attack_skill_at = _now() + _tracker_attack_skill_interval
 			return true
