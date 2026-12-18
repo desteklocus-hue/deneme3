@@ -325,7 +325,8 @@ func _on_commands_completed(
 				var mob_id := int(payload.get("mob_id", 0))
 				var item_id := int(payload.get("item_id", 0))
 				var slot := int(payload.get("slot", -1))
-				if action not in ["start", "stop", "return_home", "open_bundle", "get_item"]:
+				var allow_approach := bool(payload.get("allow_approach", true))
+				if action not in ["start", "stop", "set_approach", "return_home", "open_bundle", "get_item"]:
 					detail = "Desteklenmeyen loot eylemi."
 				else:
 					var scene := get_tree().current_scene
@@ -335,7 +336,7 @@ func _on_commands_completed(
 						detail = "tracker_loot_action metodu bulunamadi."
 					else:
 						var loot_result: Variant = scene.call(
-							"tracker_loot_action", action, bundle_id, mob_id, item_id, slot
+							"tracker_loot_action", action, bundle_id, mob_id, item_id, slot, allow_approach
 						)
 						if loot_result is Dictionary:
 							details = loot_result
