@@ -5196,6 +5196,9 @@ class MainWindow(QMainWindow):
                 self.capture_service.stop()
                 self.capture_service.wait(3000)
 
+        if hasattr(self, "kof_target_store"):
+            self.kof_target_store.close()
+
         if self.tracker_server is not None:
             self.tracker_server.close()
 
