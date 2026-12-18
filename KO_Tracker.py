@@ -2639,6 +2639,7 @@ class TrackerServer(QObject):
         if method == "GET" and path == "/commands":
             try:
                 client_id = str((query.get("client_id") or ["legacy"])[0] or "legacy")
+                self.register_client(client_id)
                 commands = [
                     command for command in self.command_queue
                     if str(command.get("client_id", "legacy")) == client_id
@@ -3261,6 +3262,17 @@ class MainWindow(QMainWindow):
         try:
             for client_id, session in list(self.client_sessions.items()):
                 if client_id == "legacy" or not session.get("registered", False):
+                    continue
+                connection = self.tracker_server.connected_clients.get(client_id, {})
+                online = bool(connection) and (
+                    time.monotonic() - float(connection.get("last_seen", 0.0)) <= 5.0
+                )
+                session["online"] = online
+                if not online:
+                    self.tracker_server.command_queue = deque(
+                        command for command in self.tracker_server.command_queue
+                        if str(command.get("client_id", "legacy")) != client_id
+                    )
                     continue
                 self.active_client_id = client_id
                 self.tracker_server.set_active_client(client_id)
