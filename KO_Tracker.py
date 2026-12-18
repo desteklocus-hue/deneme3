@@ -3160,8 +3160,29 @@ class MainWindow(QMainWindow):
                 "● AKTİF İSTEMCİ: " + str(session.get("name", client_id))
                 + " | " + client_id[:8]
             )
+        character = self.native_live_analyzer.state.character or {}
+        class_prefix = str(int(character.get("class", 0) or 0))
+        job_by_prefix = {
+            "101": "Warrior", "105": "Warrior", "106": "Warrior",
+            "201": "Warrior", "205": "Warrior", "206": "Warrior",
+            "102": "Rogue", "107": "Rogue", "108": "Rogue",
+            "202": "Rogue", "207": "Rogue", "208": "Rogue",
+            "103": "Mage", "109": "Mage", "110": "Mage",
+            "203": "Mage", "209": "Mage", "210": "Mage",
+            "104": "Priest", "111": "Priest", "112": "Priest",
+            "204": "Priest", "211": "Priest", "212": "Priest",
+        }
+        detected_job = job_by_prefix.get(class_prefix)
+        if detected_job and hasattr(self, "kof_job_combo"):
+            self.kof_job_combo.setCurrentText(detected_job)
         if hasattr(self, "kof_tracker_id_combo"):
             self.refresh_kof_tracker_ids()
+        if hasattr(self, "kof_skillbar_combo"):
+            self.refresh_kof_skillbar()
+        if hasattr(self, "kof_attack_skill_list"):
+            self.refresh_kof_automation_skill_lists()
+        if hasattr(self, "target_allowlist"):
+            self.refresh_target_allowlist()
         settings = session.get("automation_settings")
         if not isinstance(settings, dict):
             settings = {
