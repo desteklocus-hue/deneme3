@@ -26332,6 +26332,7 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 		# Hedef 0.5 m icindeyse hareket yonu fonksiyonu sifir vektor dondurur.
 		# Karakter zaten istemcinin 20 m toplama menzilindeyse sandigi dogrudan ac.
 		_tracker_loot_move_mode = ""
+		_open_bundle_id = 0
 		_write("LOOT_MOVE_SKIP reason=below_minimum_travel bundle=%d mob=%d travel=%.3f" % [bundle_id, mob_id, remaining_move.length()])
 		send_bundle_open(mob_id, false, bundle_id)
 		return _open_bundle_id == bundle_id
