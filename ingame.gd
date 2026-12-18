@@ -3098,6 +3098,7 @@ func _process(delta: float) -> void :
 	_tick_event_modules(delta)
 	if KoPerfMonitor.on: _perf.mark("olay modulu")
 	_update_movement(delta)
+	_tick_tracker_loot_movement()
 	if KoPerfMonitor.on: _perf.mark("hareket")
 	_tick_object_collision(delta)
 	if KoPerfMonitor.on: _perf.mark("nesne carpismasi")
@@ -20629,6 +20630,10 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		return
 
 	entry["bundle"] = bundle
+	if _tracker_loot_move_mode == "return":
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", ""), bundle])
 
 
@@ -26065,13 +26070,48 @@ func tracker_set_automation(
 	}
 
 
-# KO_Tracker loot komutlarini yalnizca mevcut Godot loot penceresi ve
-# normal istemci fonksiyonlari uzerinden uygular.
+var _tracker_loot_home_position: Vector3 = Vector3.ZERO
+var _tracker_loot_home_valid := false
+var _tracker_loot_move_mode := ""
+var _tracker_loot_move_bundle_id := 0
+var _tracker_loot_move_mob_id := 0
+var _tracker_loot_returning := false
+
+
+# KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
 func tracker_loot_action(
 	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int
 ) -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
+
+	if action == "start":
+		_tracker_loot_home_position = _position
+		_tracker_loot_home_valid = true
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		return {"accepted": true, "action": action, "home_x": _position.x, "home_z": _position.z}
+
+	if action == "stop":
+		if not _tracker_loot_move_mode.is_empty():
+			_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		_tracker_loot_home_valid = false
+		return {"accepted": true, "action": action}
+
+	if action == "return_home":
+		if not _tracker_loot_home_valid:
+			return {"accepted": false, "reason": "Loot baslangic konumu kaydedilmemis."}
+		_tracker_loot_move_mode = "return"
+		_tracker_loot_returning = true
+		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
+			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
+			return {"accepted": true, "action": action, "already_home": true}
+		_set_move_target_pos(_tracker_loot_home_position)
+		return {"accepted": true, "action": action, "moving": true}
+
 	if bundle_id <= 0:
 		return {"accepted": false, "reason": "Gecersiz bundle ID."}
 	if _dropped_item_window == null:
@@ -26083,8 +26123,15 @@ func tracker_loot_action(
 		var entry: Dictionary = _record_of(mob_id)
 		if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
 			return {"accepted": false, "reason": "Bundle artik bu mob kaydina ait degil."}
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		var offset: Vector3 = _chr_position(mob_id) - _position
+		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
+				return {"accepted": false, "reason": "Sandik menziline guvenli hareket hedefi hesaplanamadi."}
+			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
 		_open_bundle_id = 0
-		send_bundle_open(mob_id, true)
+		send_bundle_open(mob_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
@@ -26103,6 +26150,66 @@ func tracker_loot_action(
 		return {"accepted": true, "action": action, "bundle_id": bundle_id, "item_id": item_id, "slot": slot}
 
 	return {"accepted": false, "reason": "Desteklenmeyen loot eylemi."}
+
+
+func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
+	var entry: Dictionary = _record_of(mob_id)
+	if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
+		return false
+	var mob_position: Vector3 = _chr_position(mob_id)
+	var offset: Vector3 = mob_position - _position
+	offset.y = 0.0
+	if offset.length_squared() < 0.0001:
+		return false
+	if not KoLootBoxRules.client_may_open_at(0.0, 0.0):
+		return false
+
+	# Menzil fonksiyonunun gercek sinirini istemci kuralindan bul.
+	var low := 0.0
+	var high := 1.0
+	for _index in 24:
+		var middle: float = (low + high) * 0.5
+		var candidate: Vector3 = offset * (1.0 - middle)
+		if KoLootBoxRules.client_may_open_at(candidate.x, candidate.z):
+			high = middle
+		else:
+			low = middle
+
+	var inside_fraction: float = minf(1.0, high + 0.025)
+	var target: Vector3 = _position + offset * inside_fraction
+	target.y = mob_position.y
+	_tracker_loot_move_mode = "bundle"
+	_tracker_loot_move_bundle_id = bundle_id
+	_tracker_loot_move_mob_id = mob_id
+	_set_move_target_pos(target)
+	return _target_or_pos_move
+
+
+func _tick_tracker_loot_movement() -> void:
+	if _tracker_loot_move_mode == "return":
+		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
+			_command_move_stop()
+			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
+		return
+
+	if _tracker_loot_move_mode != "bundle":
+		return
+	var mob_id := _tracker_loot_move_mob_id
+	var bundle_id := _tracker_loot_move_bundle_id
+	var entry: Dictionary = _record_of(mob_id)
+	if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
+		_tracker_loot_move_mode = ""
+		return
+
+	var offset: Vector3 = _chr_position(mob_id) - _position
+	if KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_open_bundle_id = 0
+		send_bundle_open(mob_id)
+	elif not _target_or_pos_move:
+		_tracker_loot_move_to_bundle(bundle_id, mob_id)
 
 
 func _tick_tracker_automation() -> void:
