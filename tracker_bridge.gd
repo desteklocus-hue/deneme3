@@ -189,6 +189,10 @@ func _on_commands_completed(
 				var target_names: Variant = payload.get("target_names", [])
 				var attack_skills: Variant = payload.get("attack_skills", [])
 				var timed_skills: Variant = payload.get("timed_skills", [])
+				var attack_skill_interval_ms := clampi(int(payload.get("attack_skill_interval_ms", 800)), 100, 5000)
+				var area_enabled := bool(payload.get("area_enabled", false))
+				var area_x := float(payload.get("area_x", 0.0))
+				var area_z := float(payload.get("area_z", 0.0))
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
 				if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
@@ -202,7 +206,8 @@ func _on_commands_completed(
 					else:
 						var settings_result: Variant = scene.call(
 							"tracker_set_automation", enabled, stay_in_place, mode,
-							attack_distance, target_names, attack_skills, timed_skills
+							attack_distance, target_names, attack_skills, timed_skills,
+							attack_skill_interval_ms, area_enabled, area_x, area_z
 						)
 						if settings_result is Dictionary:
 							details = settings_result
@@ -232,6 +237,20 @@ func _on_commands_completed(
 							detail = "Hedef isim listesi alindi."
 						else:
 							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
+		elif command_type == "position_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_position_snapshot"):
+				detail = "tracker_position_snapshot metodu bulunamadi."
+			else:
+				var position_result: Variant = scene.call("tracker_position_snapshot")
+				if position_result is Dictionary:
+					details = position_result
+					success = true
+					detail = "Karakter konumu alindi."
+				else:
+					detail = "Karakter konumu sonucu gecersiz."
 		elif command_type == "party_snapshot":
 			var scene := get_tree().current_scene
 			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
