@@ -26096,7 +26096,9 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 	var candidate_name: String = str(entry.get("name", ""))
 	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
 		return false
-	var distance: float = (_chr_position(id) - _position).length()
+	var range_delta: Vector3 = _chr_position(id) - _position
+	range_delta.y = 0.0
+	var distance: float = range_delta.length()
 	if distance >= float(_tracker_attack_distance):
 		return false
 	return true
@@ -26141,7 +26143,9 @@ func tracker_scan_target(mode: String) -> Dictionary:
 		if not _tracker_target_names.is_empty() and not _tracker_target_names.has(candidate_name):
 			continue
 
-		var distance: float = (_chr_position(id) - _position).length()
+		var range_delta: Vector3 = _chr_position(id) - _position
+		range_delta.y = 0.0
+		var distance: float = range_delta.length()
 
 		if distance < best_distance:
 			best_distance = distance
