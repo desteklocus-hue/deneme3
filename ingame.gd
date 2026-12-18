@@ -26171,7 +26171,7 @@ func _tick_tracker_timed_skills() -> void:
 		if _msg_send_magic_process(my_id, skill_id, false):
 			_tracker_timed_skill_index = (index + 1) % count
 			return
-(id: int) -> float:
+func _tracker_target_distance(id: int) -> float:
 	var delta: Vector3 = _chr_position(id) - _position
 	delta.y = 0.0
 	# KOF CoordinateDistance integer-rounds the planar X/Y distance.
