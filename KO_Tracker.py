@@ -3731,6 +3731,10 @@ class MainWindow(QMainWindow):
             ):
                 self.add_loot_event(event)
 
+        active_session = self.client_sessions.get(self.active_client_id)
+        if active_session is not None:
+            active_session["auto_loot_collected_count"] = self.auto_loot_collected_count
+
         if events and hasattr(self, "capture_status"):
             self.capture_status.setText(
                 f"Native paket çözümlendi: {len(result['events'])} olay"
