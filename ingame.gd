@@ -26080,7 +26080,8 @@ var _tracker_loot_returning := false
 
 # KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
 func tracker_loot_action(
-	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int
+	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int,
+	allow_approach: bool = true
 ) -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
@@ -26099,6 +26100,12 @@ func tracker_loot_action(
 		_tracker_loot_returning = false
 		_tracker_loot_home_valid = false
 		return {"accepted": true, "action": action}
+
+	if action == "set_approach":
+		if not allow_approach and _tracker_loot_move_mode == "bundle":
+			_command_move_stop()
+			_tracker_loot_move_mode = ""
+		return {"accepted": true, "action": action, "allow_approach": allow_approach}
 
 	if action == "return_home":
 		if not _tracker_loot_home_valid:
@@ -26127,6 +26134,8 @@ func tracker_loot_action(
 		_tracker_loot_returning = false
 		var offset: Vector3 = _chr_position(mob_id) - _position
 		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+			if not allow_approach:
+				return {"accepted": true, "action": action, "bundle_id": bundle_id, "out_of_range": true}
 			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
 				return {"accepted": false, "reason": "Sandik menziline guvenli hareket hedefi hesaplanamadi."}
 			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
