@@ -3886,6 +3886,35 @@ class MainWindow(QMainWindow):
         distance_row.addWidget(self.attack_distance_spin)
         distance_row.addStretch(1)
         combat_layout.addLayout(distance_row)
+
+        interval_row = QHBoxLayout()
+        interval_row.addWidget(QLabel("Beceri aralığı (ms):"))
+        self.attack_skill_interval_spin = QSpinBox()
+        self.attack_skill_interval_spin.setRange(100, 5000)
+        self.attack_skill_interval_spin.setSingleStep(100)
+        self.attack_skill_interval_spin.setValue(800)
+        self.attack_skill_interval_spin.valueChanged.connect(self.send_auto_combat_settings)
+        interval_row.addWidget(self.attack_skill_interval_spin)
+        interval_row.addStretch(1)
+        combat_layout.addLayout(interval_row)
+
+        self.area_anchor_enabled = QCheckBox("KOF Alan Kontrolü — merkezden fazla uzaklaşma")
+        self.area_anchor_enabled.setChecked(False)
+        self.area_anchor_enabled.toggled.connect(self.send_auto_combat_settings)
+        combat_layout.addWidget(self.area_anchor_enabled)
+        anchor_row = QHBoxLayout()
+        self.area_anchor_x = QSpinBox()
+        self.area_anchor_x.setRange(-999999, 999999)
+        self.area_anchor_z = QSpinBox()
+        self.area_anchor_z.setRange(-999999, 999999)
+        anchor_row.addWidget(QLabel("Merkez X:"))
+        anchor_row.addWidget(self.area_anchor_x)
+        anchor_row.addWidget(QLabel("Z:"))
+        anchor_row.addWidget(self.area_anchor_z)
+        capture_anchor_button = QPushButton("MEVCUT KONUMU MERKEZ YAP")
+        capture_anchor_button.clicked.connect(self.request_area_anchor_position)
+        anchor_row.addWidget(capture_anchor_button)
+        combat_layout.addLayout(anchor_row)
         layout.addWidget(combat_box)
 
         # KOF TargetList: yaratık/oyuncu adları taranır; işaretlenen adlar
@@ -4864,6 +4893,12 @@ class MainWindow(QMainWindow):
         )
         print(f"[RAW PACKET] Kuyruga alindi: {command_id} | bytes={len(raw_bytes)} | {preview}")
 
+    def request_area_anchor_position(self):
+        command_id = self.tracker_server.enqueue_command("position_snapshot", {})
+        self.auto_combat_status.setText(
+            f"Mevcut konum isteniyor ({command_id})..."
+        )
+
     def send_auto_combat_settings(self, _checked=False):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
         if not hasattr(self, "auto_combat_checkbox"):
@@ -4894,6 +4929,10 @@ class MainWindow(QMainWindow):
                     self._kof_profile_key(), self.kof_skillbar_platform, "timed"
                 )
             ],
+            "attack_skill_interval_ms": self.attack_skill_interval_spin.value(),
+            "area_enabled": self.area_anchor_enabled.isChecked(),
+            "area_x": self.area_anchor_x.value(),
+            "area_z": self.area_anchor_z.value(),
         }
         command_id = self.tracker_server.enqueue_command(
             "automation_settings", payload
@@ -5171,6 +5210,17 @@ class MainWindow(QMainWindow):
                     self.auto_combat_status.setText(
                         "Otomasyon ayari hatasi: " + str(detail)
                     )
+
+        if command_type == "position_snapshot":
+            details = message.get("details") or {}
+            if success:
+                self.area_anchor_x.setValue(int(round(float(details.get("x", 0)))))
+                self.area_anchor_z.setValue(int(round(float(details.get("z", 0)))))
+                self.area_anchor_enabled.setChecked(True)
+                self.send_auto_combat_settings()
+                self.auto_combat_status.setText("Alan merkezi mevcut karakter konumuna ayarlandı.")
+            else:
+                self.auto_combat_status.setText("Konum alınamadı: " + str(detail))
 
         if command_type == "target_catalog":
             details = message.get("details") or {}
