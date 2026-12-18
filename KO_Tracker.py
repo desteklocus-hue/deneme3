@@ -5498,6 +5498,10 @@ class MainWindow(QMainWindow):
     def set_auto_loot_approach_enabled(self, enabled):
         self.auto_loot_approach_enabled = bool(enabled)
         self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
+        pending = self.auto_loot_manager.pending_action
+        if not self.auto_loot_approach_enabled and pending and pending.get("type") == "return_home":
+            self.auto_loot_manager._clear_pending()
+            self.auto_loot_manager.return_requested = False
         if self.auto_loot_enabled:
             self.tracker_server.enqueue_command(
                 "loot_action",
