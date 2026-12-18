@@ -3907,6 +3907,8 @@ class MainWindow(QMainWindow):
         self.area_anchor_x.setRange(-999999, 999999)
         self.area_anchor_z = QSpinBox()
         self.area_anchor_z.setRange(-999999, 999999)
+        self.area_anchor_x.valueChanged.connect(self.send_auto_combat_settings)
+        self.area_anchor_z.valueChanged.connect(self.send_auto_combat_settings)
         anchor_row.addWidget(QLabel("Merkez X:"))
         anchor_row.addWidget(self.area_anchor_x)
         anchor_row.addWidget(QLabel("Z:"))
@@ -5217,14 +5219,20 @@ class MainWindow(QMainWindow):
 
         if command_type == "position_snapshot":
             details = message.get("details") or {}
-            if success:
+            if success and bool(details.get("valid", False)):
+                self.area_anchor_x.blockSignals(True)
+                self.area_anchor_z.blockSignals(True)
+                self.area_anchor_enabled.blockSignals(True)
                 self.area_anchor_x.setValue(int(round(float(details.get("x", 0)))))
                 self.area_anchor_z.setValue(int(round(float(details.get("z", 0)))))
                 self.area_anchor_enabled.setChecked(True)
+                self.area_anchor_x.blockSignals(False)
+                self.area_anchor_z.blockSignals(False)
+                self.area_anchor_enabled.blockSignals(False)
                 self.send_auto_combat_settings()
                 self.auto_combat_status.setText("Alan merkezi mevcut karakter konumuna ayarlandı.")
             else:
-                self.auto_combat_status.setText("Konum alınamadı: " + str(detail))
+                self.auto_combat_status.setText("Konum alınamadı: karakter dünyada değil veya istemci hazır değil.")
 
         if command_type == "target_catalog":
             details = message.get("details") or {}
