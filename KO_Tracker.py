@@ -448,7 +448,9 @@ def _kof_normalize_name(value):
 class KofSkillCatalog:
     def __init__(self, tracker_skills=None):
         self.skills = [dict(row) for row in _KOF_SKILL_ROWS]
-        self.tracker_skills = tracker_skills or {}
+        # Keep the live analyzer table by reference when supplied; it may be
+        # populated after the catalog is created during client startup.
+        self.tracker_skills = tracker_skills if tracker_skills is not None else {}
 
     def jobs(self):
         return sorted({row["job"] for row in self.skills})
@@ -3175,6 +3177,7 @@ class MainWindow(QMainWindow):
         detected_job = job_by_prefix.get(class_prefix)
         if detected_job and hasattr(self, "kof_job_combo"):
             self.kof_job_combo.setCurrentText(detected_job)
+        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
         if hasattr(self, "kof_tracker_id_combo"):
             self.refresh_kof_tracker_ids()
         if hasattr(self, "kof_skillbar_combo"):
@@ -4768,6 +4771,7 @@ class MainWindow(QMainWindow):
             )
 
     def refresh_kof_skill_choices(self, *_args):
+        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
         if not hasattr(self, "kof_skill_combo"):
             return
         self.kof_skill_combo.clear()
@@ -4778,6 +4782,9 @@ class MainWindow(QMainWindow):
         self.refresh_kof_tracker_ids()
 
     def refresh_kof_tracker_ids(self, *_args):
+        # Beceri listesi istemci açılışından sonra dolabilir; her eşleşmede
+        # aktif karakterin güncel Godot skill tablosunu kullan.
+        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
         if not hasattr(self, "kof_tracker_id_combo"):
             return
         self.kof_tracker_id_combo.clear()
@@ -4794,6 +4801,7 @@ class MainWindow(QMainWindow):
             self.kof_tracker_id_combo.addItem("Tracker ID eslesmesi yok", 0)
 
     def refresh_kof_skillbar(self):
+        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
         if not hasattr(self, "kof_skillbar_combo"):
             return
         self.kof_skillbar_combo.clear()
