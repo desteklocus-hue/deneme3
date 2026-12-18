@@ -3253,23 +3253,25 @@ class MainWindow(QMainWindow):
         active_session = self.client_sessions.get(active_id)
         if active_session:
             self._save_client_runtime(active_session)
-        for client_id, session in list(self.client_sessions.items()):
-            if client_id == "legacy" or not session.get("registered", False):
-                continue
-            self.active_client_id = client_id
-            self.tracker_server.set_active_client(client_id)
-            self.native_live_analyzer = session["analyzer"]
-            self._load_client_runtime(session)
-            if self.kof_party_enabled.isChecked():
-                self.request_kof_party_snapshot()
-            if self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked():
-                self.request_survival_snapshot()
-            self._save_client_runtime(session)
-        if active_session:
+        try:
+            for client_id, session in list(self.client_sessions.items()):
+                if client_id == "legacy" or not session.get("registered", False):
+                    continue
+                self.active_client_id = client_id
+                self.tracker_server.set_active_client(client_id)
+                self.native_live_analyzer = session["analyzer"]
+                self._load_client_runtime(session)
+                if self.kof_party_enabled.isChecked():
+                    self.request_kof_party_snapshot()
+                if self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked():
+                    self.request_survival_snapshot()
+                self._save_client_runtime(session)
+        finally:
             self.active_client_id = active_id
             self.tracker_server.set_active_client(active_id)
-            self.native_live_analyzer = active_session["analyzer"]
-            self._load_client_runtime(active_session)
+            if active_session:
+                self.native_live_analyzer = active_session["analyzer"]
+                self._load_client_runtime(active_session)
 
     def _on_client_selected(self, index):
         if index < 0:
@@ -3756,6 +3758,12 @@ class MainWindow(QMainWindow):
             session = self.client_sessions.get(str(client_id))
         analyzer = session["analyzer"]
         result = analyzer.process_native_payload(payload, direction)
+        skill_count = len(analyzer.skills)
+        if session.get("skill_count") != skill_count:
+            session["skill_count"] = skill_count
+            if str(client_id) == self.active_client_id and hasattr(self, "kof_tracker_id_combo"):
+                self.kof_skill_catalog.tracker_skills = analyzer.skills
+                self.refresh_kof_tracker_ids()
         character = result.get("character") or {}
         if character.get("name"):
             session["name"] = str(character["name"])
