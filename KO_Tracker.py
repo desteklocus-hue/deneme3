@@ -3493,7 +3493,7 @@ class MainWindow(QMainWindow):
                 continue
             if event.get("type") == "item_get_result":
                 try:
-                    if int(event.get("result", 0)) in (1, 2, 5):
+                    if int(event.get("result", 0)) in (1, 2, 3, 4, 5):
                         self.auto_loot_collected_count += 1
                 except (TypeError, ValueError):
                     pass
