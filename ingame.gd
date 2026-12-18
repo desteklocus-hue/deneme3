@@ -26332,6 +26332,9 @@ func _tick_tracker_automation() -> void:
 
 	# Normal saldiri, beceri rotasyonundan bagimsiz olarak yalnizca R atakla acilir.
 	if _tracker_r_attack:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		if _tracker_stay_in_place:
 			var distance: float = (_chr_position(id) - _position).length()
 			if distance <= _attackable_distance(id) and _is_attackable(id, false):
@@ -26414,6 +26417,9 @@ func _tracker_try_selected_attack_skill(id: int) -> bool:
 		var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
 		if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
 			continue
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		if _msg_send_magic_process(id, skill_id, false):
 			_tracker_attack_skill_index = (index + 1) % count
 			_tracker_next_attack_skill_at = _now() + _tracker_attack_skill_interval
