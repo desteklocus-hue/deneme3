@@ -20678,13 +20678,21 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 	var id: = reader.i16()
 	var bundle: = reader.u32()
 
-	var entry: Dictionary = npcs.get(id, {})
-	if entry.is_empty() and _corpses.has(id):
-		entry = _corpses[id]["record"]
-	if entry.is_empty():
+	# Ayni entity ID'si NPC ve corpse tablolarinda birlikte bulunabilir.
+	# Bundle bilgisini her iki kayda da yaz ki _record_of() eski kaydi secmesin.
+	var found_record := false
+	if npcs.has(id):
+		var npc_entry: Dictionary = npcs[id]
+		npc_entry["bundle"] = bundle
+		found_record = true
+	if _corpses.has(id):
+		var corpse_entry: Dictionary = _corpses[id]["record"]
+		corpse_entry["bundle"] = bundle
+		found_record = true
+	if not found_record:
 		return
 
-	entry["bundle"] = bundle
+	var entry: Dictionary = _record_of(id)
 	if _tracker_loot_move_mode == "return":
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
@@ -20731,9 +20739,45 @@ func _remove_item_box(id: int) -> void :
 
 
 
-func send_bundle_open(id: int, tracker_ignore_client_range: bool = false) -> void :
-	var entry: = _record_of(id)
-	var bundle: int = entry.get("bundle", 0)
+func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Dictionary:
+	if bundle_id <= 0:
+		return {}
+
+	# Once komutta gelen ID'yi dene; NPC/corpse kayitlarinin ikisini de kontrol et.
+	if preferred_mob_id > 0:
+		if npcs.has(preferred_mob_id):
+			var preferred_npc: Dictionary = npcs[preferred_mob_id]
+			if int(preferred_npc.get("bundle", 0)) == bundle_id:
+				return {"mob_id": preferred_mob_id, "record": preferred_npc}
+		if _corpses.has(preferred_mob_id):
+			var preferred_corpse: Dictionary = _corpses[preferred_mob_id]["record"]
+			if int(preferred_corpse.get("bundle", 0)) == bundle_id:
+				return {"mob_id": preferred_mob_id, "record": preferred_corpse}
+
+	# Mob kaydi yenilenmis veya NPC/ceset tablolari arasinda tasinmis olabilir.
+	# Bundle ID eslesmesi, artik gecerli olmayan mob ID'sinden daha guvenilirdir.
+	for raw_id in npcs:
+		var npc_id: int = int(raw_id)
+		var npc_record: Dictionary = npcs[raw_id]
+		if int(npc_record.get("bundle", 0)) == bundle_id:
+			return {"mob_id": npc_id, "record": npc_record}
+	for raw_id in _corpses:
+		var corpse_id: int = int(raw_id)
+		var corpse_record: Dictionary = _corpses[raw_id]["record"]
+		if int(corpse_record.get("bundle", 0)) == bundle_id:
+			return {"mob_id": corpse_id, "record": corpse_record}
+	return {}
+
+
+func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracker_bundle_id: int = 0) -> void :
+	var entry: Dictionary = _record_of(id)
+	if tracker_bundle_id > 0:
+		var loot_match: Dictionary = _tracker_loot_find_bundle(tracker_bundle_id, id)
+		if loot_match.is_empty():
+			return
+		id = int(loot_match.get("mob_id", id))
+		entry = loot_match.get("record", {})
+	var bundle: int = int(entry.get("bundle", 0))
 	if bundle <= 0:
 		return
 
@@ -26188,9 +26232,11 @@ func tracker_loot_action(
 	if action == "open_bundle":
 		if mob_id <= 0:
 			return {"accepted": false, "reason": "Gecersiz mob ID."}
-		var entry: Dictionary = _record_of(mob_id)
-		if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
-			return {"accepted": false, "reason": "Bundle artik bu mob kaydina ait degil."}
+		var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+		if loot_match.is_empty():
+			_write("LOOT_BUNDLE_MISMATCH bundle=%d requested_mob=%d" % [bundle_id, mob_id])
+			return {"accepted": false, "reason": "Bundle artik istemcideki hicbir mob/ceset kaydina ait degil."}
+		mob_id = int(loot_match.get("mob_id", mob_id))
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
 		var offset: Vector3 = _chr_position(mob_id) - _position
@@ -26202,7 +26248,7 @@ func tracker_loot_action(
 				return {"accepted": false, "reason": "Sandik menziline guvenli hareket hedefi hesaplanamadi."}
 			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
 		_open_bundle_id = 0
-		send_bundle_open(mob_id)
+		send_bundle_open(mob_id, false, bundle_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
@@ -26224,9 +26270,10 @@ func tracker_loot_action(
 
 
 func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
-	var entry: Dictionary = _record_of(mob_id)
-	if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
+	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
 		return false
+	mob_id = int(loot_match.get("mob_id", mob_id))
 	var mob_position: Vector3 = _chr_position(mob_id)
 	var offset: Vector3 = mob_position - _position
 	offset.y = 0.0
@@ -26272,17 +26319,19 @@ func _tick_tracker_loot_movement() -> void:
 		return
 	var mob_id := _tracker_loot_move_mob_id
 	var bundle_id := _tracker_loot_move_bundle_id
-	var entry: Dictionary = _record_of(mob_id)
-	if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
+	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
 		_tracker_loot_move_mode = ""
 		return
+	mob_id = int(loot_match.get("mob_id", mob_id))
+	_tracker_loot_move_mob_id = mob_id
 
 	var offset: Vector3 = _chr_position(mob_id) - _position
 	if KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
 		_open_bundle_id = 0
-		send_bundle_open(mob_id)
+		send_bundle_open(mob_id, false, bundle_id)
 	elif not _target_or_pos_move:
 		_tracker_loot_move_to_bundle(bundle_id, mob_id)
 
