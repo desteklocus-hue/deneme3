@@ -5067,7 +5067,9 @@ class MainWindow(QMainWindow):
         if target_id is None:
             target_id = -1
         payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
-        command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        command_id = self.tracker_server.enqueue_command(
+            "skill_use", payload, client_id=self.active_client_id
+        )
         self.kof_party_pending[command_id] = {
             "skill_id": int(row["tracker_skill_id"]),
             "kof_skill_id": int(row["skillid"]),
@@ -5246,11 +5248,11 @@ class MainWindow(QMainWindow):
             is_self = bool(member.get("is_self", False))
             member_id = int(member.get("id", -1))
             if job == "Priest":
-                if not is_self and self.kof_party_heal_enabled.isChecked() and percent <= heal_limit:
+                if self.kof_party_heal_enabled.isChecked() and percent <= heal_limit:
                     heal_name = str(self.kof_party_heal_skill.currentData() or "Complete Healing")
                     if self._kof_enqueue_party_skill(heal_name, member, now):
                         return
-                if (not is_self and self.kof_party_group_heal_enabled.isChecked()
+                if (self.kof_party_group_heal_enabled.isChecked()
                         and percent <= group_limit and party_count >= group_count):
                     for name in ("Group Complete Healing", "Group Massive Healing"):
                         if self._kof_enqueue_party_skill(name, member, now):
@@ -6044,7 +6046,8 @@ class MainWindow(QMainWindow):
         self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
         self.tracker_server.enqueue_command(
             "loot_action",
-            {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0}
+            {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0},
+            client_id=self.active_client_id
         )
         self.update_auto_loot_panel()
 
@@ -6061,7 +6064,8 @@ class MainWindow(QMainWindow):
         if self.auto_loot_enabled:
             self.tracker_server.enqueue_command(
                 "loot_action",
-                {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled}
+                {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled},
+                client_id=self.active_client_id
             )
             self.dispatch_auto_loot_action()
 
