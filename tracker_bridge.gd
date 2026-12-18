@@ -187,8 +187,8 @@ func _on_commands_completed(
 				var mode := str(payload.get("mode", "pve"))
 				var attack_distance := clampi(int(payload.get("attack_distance", 50)), 0, 999999)
 				var target_names: Variant = payload.get("target_names", [])
-			var attack_skills: Variant = payload.get("attack_skills", [])
-			var timed_skills: Variant = payload.get("timed_skills", [])
+				var attack_skills: Variant = payload.get("attack_skills", [])
+				var timed_skills: Variant = payload.get("timed_skills", [])
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
 				if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
