@@ -836,6 +836,7 @@ var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
 var _tracker_r_attack: bool = false
+var _tracker_skill_approaching: bool = false
 var _tracker_attack_distance: int = 50
 var _tracker_target_names: Array[String] = []
 var _tracker_attack_skill_interval: float = 0.8
@@ -26342,9 +26343,15 @@ func _tick_tracker_automation() -> void:
 	# R atak kapaliyken yalnizca secili becerilerin menziline yaklas.
 	# Hedef-ID hareketi kullanilmaz; o yol melee mesafesinde otomatik basic attack baslatir.
 	if _tracker_stay_in_place:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		return
 	var skill_range: float = _tracker_selected_attack_range(id)
 	if skill_range <= 0.0:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		return
 	var target_position: Vector3 = _chr_position(id)
 	var away: Vector3 = _position - target_position
@@ -26355,8 +26362,10 @@ func _tick_tracker_automation() -> void:
 			var approach_point: Vector3 = target_position + away.normalized() * maxf(0.5, skill_range - 0.5)
 			approach_point.y = _position.y
 			_set_move_target_pos(approach_point)
-	elif _target_or_pos_move and _move_target_id == id:
+			_tracker_skill_approaching = true
+	elif _tracker_skill_approaching:
 		_command_move_stop()
+		_tracker_skill_approaching = false
 
 
 func _tracker_selected_attack_range(id: int) -> float:
