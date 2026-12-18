@@ -5041,13 +5041,17 @@ class MainWindow(QMainWindow):
         print(f"[KOF SKILLBAR] Komut kuyruga alindi: {command_id} | {payload}")
 
     def toggle_kof_party_automation(self, enabled):
+        session = self.client_sessions.get(self.active_client_id)
+        if session:
+            self._save_client_runtime(session)
         if enabled:
-            self.kof_party_timer.start()
             self.request_kof_party_snapshot()
-            self.kof_party_status.setText("Etkin. Godot parti snapshot'i bekleniyor...")
+            self.kof_party_status.setText("Etkin. Her oyun istemcisi kendi parti verisini izleyecek.")
         else:
-            self.kof_party_timer.stop()
+            self.kof_party_snapshot_command_id = None
             self.kof_party_status.setText("Kapali.")
+        if hasattr(self, "multi_client_automation_timer"):
+            self.multi_client_automation_timer.start()
 
     def request_kof_party_snapshot(self):
         if (hasattr(self, "kof_party_enabled")
@@ -5297,15 +5301,17 @@ class MainWindow(QMainWindow):
             and (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked())
         )
         if enabled:
-            if not self.survival_timer.isActive():
-                self.survival_timer.start()
             self.request_survival_snapshot()
         else:
-            self.survival_timer.stop()
             self.survival_snapshot_command_id = None
             self.survival_pending.clear()
             if hasattr(self, "survival_status"):
                 self.survival_status.setText("Kapalı. HP/MP otomasyonu devre dışı; Minor bağımsız çalışır.")
+        session = self.client_sessions.get(self.active_client_id)
+        if session:
+            self._save_client_runtime(session)
+        if hasattr(self, "multi_client_automation_timer"):
+            self.multi_client_automation_timer.start()
 
     def request_survival_snapshot(self):
         if not (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()):
@@ -5748,7 +5754,50 @@ class MainWindow(QMainWindow):
         print(f"[HTTP BRIDGE] Tarayiciya ping komutu gonderildi: {command_id}")
 
     def handle_bridge_command_result(self, message):
-        """Tarayıcı köprüsünün komut sonucunu kaydeder; gönderim sayacı yönetmez."""
+        """Dispatch each command result inside the owning character's isolated state."""
+        if not isinstance(message, dict):
+            return
+        client_id = str(message.get("client_id") or "legacy")
+        session = self.client_sessions.get(client_id)
+        if session is None or client_id == self.active_client_id:
+            self._handle_bridge_command_result_for_context(message)
+            if session is not None:
+                self._save_client_runtime(session)
+            return
+
+        active_id = self.active_client_id
+        active_session = self.client_sessions.get(active_id)
+        if active_session:
+            self._save_client_runtime(active_session)
+        status_names = (
+            "auto_combat_status", "target_filter_status", "survival_status",
+            "kof_party_status", "kof_skillbar_status", "raw_packet_status",
+            "manual_send_status", "bridge_status",
+        )
+        saved_status = {
+            name: getattr(self, name).text()
+            for name in status_names if hasattr(self, name)
+        }
+        try:
+            self.active_client_id = client_id
+            self.tracker_server.set_active_client(client_id)
+            self.native_live_analyzer = session["analyzer"]
+            self._load_client_runtime(session)
+            self._handle_bridge_command_result_for_context(message)
+            self._save_client_runtime(session)
+        finally:
+            self.active_client_id = active_id
+            self.tracker_server.set_active_client(active_id)
+            if active_session:
+                self.native_live_analyzer = active_session["analyzer"]
+                self._load_client_runtime(active_session)
+            for name, value in saved_status.items():
+                widget = getattr(self, name, None)
+                if widget is not None:
+                    widget.setText(value)
+
+    def _handle_bridge_command_result_for_context(self, message):
+        """Handle a result after its owning client state has been loaded."""
         if not isinstance(message, dict):
             return
 
