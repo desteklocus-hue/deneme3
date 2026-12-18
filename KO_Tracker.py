@@ -3872,6 +3872,16 @@ class MainWindow(QMainWindow):
         )
         combat_layout.addWidget(self.auto_combat_checkbox)
 
+        self.r_attack_checkbox = QCheckBox("R atak — normal saldırı")
+        self.r_attack_checkbox.setChecked(False)
+        self.r_attack_checkbox.setToolTip(
+            "Açıksa seçili beceriler kullanılamadığında normal saldırı yapılır."
+        )
+        self.r_attack_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.r_attack_checkbox)
+
         self.auto_combat_mode = QComboBox()
         self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
         self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
@@ -5037,6 +5047,7 @@ class MainWindow(QMainWindow):
         )
         payload = {
             "enabled": self.auto_combat_checkbox.isChecked(),
+            "r_attack": self.r_attack_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
             "mode": str(self.auto_combat_mode.currentData() or "pve"),
             "attack_distance": attack_distance,
