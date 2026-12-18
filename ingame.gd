@@ -17442,7 +17442,7 @@ func tracker_party_snapshot() -> Dictionary:
 			"base_found": base_found,
 			"buffs": buffs
 		})
-	return {"members": result}
+	return {"members": result, "skill_points": skill_points.duplicate()}
 
 
 func _tick_tracker_skill_queue(delta: float) -> void:
