@@ -3575,6 +3575,8 @@ func _update_movement(delta: float) -> void :
 
 		if start_check and distance != 0.0 and _check_collision(
 				_position + direction * distance, direction, distance) == null:
+			if _tracker_loot_move_mode == "bundle":
+				_write("LOOT_MOVE_START_CHECK_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			was_moving = false
 			was_backing = false
@@ -3586,6 +3588,8 @@ func _update_movement(delta: float) -> void :
 
 
 		elif not _step(direction, distance):
+			if _tracker_loot_move_mode == "bundle":
+				_write("LOOT_MOVE_STEP_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			if in_world:
 				_send_move(false, false)
@@ -3807,6 +3811,8 @@ func _check_collision(next: Vector3, direction: Vector3, distance: float):
 		y_next = result[1]
 
 	if reason != "":
+		if _tracker_loot_move_mode == "bundle":
+			_write("LOOT_MOVE_COLLISION_BLOCK reason=%s pos=(%.2f,%.2f) next=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f start_check=%s" % [reason, _position.x, _position.z, next.x, next.z, direction.x, direction.z, distance, str(_move_start_check)])
 		if _debug_skill:
 			_write("CARPISMA %s: (%.1f, %.1f) -> (%.1f, %.1f)"
 				%[reason, _position.x, _position.z, next.x, next.z])
