@@ -837,7 +837,10 @@ var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
 var _tracker_attack_distance: int = 50
 var _tracker_target_names: Array[String] = []
-const TRACKER_ARC_SHOT_SKILL_ID: = 207540
+var _tracker_attack_skill_interval: float = 0.8
+var _tracker_next_attack_skill_at: float = 0.0
+var _tracker_area_enabled: bool = false
+var _tracker_area_anchor: Vector3 = Vector3.ZERO
 
 var target_id: = -1
 var target_name: = ""
@@ -17394,6 +17397,12 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	}
 
 
+func tracker_position_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"x": _position.x, "z": _position.z, "valid": false}
+	return {"x": _position.x, "z": _position.z, "valid": true}
+
+
 func tracker_party_snapshot() -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"members": [], "reason": "Oyun dunyasi/karakter aktif degil."}
@@ -25993,7 +26002,9 @@ func _genie_go_back() -> void :
 func tracker_set_automation(
 	enabled: bool, stay_in_place: bool, mode: String = "pve",
 	attack_distance: int = 50, target_names: Array = [],
-	attack_skills: Array = [], timed_skills: Array = []
+	attack_skills: Array = [], timed_skills: Array = [],
+	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
+	area_x: float = 0.0, area_z: float = 0.0
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
@@ -26002,6 +26013,9 @@ func tracker_set_automation(
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_mode = mode
 	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
+	_tracker_attack_skill_interval = float(clampi(attack_skill_interval_ms, 100, 5000)) / 1000.0
+	_tracker_area_enabled = area_enabled
+	_tracker_area_anchor = Vector3(area_x, _position.y, area_z)
 	_tracker_target_names.clear()
 	_tracker_attack_skills.clear()
 	_tracker_timed_skills.clear()
@@ -26035,6 +26049,10 @@ func tracker_set_automation(
 		"stay_in_place": _tracker_stay_in_place,
 		"mode": _tracker_auto_mode,
 		"attack_distance": _tracker_attack_distance,
+		"attack_skill_interval_ms": int(_tracker_attack_skill_interval * 1000.0),
+		"area_enabled": _tracker_area_enabled,
+		"area_x": _tracker_area_anchor.x,
+		"area_z": _tracker_area_anchor.z,
 		"target_names": _tracker_target_names.duplicate(),
 		"attack_skills": _tracker_attack_skills.duplicate(),
 		"timed_skills": _tracker_timed_skills.duplicate()
@@ -26085,6 +26103,14 @@ func _tick_tracker_automation() -> void:
 	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
 		return
 	_tick_tracker_timed_skills()
+	if _tracker_area_enabled and _genie_flat_distance(_position, _tracker_area_anchor) > float(_tracker_attack_distance):
+		if _move_keys_down() or _now() < _genie_manual_until:
+			return
+		if attacking:
+			_stop_auto_attack()
+		if not _target_or_pos_move or _move_target_pos.distance_to(_tracker_area_anchor) > 0.5:
+			_set_move_target_pos(_tracker_area_anchor)
+		return
 
 	# Her dongude en yakin uygun hedefi yeniden degerlendir.
 	# Gecerli olsa bile daha yakin bir dusman/yaratik varsa uzak hedefi birak.
@@ -26136,7 +26162,7 @@ func _tick_tracker_automation() -> void:
 
 
 func _tracker_try_selected_attack_skill(id: int) -> bool:
-	if _tracker_attack_skills.is_empty() or id < 0:
+	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
 		return false
 	var count: int = _tracker_attack_skills.size()
 	for offset in count:
@@ -26152,6 +26178,7 @@ func _tracker_try_selected_attack_skill(id: int) -> bool:
 			continue
 		if _msg_send_magic_process(id, skill_id, false):
 			_tracker_attack_skill_index = (index + 1) % count
+			_tracker_next_attack_skill_at = _now() + _tracker_attack_skill_interval
 			return true
 	return false
 
