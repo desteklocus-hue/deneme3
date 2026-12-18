@@ -15617,12 +15617,14 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 
 
-	if source == my_id and tables.has(4) and KoSkillRules.type4_landed(
+	if tables.has(4) and KoSkillRules.type4_landed(
 			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
 		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
 		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
-		_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
-		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
+		if not _party_member(target).is_empty():
+			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
+		if source == my_id:
+			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
 
 
 
