@@ -26358,12 +26358,11 @@ func _tick_tracker_automation() -> void:
 		return
 	var target_position: Vector3 = _chr_position(id)
 	var away: Vector3 = _position - target_position
-	away.y = 0.0
+	# _skill_reaches tam 3B mesafe kullandigi icin yaklasma da ayni mesafeyi kullanir.
 	var distance: float = away.length()
 	if distance > skill_range:
 		if distance > 0.001:
 			var approach_point: Vector3 = target_position + away.normalized() * maxf(0.5, skill_range - 0.5)
-			approach_point.y = _position.y
 			_set_move_target_pos(approach_point)
 			_tracker_skill_approaching = true
 	elif _tracker_skill_approaching:
@@ -26382,12 +26381,12 @@ func _tracker_selected_attack_range(id: int) -> float:
 			continue
 		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
 			continue
-		var reach: float = float(int(entry.get("range", 0)))
+		var reach: float = float(int(entry.get("range", 0))) + target_radius + 1.0
 		var tables: = GameData.skill_tables(skill_id)
 		if tables.has(1):
 			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
 			if weapon != null:
-				reach = maxf(reach, float(int(weapon.get("range", 0))) / 10.0)
+				reach = maxf(reach, float(int(weapon.get("range", 0))) / 10.0 + target_radius + 1.0)
 		if tables.has(2):
 			var item_distance: float = 0.0
 			var right = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
@@ -26397,8 +26396,8 @@ func _tracker_selected_attack_range(id: int) -> float:
 			if left != null:
 				item_distance = float(int(left.get("range", 0))) / 10.0
 			var add_dist: float = float(int(GameData.skill_type(skill_id, 2).get("add_dist", 100)))
-			reach = maxf(reach, item_distance * add_dist / 100.0)
-		best_range = maxf(best_range, reach + target_radius + 1.0)
+			reach = maxf(reach, (item_distance + target_radius + 1.0) * add_dist / 100.0)
+		best_range = maxf(best_range, reach)
 	return best_range
 
 
