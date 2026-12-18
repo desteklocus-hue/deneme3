@@ -26371,7 +26371,7 @@ func _tracker_selected_attack_range(id: int) -> float:
 		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
 			continue
 		var reach: float = float(int(entry.get("range", 0)))
-		var tables: Array = GameData.skill_tables(skill_id)
+		var tables: = GameData.skill_tables(skill_id)
 		if tables.has(1):
 			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
 			if weapon != null:
