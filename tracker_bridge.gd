@@ -76,7 +76,8 @@ func _register_client() -> void:
 			"engine": Engine.get_version_info().get("string", "")
 		}
 	}
-	var error := _result_http.request(
+	_busy = true
+	var error := _http.request(
 		BRIDGE_URL,
 		_bridge_headers(),
 		HTTPClient.METHOD_POST,
