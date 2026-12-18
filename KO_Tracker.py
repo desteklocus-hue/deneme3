@@ -3139,6 +3139,134 @@ class MainWindow(QMainWindow):
         self.survival_timer.setInterval(2000)
         self.survival_timer.timeout.connect(self.request_survival_snapshot)
 
+    _CLIENT_RUNTIME_FIELDS = (
+        "kof_party_snapshot", "kof_party_snapshot_command_id",
+        "kof_party_pending", "kof_party_last_action",
+        "kof_party_resist_times", "kof_party_buff_attempts",
+        "kof_party_skill_cooldowns", "kof_last_class_id",
+        "survival_snapshot_command_id", "survival_pending",
+        "survival_last_action_at", "survival_last_snapshot",
+    )
+    _CLIENT_CONTROL_FIELDS = (
+        "kof_party_enabled", "kof_party_allowed",
+        "kof_party_heal_enabled", "kof_party_group_heal_enabled",
+        "kof_party_cure_enabled", "kof_party_cure_disease_enabled",
+        "kof_party_hp_buff_enabled", "kof_party_ac_enabled",
+        "kof_party_mind_enabled", "kof_party_strength_enabled",
+        "kof_party_minor_enabled", "kof_party_swift_enabled",
+        "kof_party_pull_enabled", "kof_party_lightning",
+        "kof_party_fire", "kof_party_cold",
+        "kof_party_hp_buff_skill", "kof_party_ac_skill",
+        "kof_party_mind_skill", "kof_party_heal_threshold",
+        "kof_party_group_threshold", "kof_party_group_count",
+        "kof_party_heal_skill", "survival_hp_enabled",
+        "survival_mp_enabled", "survival_hp_threshold",
+        "survival_mp_threshold", "survival_hp_type",
+        "survival_mp_type",
+    )
+
+    def _capture_client_controls(self):
+        values = {}
+        for name in self._CLIENT_CONTROL_FIELDS:
+            widget = getattr(self, name, None)
+            if widget is None:
+                continue
+            if isinstance(widget, QCheckBox):
+                values[name] = {"kind": "check", "value": widget.isChecked()}
+            elif isinstance(widget, QComboBox):
+                values[name] = {
+                    "kind": "combo",
+                    "data": widget.currentData(),
+                    "text": widget.currentText(),
+                }
+            elif isinstance(widget, QLineEdit):
+                values[name] = {"kind": "text", "value": widget.text()}
+        return values
+
+    def _apply_client_controls(self, values):
+        if not isinstance(values, dict):
+            return
+        for name, state in values.items():
+            widget = getattr(self, name, None)
+            if widget is None or not isinstance(state, dict):
+                continue
+            widget.blockSignals(True)
+            if state.get("kind") == "check" and isinstance(widget, QCheckBox):
+                widget.setChecked(bool(state.get("value", False)))
+            elif state.get("kind") == "text" and isinstance(widget, QLineEdit):
+                widget.setText(str(state.get("value", "")))
+            elif state.get("kind") == "combo" and isinstance(widget, QComboBox):
+                data = state.get("data")
+                index = widget.findData(data) if data is not None else -1
+                if index < 0:
+                    index = widget.findText(str(state.get("text", "")))
+                if index >= 0:
+                    widget.setCurrentIndex(index)
+            widget.blockSignals(False)
+
+    def _save_client_runtime(self, session=None):
+        session = session or self.client_sessions.get(self.active_client_id)
+        if not session:
+            return
+        session["runtime"] = {
+            name: getattr(self, name)
+            for name in self._CLIENT_RUNTIME_FIELDS
+            if hasattr(self, name)
+        }
+        session["controls"] = self._capture_client_controls()
+        session["auto_loot_enabled"] = bool(self.auto_loot_enabled)
+        session["auto_loot_approach_enabled"] = bool(self.auto_loot_approach_enabled)
+        session["auto_loot_collected_count"] = int(self.auto_loot_collected_count)
+
+    def _load_client_runtime(self, session):
+        runtime = session.get("runtime", {})
+        defaults = {
+            "kof_party_snapshot": [],
+            "kof_party_snapshot_command_id": None,
+            "kof_party_pending": {},
+            "kof_party_last_action": 0.0,
+            "kof_party_resist_times": {},
+            "kof_party_buff_attempts": {},
+            "kof_party_skill_cooldowns": {},
+            "kof_last_class_id": 0,
+            "survival_snapshot_command_id": None,
+            "survival_pending": {},
+            "survival_last_action_at": 0.0,
+            "survival_last_snapshot": {},
+        }
+        for name, default in defaults.items():
+            setattr(self, name, runtime.get(name, default.copy() if isinstance(default, (dict, list)) else default))
+        self._apply_client_controls(session.get("controls", {}))
+        self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
+        self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
+        self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
+        self.auto_loot_manager = session.get("loot_manager", self.auto_loot_manager)
+
+    def _multi_client_automation_tick(self):
+        if not hasattr(self, "client_sessions") or not self.client_sessions:
+            return
+        active_id = self.active_client_id
+        active_session = self.client_sessions.get(active_id)
+        if active_session:
+            self._save_client_runtime(active_session)
+        for client_id, session in list(self.client_sessions.items()):
+            if client_id == "legacy" or not session.get("registered", False):
+                continue
+            self.active_client_id = client_id
+            self.tracker_server.set_active_client(client_id)
+            self.native_live_analyzer = session["analyzer"]
+            self._load_client_runtime(session)
+            if self.kof_party_enabled.isChecked():
+                self.request_kof_party_snapshot()
+            if self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked():
+                self.request_survival_snapshot()
+            self._save_client_runtime(session)
+        if active_session:
+            self.active_client_id = active_id
+            self.tracker_server.set_active_client(active_id)
+            self.native_live_analyzer = active_session["analyzer"]
+            self._load_client_runtime(active_session)
+
     def _on_client_selected(self, index):
         if index < 0:
             return
