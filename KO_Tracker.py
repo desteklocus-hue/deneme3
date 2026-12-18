@@ -1022,13 +1022,15 @@ class AutoLootManager:
 
         if result in self.SUCCESS_RESULTS or result in self.PARTY_RESULTS:
             items.pop(item["slot"], None)
+        elif result in (0, 7):
+            # Sunucu envanter/alim reddi verdi; diger esyalara ve sandiklara devam et.
+            item["state"] = "blocked"
         else:
-            # Ornegin envanter dolu: ayni esyayi sonsuza dek tekrar isteme.
             item["attempts"] = item.get("attempts", 0) + 1
-            if item["attempts"] >= self.MAX_ITEM_ATTEMPTS:
-                items.pop(item["slot"], None)
-            else:
-                item["state"] = "available"
+            item["state"] = (
+                "blocked" if item["attempts"] >= self.MAX_ITEM_ATTEMPTS
+                else "available"
+            )
 
         bundle["state"] = "completed" if not items else "ready"
     def _expire_drops(self, now=None):
@@ -1138,6 +1140,14 @@ class AutoLootManager:
                 None,
             )
             if item is None:
+                if bundle["items"] and all(
+                    entry.get("state") == "blocked"
+                    for entry in bundle["items"].values()
+                ):
+                    bundle["state"] = "completed"
+                    self._sync_queue()
+                    self._select_active()
+                    return self.next_action(now)
                 return None
 
             action = {
