@@ -3135,16 +3135,12 @@ class MainWindow(QMainWindow):
         self.kof_party_buff_attempts = {}
         self.kof_party_skill_cooldowns = {}
         self.kof_last_class_id = 0
-        self.kof_party_timer = QTimer(self)
-        self.kof_party_timer.setInterval(1000)
-        self.kof_party_timer.timeout.connect(self.request_kof_party_snapshot)
+        self.kof_party_next_snapshot_at = 0.0
         self.survival_snapshot_command_id = None
+        self.survival_next_snapshot_at = 0.0
         self.survival_pending = {}
         self.survival_last_action_at = 0.0
         self.survival_last_snapshot = {}
-        self.survival_timer = QTimer(self)
-        self.survival_timer.setInterval(2000)
-        self.survival_timer.timeout.connect(self.request_survival_snapshot)
         self.multi_client_automation_timer = QTimer(self)
         self.multi_client_automation_timer.setInterval(500)
         self.multi_client_automation_timer.timeout.connect(self._multi_client_automation_tick)
@@ -3152,11 +3148,11 @@ class MainWindow(QMainWindow):
 
     _CLIENT_RUNTIME_FIELDS = (
         "kof_party_snapshot", "kof_party_snapshot_command_id",
-        "kof_party_pending", "kof_party_last_action",
+        "kof_party_next_snapshot_at", "kof_party_pending", "kof_party_last_action",
         "kof_party_resist_times", "kof_party_buff_attempts",
         "kof_party_skill_cooldowns", "kof_last_class_id",
-        "survival_snapshot_command_id", "survival_pending",
-        "survival_last_action_at", "survival_last_snapshot",
+        "survival_snapshot_command_id", "survival_next_snapshot_at",
+        "survival_pending", "survival_last_action_at", "survival_last_snapshot",
     )
     _CLIENT_CONTROL_FIELDS = (
         "kof_job_combo", "kof_party_enabled", "kof_party_allowed",
@@ -3234,6 +3230,7 @@ class MainWindow(QMainWindow):
         defaults = {
             "kof_party_snapshot": [],
             "kof_party_snapshot_command_id": None,
+            "kof_party_next_snapshot_at": 0.0,
             "kof_party_pending": {},
             "kof_party_last_action": 0.0,
             "kof_party_resist_times": {},
@@ -3241,6 +3238,7 @@ class MainWindow(QMainWindow):
             "kof_party_skill_cooldowns": {},
             "kof_last_class_id": 0,
             "survival_snapshot_command_id": None,
+            "survival_next_snapshot_at": 0.0,
             "survival_pending": {},
             "survival_last_action_at": 0.0,
             "survival_last_snapshot": {},
@@ -5087,12 +5085,15 @@ class MainWindow(QMainWindow):
             self.multi_client_automation_timer.start()
 
     def request_kof_party_snapshot(self):
+        now = time.monotonic()
         if (hasattr(self, "kof_party_enabled")
                 and self.kof_party_enabled.isChecked()
-                and self.kof_party_snapshot_command_id is None):
+                and self.kof_party_snapshot_command_id is None
+                and now >= self.kof_party_next_snapshot_at):
             self.kof_party_snapshot_command_id = self.tracker_server.enqueue_command(
                 "party_snapshot", {}
             )
+            self.kof_party_next_snapshot_at = now + 1.0
             self._save_client_runtime()
 
     def _kof_find_tracker_skill(self, job, skill_name):
@@ -5354,8 +5355,12 @@ class MainWindow(QMainWindow):
             return
         if self.survival_snapshot_command_id is not None:
             return
+        now = time.monotonic()
+        if now < self.survival_next_snapshot_at:
+            return
         command_id = self.tracker_server.enqueue_command("survival_snapshot")
         self.survival_snapshot_command_id = command_id
+        self.survival_next_snapshot_at = now + 2.0
         self._save_client_runtime()
 
     def _select_survival_potion(self, kind, inventory):
