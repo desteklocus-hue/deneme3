@@ -860,6 +860,7 @@ class AutoLootManager:
         self.action_attempts = 0
         self.return_requested = False
         self.has_loot_activity = False
+        self.allow_approach = True
 
     def set_enabled(self, enabled):
         self.enabled = bool(enabled)
@@ -1110,7 +1111,7 @@ class AutoLootManager:
             return None
 
         if self.active_bundle_id is None:
-            if self.has_loot_activity and not self.return_requested:
+            if self.allow_approach and self.has_loot_activity and not self.return_requested:
                 action = {"type": "return_home", "bundle_id": 0}
                 self.pending_action = action
                 self.pending_since = now
@@ -2928,6 +2929,7 @@ class MainWindow(QMainWindow):
         self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
+        self.auto_loot_approach_enabled = True
         self.auto_loot_manager = AutoLootManager()
         self.tracker_server = TrackerServer(self)
         self.bridge_message_count = 0
@@ -4334,6 +4336,13 @@ class MainWindow(QMainWindow):
         self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
         self.auto_loot_checkbox.toggled.connect(self.set_auto_loot_enabled)
         layout.addWidget(self.auto_loot_checkbox)
+        self.auto_loot_approach_checkbox = QCheckBox("Kutuya koş")
+        self.auto_loot_approach_checkbox.setChecked(self.auto_loot_approach_enabled)
+        self.auto_loot_approach_checkbox.setToolTip(
+            "Açıksa menzil dışındaki kutuya yaklaşır. Kapalıysa karakter yerinde kalır ve yalnızca menzildeki kutuları açar."
+        )
+        self.auto_loot_approach_checkbox.toggled.connect(self.set_auto_loot_approach_enabled)
+        layout.addWidget(self.auto_loot_approach_checkbox)
         self.auto_loot_status = QLabel(
             "Etkinleştirildiğinde uygun loot olayları izlenir. Gerçek oyun sonucu ayrıca doğrulanmalıdır."
         )
@@ -5455,12 +5464,23 @@ class MainWindow(QMainWindow):
 
     def set_auto_loot_enabled(self, enabled):
         self.auto_loot_enabled = bool(enabled)
+        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
         self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
         self.tracker_server.set_enabled(self.auto_loot_enabled)
         self.tracker_server.enqueue_command(
             "loot_action", {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0}
         )
         self.update_auto_loot_panel()
+
+    def set_auto_loot_approach_enabled(self, enabled):
+        self.auto_loot_approach_enabled = bool(enabled)
+        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
+        if self.auto_loot_enabled:
+            self.tracker_server.enqueue_command(
+                "loot_action",
+                {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled}
+            )
+            self.dispatch_auto_loot_action()
 
     def dispatch_auto_loot_action(self):
         """Siradaki loot eylemini oyun sayfasindaki Godot koprusune kuyruklar."""
@@ -5487,6 +5507,7 @@ class MainWindow(QMainWindow):
         }
         if action["type"] == "open_bundle":
             payload["mob_id"] = int(action["mob_id"])
+            payload["allow_approach"] = self.auto_loot_approach_enabled
         elif action["type"] == "get_item":
             payload["item_id"] = int(action["item_id"])
             payload["slot"] = int(action["slot"])
