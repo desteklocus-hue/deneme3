@@ -26191,6 +26191,8 @@ func _tick_tracker_loot_movement() -> void:
 			_command_move_stop()
 			_tracker_loot_move_mode = ""
 			_tracker_loot_returning = false
+		elif not _target_or_pos_move:
+			_set_move_target_pos(_tracker_loot_home_position)
 		return
 
 	if _tracker_loot_move_mode != "bundle":
