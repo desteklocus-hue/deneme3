@@ -26456,6 +26456,15 @@ func _tick_tracker_timed_skills() -> void:
 		var entry: Dictionary = GameData.skill(skill_id)
 		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
 			continue
+		# Zamanli beceri zaten aktifse tekrar kullanma istegi gonderme.
+		# Ayni buff_type'a sahip baska bir beceri aktifse de istemci
+		# normal beceri kontrolu bunu reddedeceginden yeni deneme yapilmaz.
+		var type4: Dictionary = GameData.skill_type(skill_id, 4)
+		if type4.is_empty():
+			continue
+		var buff_type: int = int(type4.get("buff_type", 0))
+		if buff_type > 0 and _type4_skills.has(buff_type):
+			continue
 		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
 			return
 		if _msg_send_magic_process(my_id, skill_id, false):
