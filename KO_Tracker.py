@@ -3163,11 +3163,34 @@ class MainWindow(QMainWindow):
         if hasattr(self, "kof_tracker_id_combo"):
             self.refresh_kof_tracker_ids()
         settings = session.get("automation_settings")
-        if isinstance(settings, dict):
-            self._apply_client_automation_settings(settings)
-            self.tracker_server.enqueue_command(
-                "automation_settings", settings, client_id=client_id
-            )
+        if not isinstance(settings, dict):
+            settings = {
+                "enabled": False,
+                "r_attack": False,
+                "stay_in_place": False,
+                "mode": "pve",
+                "attack_distance": 50,
+                "target_names": [],
+                "attack_skills": [],
+                "timed_skills": [],
+                "timed_skills_enabled": False,
+                "attack_skill_interval_ms": 800,
+                "area_enabled": False,
+                "area_x": 0.0,
+                "area_z": 0.0,
+            }
+            session["automation_settings"] = dict(settings)
+        self._apply_client_automation_settings(settings)
+        self.tracker_server.enqueue_command(
+            "automation_settings", settings, client_id=client_id
+        )
+        if hasattr(self, "auto_loot_checkbox"):
+            self.auto_loot_checkbox.blockSignals(True)
+            self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
+            self.auto_loot_checkbox.blockSignals(False)
+            self.auto_loot_approach_checkbox.blockSignals(True)
+            self.auto_loot_approach_checkbox.setChecked(self.auto_loot_approach_enabled)
+            self.auto_loot_approach_checkbox.blockSignals(False)
         if hasattr(self, "update_auto_loot_panel"):
             self.update_auto_loot_panel()
 
@@ -3236,7 +3259,8 @@ class MainWindow(QMainWindow):
             )
         if self.active_client_id == "legacy":
             self.client_selector.setCurrentIndex(index)
-            self._activate_client(client_id)
+            if self.active_client_id != client_id:
+                self._activate_client(client_id)
 
     def change_page(self, index):
         if index not in self.page_locations:
