@@ -26102,9 +26102,10 @@ func tracker_loot_action(
 		return {"accepted": true, "action": action}
 
 	if action == "set_approach":
-		if not allow_approach and _tracker_loot_move_mode == "bundle":
+		if not allow_approach and not _tracker_loot_move_mode.is_empty():
 			_command_move_stop()
 			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
 		return {"accepted": true, "action": action, "allow_approach": allow_approach}
 
 	if action == "return_home":
