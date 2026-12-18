@@ -17370,7 +17370,8 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
 	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, _tracker_auto_mode):
+	var target_mode: String = "pve" if npcs.has(requested_target_id) else "pvp"
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
 		return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
 	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
 		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
@@ -17378,6 +17379,7 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	_tracker_skill_queue.append({
 		"skill_id": skill_id,
 		"target_id": requested_target_id,
+		"target_mode": target_mode,
 		"age": 0.0
 	})
 	if _debug_skill:
@@ -17455,7 +17457,8 @@ func _tick_tracker_skill_queue(delta: float) -> void:
 			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 		return
 	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, _tracker_auto_mode):
+	var target_mode: String = str(action.get("target_mode", _tracker_auto_mode))
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
 		_tracker_skill_queue.pop_front()
 		if _debug_skill:
 			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
