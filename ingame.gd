@@ -835,9 +835,14 @@ var _tracker_auto_enabled: = false
 var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
+var _tracker_r_attack: bool = false
+var _tracker_skill_approaching: bool = false
 var _tracker_attack_distance: int = 50
 var _tracker_target_names: Array[String] = []
-const TRACKER_ARC_SHOT_SKILL_ID: = 207540
+var _tracker_attack_skill_interval: float = 0.8
+var _tracker_next_attack_skill_at: float = 0.0
+var _tracker_area_enabled: bool = false
+var _tracker_area_anchor: Vector3 = Vector3.ZERO
 
 var target_id: = -1
 var target_name: = ""
@@ -3095,6 +3100,7 @@ func _process(delta: float) -> void :
 	_tick_event_modules(delta)
 	if KoPerfMonitor.on: _perf.mark("olay modulu")
 	_update_movement(delta)
+	_tick_tracker_loot_movement()
 	if KoPerfMonitor.on: _perf.mark("hareket")
 	_tick_object_collision(delta)
 	if KoPerfMonitor.on: _perf.mark("nesne carpismasi")
@@ -3503,6 +3509,9 @@ func _update_movement(delta: float) -> void :
 	if _target_or_pos_move and not dead and not _stand_still\
 	and (forward == 0.0 or _stick_movement() == Vector2.ZERO):
 		var chase: = _target_or_pos_move_direction()
+		if _tracker_loot_move_mode == "bundle" and _now() >= _tracker_loot_debug_next:
+			_tracker_loot_debug_next = _now() + 1.0
+			_write("LOOT_MOVE_TICK pos=(%.2f,%.2f) target=(%.2f,%.2f) chase=(%.3f,%.3f) start_check=%s moving=%s held=%s genie_hold=%s stand_still=%s" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, chase.x, chase.z, str(_move_start_check), str(_moving), str(_move_held()), str(_genie_holds_place()), str(_stand_still)])
 		if chase.is_zero_approx():
 			forward = 0.0
 		elif forward == 0.0:
@@ -3566,6 +3575,8 @@ func _update_movement(delta: float) -> void :
 
 		if start_check and distance != 0.0 and _check_collision(
 				_position + direction * distance, direction, distance) == null:
+			if _tracker_loot_move_mode == "bundle":
+				_write("LOOT_MOVE_START_CHECK_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			was_moving = false
 			was_backing = false
@@ -3577,6 +3588,8 @@ func _update_movement(delta: float) -> void :
 
 
 		elif not _step(direction, distance):
+			if _tracker_loot_move_mode == "bundle":
+				_write("LOOT_MOVE_STEP_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			if in_world:
 				_send_move(false, false)
@@ -3798,6 +3811,8 @@ func _check_collision(next: Vector3, direction: Vector3, distance: float):
 		y_next = result[1]
 
 	if reason != "":
+		if _tracker_loot_move_mode == "bundle":
+			_write("LOOT_MOVE_COLLISION_BLOCK reason=%s pos=(%.2f,%.2f) next=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f start_check=%s" % [reason, _position.x, _position.z, next.x, next.z, direction.x, direction.z, distance, str(_move_start_check)])
 		if _debug_skill:
 			_write("CARPISMA %s: (%.1f, %.1f) -> (%.1f, %.1f)"
 				%[reason, _position.x, _position.z, next.x, next.z])
@@ -5876,14 +5891,17 @@ func _command_move_forward_start() -> bool:
 
 
 	if _genie_holds_place():
+		_write("LOOT_MOVE_BLOCKED reason=genie_holds_place genie=%s movement=%d" % [str(genie_running), int(genie_settings.get("movement", -1))])
 		return false
 
 	if _ui != null and not _genie_acting:
 		_ui.user_move_hide()
 	_command_sit_down(false, false, true)
 	if _move_held():
+		_write("LOOT_MOVE_BLOCKED reason=move_held stunned=%s event_hold=%s" % [str(_stunned), str(_event_modules.holds_in_place())])
 		return false
 	_move_start_check = true
+	_write("LOOT_MOVE_START_ACCEPTED")
 	return true
 
 
@@ -13853,6 +13871,7 @@ func _recv_party_buff_end(reader: PacketReader) -> void :
 	var reason: = reader.u8()
 	if _debug_skill:
 		_write("PARTI etki bitti id=%d tur=%d neden=%d" % [member, buff_type, reason])
+	_tracker_party_buff_until.erase("%d:%d" % [member, buff_type])
 	_genie_on_party_buff_end(member, buff_type, reason)
 
 
@@ -15613,10 +15632,14 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 
 
-	if source == my_id and tables.has(4) and KoSkillRules.type4_landed(
+	if tables.has(4) and KoSkillRules.type4_landed(
 			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
-		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, 
-			float(data[KoSkillRules.TYPE4_DATA_DURATION]))
+		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
+		if not _party_member(target).is_empty():
+			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
+		if source == my_id:
+			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
 
 
 
@@ -17351,23 +17374,33 @@ func use_skill(skill_id: int) -> void :
 
 
 var _tracker_skill_queue: Array[Dictionary] = []
+var _tracker_attack_skills: Array[int] = []
+var _tracker_timed_skills: Array[int] = []
+var _tracker_timed_enabled: bool = false
+var _tracker_attack_skill_index: int = 0
+var _tracker_timed_skill_index: int = 0
+var _tracker_next_timed_skill_at: float = 0.0
+var _tracker_party_buff_until: Dictionary = {}
 const TRACKER_SKILL_QUEUE_LIMIT: int = 8
 const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
 
 
 func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
-	if skill_id != 107515:
-		return {"accepted": false, "reason": "Tracker icin izin verilmeyen beceri."}
+	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
+		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
-		return {"accepted": false, "reason": "Istenen mob artik gecerli degil."}
+	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
+	var target_mode: String = "pve" if npcs.has(requested_target_id) else "pvp"
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
+		return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
 	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
 		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
 
 	_tracker_skill_queue.append({
 		"skill_id": skill_id,
 		"target_id": requested_target_id,
+		"target_mode": target_mode,
 		"age": 0.0
 	})
 	if _debug_skill:
@@ -17380,6 +17413,100 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		"target_id": requested_target_id,
 		"queue_size": _tracker_skill_queue.size()
 	}
+
+
+func tracker_survival_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"valid": false, "reason": "Oyun dunyasi/karakter aktif degil."}
+	var items: Array[Dictionary] = []
+	for slot_index in inventory.size():
+		var slot: Dictionary = inventory[slot_index]
+		var item_id: int = int(slot.get("id", 0))
+		var count: int = int(slot.get("count", 0))
+		if item_id > 0 and count > 0:
+			items.append({"id": item_id, "count": count, "slot": slot_index})
+	return {
+		"valid": true,
+		"hp": hp,
+		"max_hp": max_hp,
+		"mp": mp,
+		"max_mp": max_mp,
+		"inventory": items
+	}
+
+
+func tracker_use_item(item_id: int) -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
+	if item_id <= 0:
+		return {"accepted": false, "reason": "Gecersiz esya ID."}
+	for slot_index in inventory.size():
+		if int(inventory[slot_index].get("id", 0)) != item_id:
+			continue
+		if int(inventory[slot_index].get("count", 0)) <= 0:
+			continue
+		var effect_skill_id: int = _usable_item_skill(slot_index)
+		if effect_skill_id <= 0:
+			return {"accepted": false, "reason": "Esya istemcinin kullanilabilir esya becerisine sahip degil."}
+		var accepted: bool = _msg_send_magic_process(my_id, effect_skill_id, true)
+		return {
+			"accepted": accepted,
+			"item_id": item_id,
+			"skill_id": effect_skill_id,
+			"reason": "Esya kullanimi istemcinin normal beceri/iksir yoluna verildi." if accepted else "Istemci esya kullanma istegini reddetti."
+		}
+	return {"accepted": false, "reason": "Esya envanterde bulunamadi."}
+
+
+func tracker_position_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"x": _position.x, "z": _position.z, "valid": false}
+	return {"x": _position.x, "z": _position.z, "valid": true}
+
+
+func tracker_party_snapshot() -> Dictionary:
+	if not in_world or dead or _zone_loading:
+		return {"members": [], "reason": "Oyun dunyasi/karakter aktif degil."}
+	var result: Array[Dictionary] = []
+	var now: float = _now()
+	for member: Dictionary in party_members:
+		var id: int = int(member.get("id", -1))
+		if id < 0:
+			continue
+		var is_self: bool = id == my_id
+		var base_found: bool = is_self or (
+			users.has(id) and users[id].has("position")
+			and not _is_avatar_dead(id) and not _unseen(id)
+		)
+		var distance: Variant = 0.0 if is_self else (
+			_genie_flat_distance(_chr_position(id), _position) if base_found else null
+		)
+		var buffs: Dictionary = {}
+		for raw_key in _tracker_party_buff_until.keys():
+			var parts: PackedStringArray = str(raw_key).split(":")
+			if parts.size() != 2 or int(parts[0]) != id:
+				continue
+			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
+			if remaining > 0.0:
+				buffs[parts[1]] = remaining
+		# Kendi karakterimizin aktif buff cubugu, Tracker baslamadan once
+		# uygulanmis Swift dahil, sunucu olay haritasindan bagimsiz okunur.
+		if is_self and _buff_bar != null and _buff_bar.has_type(6):
+			buffs["6"] = maxf(float(buffs.get("6", 0.0)), 1.0)
+		result.append({
+			"id": id,
+			"name": str(member.get("name", "")),
+			"hp": int(member.get("hp", 0)),
+			"max_hp": int(member.get("max_hp", 0)),
+			"class": int(member.get("class", 0)),
+			"is_self": is_self,
+			"suffer_etc": bool(member.get("suffer_etc", false)),
+			"suffer_hp": bool(member.get("suffer_hp", false)),
+			"distance": distance,
+			"base_found": base_found,
+			"buffs": buffs
+		})
+	return {"members": result, "skill_points": skill_points.duplicate()}
 
 
 func _tick_tracker_skill_queue(delta: float) -> void:
@@ -17403,7 +17530,9 @@ func _tick_tracker_skill_queue(delta: float) -> void:
 		if _debug_skill:
 			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 		return
-	if not _tracker_is_valid_target(requested_target_id, "pve"):
+	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
+	var target_mode: String = str(action.get("target_mode", _tracker_auto_mode))
+	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
 		_tracker_skill_queue.pop_front()
 		if _debug_skill:
 			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
@@ -20555,13 +20684,25 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 	var id: = reader.i16()
 	var bundle: = reader.u32()
 
-	var entry: Dictionary = npcs.get(id, {})
-	if entry.is_empty() and _corpses.has(id):
-		entry = _corpses[id]["record"]
-	if entry.is_empty():
+	# Ayni entity ID'si NPC ve corpse tablolarinda birlikte bulunabilir.
+	# Bundle bilgisini her iki kayda da yaz ki _record_of() eski kaydi secmesin.
+	var found_record := false
+	if npcs.has(id):
+		var npc_entry: Dictionary = npcs[id]
+		npc_entry["bundle"] = bundle
+		found_record = true
+	if _corpses.has(id):
+		var corpse_entry: Dictionary = _corpses[id]["record"]
+		corpse_entry["bundle"] = bundle
+		found_record = true
+	if not found_record:
 		return
 
-	entry["bundle"] = bundle
+	var entry: Dictionary = _record_of(id)
+	if _tracker_loot_move_mode == "return":
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", ""), bundle])
 
 
@@ -20604,16 +20745,53 @@ func _remove_item_box(id: int) -> void :
 
 
 
-func send_bundle_open(id: int, tracker_ignore_client_range: bool = false) -> void :
-	var entry: = _record_of(id)
-	var bundle: int = entry.get("bundle", 0)
+func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Dictionary:
+	if bundle_id <= 0:
+		return {}
+
+	# Once komutta gelen ID'yi dene; NPC/corpse kayitlarinin ikisini de kontrol et.
+	if preferred_mob_id > 0:
+		if _corpses.has(preferred_mob_id):
+			var preferred_corpse: Dictionary = _corpses[preferred_mob_id]["record"]
+			if int(preferred_corpse.get("bundle", 0)) == bundle_id:
+				return {"mob_id": preferred_mob_id, "record": preferred_corpse}
+		if npcs.has(preferred_mob_id):
+			var preferred_npc: Dictionary = npcs[preferred_mob_id]
+			if int(preferred_npc.get("bundle", 0)) == bundle_id:
+				return {"mob_id": preferred_mob_id, "record": preferred_npc}
+
+	# Mob kaydi yenilenmis veya NPC/ceset tablolari arasinda tasinmis olabilir.
+	# Bundle ID eslesmesi, artik gecerli olmayan mob ID'sinden daha guvenilirdir.
+	for raw_id in _corpses:
+		var corpse_id: int = int(raw_id)
+		var corpse_record: Dictionary = _corpses[raw_id]["record"]
+		if int(corpse_record.get("bundle", 0)) == bundle_id:
+			return {"mob_id": corpse_id, "record": corpse_record}
+	for raw_id in npcs:
+		var npc_id: int = int(raw_id)
+		var npc_record: Dictionary = npcs[raw_id]
+		if int(npc_record.get("bundle", 0)) == bundle_id:
+			return {"mob_id": npc_id, "record": npc_record}
+	return {}
+
+
+func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracker_bundle_id: int = 0) -> void :
+	var entry: Dictionary = _record_of(id)
+	if tracker_bundle_id > 0:
+		var loot_match: Dictionary = _tracker_loot_find_bundle(tracker_bundle_id, id)
+		if loot_match.is_empty():
+			return
+		id = int(loot_match.get("mob_id", id))
+		entry = loot_match.get("record", {})
+	var bundle: int = int(entry.get("bundle", 0))
 	if bundle <= 0:
 		return
 
 
 
 
-	var offset: = _chr_position(id) - _position
+	var loot_position: Vector3 = _ground_position(entry.get("position", _chr_position(id))) if tracker_bundle_id > 0 else _chr_position(id)
+	var offset: = loot_position - _position
 	if not tracker_ignore_client_range and not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
@@ -25937,47 +26115,122 @@ func _genie_go_back() -> void :
 # hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
 func tracker_set_automation(
 	enabled: bool, stay_in_place: bool, mode: String = "pve",
-	attack_distance: int = 50, target_names: Array = []
+	attack_distance: int = 50, target_names: Array = [],
+	attack_skills: Array = [], timed_skills: Array = [],
+	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
+	area_x: float = 0.0, area_z: float = 0.0,
+	timed_skills_enabled: bool = false, r_attack: bool = false
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
 	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
+	_tracker_r_attack = r_attack
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_mode = mode
 	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
+	_tracker_attack_skill_interval = float(clampi(attack_skill_interval_ms, 100, 5000)) / 1000.0
+	_tracker_area_enabled = area_enabled
+	_tracker_area_anchor = Vector3(area_x, _position.y, area_z)
+	_tracker_timed_enabled = timed_skills_enabled
 	_tracker_target_names.clear()
+	_tracker_attack_skills.clear()
+	_tracker_timed_skills.clear()
+	for raw_skill_id in attack_skills:
+		var attack_id: int = int(raw_skill_id)
+		if attack_id > 0 and not GameData.skill(attack_id).is_empty() and not _tracker_attack_skills.has(attack_id):
+			_tracker_attack_skills.append(attack_id)
+	for raw_timed_id in timed_skills:
+		var timed_id: int = int(raw_timed_id)
+		if timed_id > 0 and GameData.skill_tables(timed_id).has(4) and not _tracker_timed_skills.has(timed_id):
+			_tracker_timed_skills.append(timed_id)
+	_tracker_attack_skill_index = 0
+	_tracker_timed_skill_index = 0
 	for raw_name in target_names:
 		var allowed_name: String = str(raw_name).strip_edges()
 		if not allowed_name.is_empty() and not _tracker_target_names.has(allowed_name):
 			_tracker_target_names.append(allowed_name)
 
-	# Yerinde kal acilinca veya otomasyon kapaninca otomasyonun baslattigi
-	# hedefe yuruyusunu durdur; oyuncunun bagimsiz manuel hareketine dokunma.
-	if (not enabled or stay_in_place) and previous_target >= 0\
+	# Tracker'in baslattigi beceri-menzili hareketini kapatma/yerinde kal
+	# durumunda durdur. Bu hareket hedef-ID degil konum hareketidir.
+	if (not enabled or stay_in_place) and _tracker_skill_approaching:
+		_command_move_stop()
+		_tracker_skill_approaching = false
+	elif (not enabled or stay_in_place) and previous_target >= 0\
 	and _target_or_pos_move and _move_target_id == previous_target:
 		_command_move_stop()
 
+	if (not enabled or not r_attack) and previous_target >= 0 and target_id == previous_target:
+		_stop_auto_attack()
 	if not enabled:
-		if previous_target >= 0 and target_id == previous_target:
-			_stop_auto_attack()
 		_tracker_auto_target_id = -1
 	return {
 		"enabled": _tracker_auto_enabled,
 		"stay_in_place": _tracker_stay_in_place,
 		"mode": _tracker_auto_mode,
 		"attack_distance": _tracker_attack_distance,
-		"target_names": _tracker_target_names.duplicate()
+		"attack_skill_interval_ms": int(_tracker_attack_skill_interval * 1000.0),
+		"area_enabled": _tracker_area_enabled,
+		"area_x": _tracker_area_anchor.x,
+		"area_z": _tracker_area_anchor.z,
+		"target_names": _tracker_target_names.duplicate(),
+		"attack_skills": _tracker_attack_skills.duplicate(),
+		"timed_skills": _tracker_timed_skills.duplicate(),
+		"timed_skills_enabled": _tracker_timed_enabled
 	}
 
 
-# KO_Tracker loot komutlarini yalnizca mevcut Godot loot penceresi ve
-# normal istemci fonksiyonlari uzerinden uygular.
+var _tracker_loot_home_position: Vector3 = Vector3.ZERO
+var _tracker_loot_home_valid := false
+var _tracker_loot_move_mode := ""
+var _tracker_loot_move_bundle_id := 0
+var _tracker_loot_move_mob_id := 0
+var _tracker_loot_returning := false
+var _tracker_loot_debug_next := 0.0
+
+
+# KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
 func tracker_loot_action(
-	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int
+	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int,
+	allow_approach: bool = true
 ) -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
+
+	if action == "start":
+		_tracker_loot_home_position = _position
+		_tracker_loot_home_valid = true
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		return {"accepted": true, "action": action, "home_x": _position.x, "home_z": _position.z}
+
+	if action == "stop":
+		if not _tracker_loot_move_mode.is_empty():
+			_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		_tracker_loot_home_valid = false
+		return {"accepted": true, "action": action}
+
+	if action == "set_approach":
+		if not allow_approach and not _tracker_loot_move_mode.is_empty():
+			_command_move_stop()
+			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
+		return {"accepted": true, "action": action, "allow_approach": allow_approach}
+
+	if action == "return_home":
+		if not _tracker_loot_home_valid:
+			return {"accepted": false, "reason": "Loot baslangic konumu kaydedilmemis."}
+		_tracker_loot_move_mode = "return"
+		_tracker_loot_returning = true
+		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
+			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
+			return {"accepted": true, "action": action, "already_home": true}
+		_set_move_target_pos(_tracker_loot_home_position)
+		return {"accepted": true, "action": action, "moving": true}
+
 	if bundle_id <= 0:
 		return {"accepted": false, "reason": "Gecersiz bundle ID."}
 	if _dropped_item_window == null:
@@ -25986,11 +26239,27 @@ func tracker_loot_action(
 	if action == "open_bundle":
 		if mob_id <= 0:
 			return {"accepted": false, "reason": "Gecersiz mob ID."}
-		var entry: Dictionary = _record_of(mob_id)
-		if entry.is_empty() or int(entry.get("bundle", 0)) != bundle_id:
-			return {"accepted": false, "reason": "Bundle artik bu mob kaydina ait degil."}
+		var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+		if loot_match.is_empty():
+			_write("LOOT_BUNDLE_MISMATCH bundle=%d requested_mob=%d" % [bundle_id, mob_id])
+			return {"accepted": false, "reason": "Bundle artik istemcideki hicbir mob/ceset kaydina ait degil."}
+		mob_id = int(loot_match.get("mob_id", mob_id))
+		_tracker_loot_move_mode = ""
+		_tracker_loot_returning = false
+		var loot_record: Dictionary = loot_match.get("record", {})
+		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+		var offset: Vector3 = loot_position - _position
+		var can_open_now: bool = KoLootBoxRules.client_may_open_at(offset.x, offset.z)
+		_write("LOOT_RANGE_CHECK bundle=%d mob=%d source=record current=(%.2f,%.2f) loot=(%.2f,%.2f) offset=(%.2f,%.2f) can_open=%s approach=%s" % [bundle_id, mob_id, _position.x, _position.z, loot_position.x, loot_position.z, offset.x, offset.z, str(can_open_now), str(allow_approach)])
+		if not can_open_now:
+			_write("LOOT_OUT_OF_RANGE bundle=%d mob=%d offset=(%.2f,%.2f) approach=%s target_move=%s" % [bundle_id, mob_id, offset.x, offset.z, str(allow_approach), str(_target_or_pos_move)])
+			if not allow_approach:
+				return {"accepted": true, "action": action, "bundle_id": bundle_id, "out_of_range": true}
+			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
+				return {"accepted": false, "reason": "Sandik menziline guvenli hareket hedefi hesaplanamadi."}
+			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
 		_open_bundle_id = 0
-		send_bundle_open(mob_id, true)
+		send_bundle_open(mob_id, false, bundle_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
@@ -26011,8 +26280,96 @@ func tracker_loot_action(
 	return {"accepted": false, "reason": "Desteklenmeyen loot eylemi."}
 
 
+func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
+	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
+		_write("LOOT_MOVE_ABORT reason=bundle_record_missing bundle=%d mob=%d" % [bundle_id, mob_id])
+		return false
+	mob_id = int(loot_match.get("mob_id", mob_id))
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var mob_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+	var offset: Vector3 = mob_position - _position
+	offset.y = 0.0
+	if offset.length_squared() < 0.0001:
+		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f)" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z])
+		return false
+	if not KoLootBoxRules.client_may_open_at(0.0, 0.0):
+		_write("LOOT_MOVE_ABORT reason=loot_range_rule_rejects_zero bundle=%d mob=%d" % [bundle_id, mob_id])
+		return false
+
+	# Menzil fonksiyonunun gercek sinirini istemci kuralindan bul.
+	var low := 0.0
+	var high := 1.0
+	for _index in 24:
+		var middle: float = (low + high) * 0.5
+		var candidate: Vector3 = offset * (1.0 - middle)
+		if KoLootBoxRules.client_may_open_at(candidate.x, candidate.z):
+			high = middle
+		else:
+			low = middle
+
+	var inside_fraction: float = minf(1.0, high + 0.025)
+	var target: Vector3 = _position + offset * inside_fraction
+	target.y = mob_position.y
+	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) target=(%.2f,%.2f) fraction=%.4f" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z, target.x, target.z, inside_fraction])
+	_tracker_loot_move_mode = "bundle"
+	_tracker_loot_move_bundle_id = bundle_id
+	_tracker_loot_move_mob_id = mob_id
+	_set_move_target_pos(target)
+	_write("LOOT_MOVE_TARGET_SET mode=%s target_move=%s move_start_check=%s move_target=(%.2f,%.2f)" % [_tracker_loot_move_mode, str(_target_or_pos_move), str(_move_start_check), _move_target_pos.x, _move_target_pos.z])
+	return _target_or_pos_move
+
+
+func _tick_tracker_loot_movement() -> void:
+	if _tracker_loot_move_mode == "return":
+		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
+			_command_move_stop()
+			_tracker_loot_move_mode = ""
+			_tracker_loot_returning = false
+		elif not _target_or_pos_move:
+			_set_move_target_pos(_tracker_loot_home_position)
+		return
+
+	if _tracker_loot_move_mode != "bundle":
+		return
+	var mob_id := _tracker_loot_move_mob_id
+	var bundle_id := _tracker_loot_move_bundle_id
+	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
+		_tracker_loot_move_mode = ""
+		return
+	mob_id = int(loot_match.get("mob_id", mob_id))
+	_tracker_loot_move_mob_id = mob_id
+
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+	var offset: Vector3 = loot_position - _position
+	if KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+		_open_bundle_id = 0
+		send_bundle_open(mob_id, false, bundle_id)
+	elif not _target_or_pos_move:
+		_tracker_loot_move_to_bundle(bundle_id, mob_id)
+
+
 func _tick_tracker_automation() -> void:
-	if not _tracker_auto_enabled or not in_world or dead or _zone_loading:
+	if not in_world or dead or _zone_loading:
+		return
+	if _tracker_timed_enabled:
+		_tick_tracker_timed_skills()
+	if not _tracker_auto_enabled:
+		return
+	if _tracker_area_enabled and _genie_flat_distance(_position, _tracker_area_anchor) > float(_tracker_attack_distance):
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
+		if _move_keys_down() or _now() < _genie_manual_until:
+			return
+		if attacking:
+			_stop_auto_attack()
+		if not _target_or_pos_move or _move_target_pos.distance_to(_tracker_area_anchor) > 0.5:
+			_set_move_target_pos(_tracker_area_anchor)
 		return
 
 	# Her dongude en yakin uygun hedefi yeniden degerlendir.
@@ -26036,8 +26393,15 @@ func _tick_tracker_automation() -> void:
 			id = nearest_id
 
 	if id < 0:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		_tracker_auto_target_id = -1
 		return
+
+	if _tracker_auto_target_id >= 0 and _tracker_auto_target_id != id and _tracker_skill_approaching:
+		_command_move_stop()
+		_tracker_skill_approaching = false
 
 	if target_id != id:
 		_target_select(id)
@@ -26050,44 +26414,138 @@ func _tick_tracker_automation() -> void:
 	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
 	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
 	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		return
 
-	# Arc Shot: skill barina bagli olmadan istemcinin normal skill akisindan kullan.
-	# Menzil disindaysa hareket/normal hedef davranisi devam eder.
-	if _tracker_try_arc_shot(id):
+	if _tracker_try_selected_attack_skill(id):
 		return
 
+	# Normal saldiri, beceri rotasyonundan bagimsiz olarak yalnizca R atakla acilir.
+	if _tracker_r_attack:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
+		if _tracker_stay_in_place:
+			var distance: float = (_chr_position(id) - _position).length()
+			if distance <= _attackable_distance(id) and _is_attackable(id, false):
+				_start_auto_attack(id)
+			return
+		_attack_or_approach(id, false)
+		return
+
+	# R atak kapaliyken yalnizca secili becerilerin menziline yaklas.
+	# Hedef-ID hareketi kullanilmaz; o yol melee mesafesinde otomatik basic attack baslatir.
 	if _tracker_stay_in_place:
-		var distance: float = (_chr_position(id) - _position).length()
-		if distance <= _attackable_distance(id) and _is_attackable(id, false):
-			_start_auto_attack(id)
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
 		return
+	var skill_range: float = _tracker_selected_attack_range(id)
+	if skill_range <= 0.0:
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
+		return
+	var target_position: Vector3 = _chr_position(id)
+	var away: Vector3 = _position - target_position
+	# _skill_reaches tam 3B mesafe kullandigi icin yaklasma da ayni mesafeyi kullanir.
+	var distance: float = away.length()
+	if distance > skill_range:
+		if distance > 0.001:
+			var approach_point: Vector3 = target_position + away.normalized() * maxf(0.5, skill_range - 0.5)
+			_set_move_target_pos(approach_point)
+			_tracker_skill_approaching = true
+	elif _tracker_skill_approaching:
+		_command_move_stop()
+		_tracker_skill_approaching = false
 
-	_attack_or_approach(id, false)
 
-
-func _tracker_try_arc_shot(id: int) -> bool:
-	if id < 0 or not _tracker_is_valid_target(id, _tracker_auto_mode):
-		return false
-
-	var skill_id: int = TRACKER_ARC_SHOT_SKILL_ID
-	var entry: Dictionary = GameData.skill(skill_id)
-	if entry.is_empty():
-		return false
-	if _magic_id == skill_id or _queued_skill_id == skill_id:
-		return false
-	if _is_skill_locked() or _queued_skill_id > 0:
-		return false
-	if _skill_cooldown_state(skill_id).x > 0.0:
-		return false
-
+func _tracker_selected_attack_range(id: int) -> float:
+	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
+		return 0.0
 	var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
-	if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
+	var best_range: float = 0.0
+	for skill_id: int in _tracker_attack_skills:
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			continue
+		var base_range: float = float(int(entry.get("range", 0)))
+		var tables: = GameData.skill_tables(skill_id)
+		var reach: float = base_range + target_radius + 1.0 if base_range > 0.0 else 0.0
+		if tables.has(1):
+			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
+			if weapon != null:
+				reach = maxf(reach, float(int(weapon.get("range", 0))) / 10.0 + target_radius + 1.0)
+		if tables.has(2):
+			var item_distance: float = 0.0
+			var right = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
+			var left = GameData.item(_equipped_id(Op.SLOT_HAND_LEFT))
+			if right != null:
+				item_distance = float(int(right.get("range", 0))) / 10.0
+			if left != null:
+				item_distance = float(int(left.get("range", 0))) / 10.0
+			var add_dist: float = float(int(GameData.skill_type(skill_id, 2).get("add_dist", 100)))
+			reach = maxf(reach, (item_distance + target_radius + 1.0) * add_dist / 100.0)
+		best_range = maxf(best_range, reach)
+	return best_range
+
+
+func _tracker_try_selected_attack_skill(id: int) -> bool:
+	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
 		return false
+	var count: int = _tracker_attack_skills.size()
+	for offset in count:
+		var index: int = (_tracker_attack_skill_index + offset) % count
+		var skill_id: int = int(_tracker_attack_skills[index])
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			continue
+		var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
+		if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
+			continue
+		if _tracker_skill_approaching:
+			_command_move_stop()
+			_tracker_skill_approaching = false
+		# Elle kullanilan beceriyle ayni istemci yolunu kullan:
+		# from_player=true, istemcinin normal beceri kuyrugu davranisini korur.
+		if _msg_send_magic_process(id, skill_id, true):
+			_tracker_attack_skill_index = (index + 1) % count
+			_tracker_next_attack_skill_at = _now() + _tracker_attack_skill_interval
+			return true
+	return false
 
-	return _msg_send_magic_process(id, skill_id, false)
 
-
+func _tick_tracker_timed_skills() -> void:
+	if not _tracker_timed_enabled or _tracker_timed_skills.is_empty() or _now() < _tracker_next_timed_skill_at:
+		return
+	_tracker_next_timed_skill_at = _now() + 1.0
+	var count: int = _tracker_timed_skills.size()
+	for offset in count:
+		var index: int = (_tracker_timed_skill_index + offset) % count
+		var skill_id: int = int(_tracker_timed_skills[index])
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		# Zamanli beceri zaten aktifse tekrar kullanma istegi gonderme.
+		# Ayni buff_type'a sahip baska bir beceri aktifse de istemci
+		# normal beceri kontrolu bunu reddedeceginden yeni deneme yapilmaz.
+		var type4: Dictionary = GameData.skill_type(skill_id, 4)
+		if type4.is_empty():
+			continue
+		var buff_type: int = int(type4.get("buff_type", 0))
+		if buff_type > 0 and _type4_skills.has(buff_type):
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			return
+		if _msg_send_magic_process(my_id, skill_id, false):
+			_tracker_timed_skill_index = (index + 1) % count
+			return
 func _tracker_target_distance(id: int) -> float:
 	var delta: Vector3 = _chr_position(id) - _position
 	delta.y = 0.0
