@@ -6,6 +6,8 @@ extends Node
 const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
 const COMMANDS_URL := "http://127.0.0.1:8766/commands"
 
+var _client_id := ""
+
 const MAX_QUEUE_RECORDS := 2048
 const MAX_QUEUE_BASE64_CHARS := 2 * 1024 * 1024
 const MAX_PAYLOAD_BYTES := 64 * 1024
@@ -38,6 +40,8 @@ var dropped_records := 0
 
 
 func _ready() -> void:
+	var crypto := Crypto.new()
+	_client_id = crypto.generate_random_bytes(16).hex_encode()
 	_http = HTTPRequest.new()
 	_http.use_threads = true
 	_http.timeout = 2.0
@@ -60,6 +64,26 @@ func _ready() -> void:
 	_result_http.body_size_limit = 16 * 1024
 	add_child(_result_http)
 	_result_http.request_completed.connect(_on_result_completed)
+	_register_client()
+
+func _register_client() -> void:
+	var hello := {
+		"type": "client_hello",
+		"client_id": _client_id,
+		"name": OS.get_name() + " | PID " + str(OS.get_process_id()),
+		"metadata": {
+			"process_id": OS.get_process_id(),
+			"engine": Engine.get_version_info().get("string", "")
+		}
+	}
+	var error := _result_http.request(
+		BRIDGE_URL,
+		_bridge_headers(),
+		HTTPClient.METHOD_POST,
+		JSON.stringify(hello)
+	)
+	if error != OK:
+		push_warning("KO_Tracker istemci kaydi baslatilamadi: %s" % error)
 
 
 # Net tarafindan cagrilir. Orijinal oyun payload'ini degistirmez.
@@ -131,7 +155,7 @@ func _poll_commands() -> void:
 	_commands_busy = true
 	_command_poll_wait = COMMAND_POLL_INTERVAL
 	var error := _commands_http.request(
-		COMMANDS_URL,
+		COMMANDS_URL + "?client_id=" + _client_id.uri_encode(),
 		_bridge_headers(),
 		HTTPClient.METHOD_GET
 	)
@@ -398,6 +422,7 @@ func _send_next_command_result() -> void:
 	if _result_queue.is_empty():
 		return
 	_result_in_flight = _result_queue.pop_front()
+	_result_in_flight["client_id"] = _client_id
 	var body := JSON.stringify(_result_in_flight)
 	_result_busy = true
 	var error := _result_http.request(
@@ -455,6 +480,7 @@ func _send_batch() -> void:
 		return
 	var message := {
 		"type": "native_telemetry",
+		"client_id": _client_id,
 		"source": "godot_native",
 		"records": _in_flight
 	}
