@@ -4685,6 +4685,10 @@ class MainWindow(QMainWindow):
                 ):
                     if not enabled:
                         continue
+                    if buff_type == 7 and not is_self and int(member.get("class", 0)) not in {
+                        101, 105, 106, 201, 205, 206
+                    }:
+                        continue
                     buffs = member.get("buffs", {})
                     if isinstance(buffs, dict) and float(buffs.get(str(buff_type), 0.0)) > 0.0:
                         continue
