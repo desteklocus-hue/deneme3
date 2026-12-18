@@ -26339,13 +26339,55 @@ func _tick_tracker_automation() -> void:
 		_attack_or_approach(id, false)
 		return
 
-	# R atak kapaliyken hedefe menzile kadar yaklas; normal saldiri baslatma.
+	# R atak kapaliyken yalnizca secili becerilerin menziline yaklas.
+	# Hedef-ID hareketi kullanilmaz; o yol melee mesafesinde otomatik basic attack baslatir.
 	if _tracker_stay_in_place:
 		return
-	if not _is_attackable(id, false):
-		_set_move_target_id(id)
+	var skill_range: float = _tracker_selected_attack_range(id)
+	if skill_range <= 0.0:
+		return
+	var target_position: Vector3 = _chr_position(id)
+	var away: Vector3 = _position - target_position
+	away.y = 0.0
+	var distance: float = away.length()
+	if distance > skill_range:
+		if distance > 0.001:
+			var approach_point: Vector3 = target_position + away.normalized() * maxf(0.5, skill_range - 0.5)
+			approach_point.y = _position.y
+			_set_move_target_pos(approach_point)
 	elif _target_or_pos_move and _move_target_id == id:
 		_command_move_stop()
+
+
+func _tracker_selected_attack_range(id: int) -> float:
+	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
+		return 0.0
+	var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
+	var best_range: float = 0.0
+	for skill_id: int in _tracker_attack_skills:
+		var entry: Dictionary = GameData.skill(skill_id)
+		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
+			continue
+		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+			continue
+		var reach: float = float(int(entry.get("range", 0)))
+		var tables: Array = GameData.skill_tables(skill_id)
+		if tables.has(1):
+			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
+			if weapon != null:
+				reach = maxf(reach, float(int(weapon.get("range", 0))) / 10.0)
+		if tables.has(2):
+			var item_distance: float = 0.0
+			var right = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
+			var left = GameData.item(_equipped_id(Op.SLOT_HAND_LEFT))
+			if right != null:
+				item_distance = float(int(right.get("range", 0))) / 10.0
+			if left != null:
+				item_distance = float(int(left.get("range", 0))) / 10.0
+			var add_dist: float = float(int(GameData.skill_type(skill_id, 2).get("add_dist", 100)))
+			reach = maxf(reach, item_distance * add_dist / 100.0)
+		best_range = maxf(best_range, reach + target_radius + 1.0)
+	return best_range
 
 
 func _tracker_try_selected_attack_skill(id: int) -> bool:
