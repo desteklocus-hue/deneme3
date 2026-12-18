@@ -26092,6 +26092,53 @@ func _tracker_target_distance(id: int) -> float:
 	return float(roundi(delta.length()))
 
 
+func tracker_scan_target(mode: String) -> Dictionary:
+	if mode != "pve" and mode != "pvp":
+		return {"target_id": -1, "count": 0}
+
+	var source_table: Dictionary = npcs if mode == "pve" else users
+	var best_id: int = -1
+	var best_distance: float = INF
+	var best_attacks: bool = false
+	var candidate_count: int = 0
+	var filter_on: bool = not _tracker_target_names.is_empty()
+
+	for raw_id in source_table:
+		var id: int = int(raw_id)
+		if id == my_id:
+			continue
+		var entry: Dictionary = source_table[raw_id]
+		if not entry.has("position") or _unseen(id) or _is_avatar_dead(id):
+			continue
+		if mode == "pve":
+			if not Op.is_monster_npc_type(int(entry.get("npc_type", -1))):
+				continue
+		elif _in_my_party(id):
+			continue
+		if not _is_hostile_id(id):
+			continue
+
+		var name: String = str(entry.get("name", "")).strip_edges()
+		var attacks: bool = mode == "pve" and _genie_attacks_us(id)
+		var name_allowed: bool = not filter_on or _tracker_target_names.has(name)
+		# KOF target filter: allow listed names; retain attackers even when
+		# a name filter is active.
+		if not name_allowed and not attacks:
+			continue
+
+		var distance: float = _tracker_target_distance(id)
+		if distance > float(_tracker_attack_distance):
+			continue
+		candidate_count += 1
+
+		if best_id < 0 or (attacks and not best_attacks) or (attacks == best_attacks and distance < best_distance):
+			best_id = id
+			best_distance = distance
+			best_attacks = attacks
+
+	return {"target_id": best_id, "count": candidate_count, "distance": best_distance}
+
+
 func _tracker_is_valid_target(id: int, mode: String) -> bool:
 	if id < 0:
 		return false
@@ -26101,9 +26148,17 @@ func _tracker_is_valid_target(id: int, mode: String) -> bool:
 	var entry: Dictionary = source_table[id]
 	if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
 		return false
+	if mode == "pve" and not Op.is_monster_npc_type(int(entry.get("npc_type", -1))):
+		return false
 	if mode == "pvp" and _in_my_party(id):
 		return false
-	return _is_hostile_id(id)
+	if not _is_hostile_id(id):
+		return false
+	var name: String = str(entry.get("name", "")).strip_edges()
+	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(name):
+		if not (mode == "pve" and _genie_attacks_us(id)):
+			return false
+	return _tracker_target_distance(id) <= float(_tracker_attack_distance)
 
 
 
