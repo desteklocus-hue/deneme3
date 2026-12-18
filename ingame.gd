@@ -26270,6 +26270,8 @@ func tracker_loot_action(
 				return {"accepted": true, "action": action, "bundle_id": bundle_id, "out_of_range": true}
 			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
 				return {"accepted": false, "reason": "Sandik menziline guvenli hareket hedefi hesaplanamadi."}
+			if _open_bundle_id == bundle_id:
+				return {"accepted": true, "action": action, "bundle_id": bundle_id}
 			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
 		_open_bundle_id = 0
 		send_bundle_open(mob_id, false, bundle_id)
@@ -26324,6 +26326,15 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	var inside_fraction: float = minf(1.0, high + 0.025)
 	var target: Vector3 = _position + offset * inside_fraction
 	target.y = mob_position.y
+	var remaining_move: Vector3 = target - _position
+	remaining_move.y = 0.0
+	if remaining_move.length() < 0.5:
+		# Hedef 0.5 m icindeyse hareket yonu fonksiyonu sifir vektor dondurur.
+		# Karakter zaten istemcinin 20 m toplama menzilindeyse sandigi dogrudan ac.
+		_tracker_loot_move_mode = ""
+		_write("LOOT_MOVE_SKIP reason=below_minimum_travel bundle=%d mob=%d travel=%.3f" % [bundle_id, mob_id, remaining_move.length()])
+		send_bundle_open(mob_id, false, bundle_id)
+		return _open_bundle_id == bundle_id
 	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) target=(%.2f,%.2f) fraction=%.4f" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z, target.x, target.z, inside_fraction])
 	_tracker_loot_move_mode = "bundle"
 	_tracker_loot_move_bundle_id = bundle_id
