@@ -12,6 +12,8 @@ extends Node3D
 const WALK_SPEED: = 1.5
 const RUN_MULTIPLIER: = 3.0
 
+const LOOT_PICKUP_RANGE: = 20.0
+
 
 const ROTATE_PACKET_INTERVAL: = 4.0
 
@@ -20775,6 +20777,10 @@ func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Di
 	return {}
 
 
+func _loot_is_within_pickup_range(dx: float, dz: float) -> bool:
+	return dx * dx + dz * dz <= LOOT_PICKUP_RANGE * LOOT_PICKUP_RANGE
+
+
 func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracker_bundle_id: int = 0) -> void :
 	var entry: Dictionary = _record_of(id)
 	if tracker_bundle_id > 0:
@@ -20792,7 +20798,7 @@ func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracke
 
 	var loot_position: Vector3 = _ground_position(entry.get("position", _chr_position(id))) if tracker_bundle_id > 0 else _chr_position(id)
 	var offset: = loot_position - _position
-	if not tracker_ignore_client_range and not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+	if not tracker_ignore_client_range and not _loot_is_within_pickup_range(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
 
@@ -26249,7 +26255,7 @@ func tracker_loot_action(
 		var loot_record: Dictionary = loot_match.get("record", {})
 		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
 		var offset: Vector3 = loot_position - _position
-		var can_open_now: bool = KoLootBoxRules.client_may_open_at(offset.x, offset.z)
+		var can_open_now: bool = _loot_is_within_pickup_range(offset.x, offset.z)
 		_write("LOOT_RANGE_CHECK bundle=%d mob=%d source=record current=(%.2f,%.2f) loot=(%.2f,%.2f) offset=(%.2f,%.2f) can_open=%s approach=%s" % [bundle_id, mob_id, _position.x, _position.z, loot_position.x, loot_position.z, offset.x, offset.z, str(can_open_now), str(allow_approach)])
 		if not can_open_now:
 			_write("LOOT_OUT_OF_RANGE bundle=%d mob=%d offset=(%.2f,%.2f) approach=%s target_move=%s" % [bundle_id, mob_id, offset.x, offset.z, str(allow_approach), str(_target_or_pos_move)])
@@ -26293,7 +26299,7 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	if offset.length_squared() < 0.0001:
 		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f)" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z])
 		return false
-	if not KoLootBoxRules.client_may_open_at(0.0, 0.0):
+	if not _loot_is_within_pickup_range(0.0, 0.0):
 		_write("LOOT_MOVE_ABORT reason=loot_range_rule_rejects_zero bundle=%d mob=%d" % [bundle_id, mob_id])
 		return false
 
@@ -26303,7 +26309,7 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	for _index in 24:
 		var middle: float = (low + high) * 0.5
 		var candidate: Vector3 = offset * (1.0 - middle)
-		if KoLootBoxRules.client_may_open_at(candidate.x, candidate.z):
+		if _loot_is_within_pickup_range(candidate.x, candidate.z):
 			high = middle
 		else:
 			low = middle
@@ -26344,7 +26350,7 @@ func _tick_tracker_loot_movement() -> void:
 	var loot_record: Dictionary = loot_match.get("record", {})
 	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
 	var offset: Vector3 = loot_position - _position
-	if KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+	if _loot_is_within_pickup_range(offset.x, offset.z):
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
 		_open_bundle_id = 0
