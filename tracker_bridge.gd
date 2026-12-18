@@ -183,6 +183,7 @@ func _on_commands_completed(
 				detail = "Gecersiz automation_settings payload."
 			else:
 				var enabled := bool(payload.get("enabled", false))
+				var r_attack := bool(payload.get("r_attack", false))
 				var stay_in_place := bool(payload.get("stay_in_place", false))
 				var mode := str(payload.get("mode", "pve"))
 				var attack_distance := clampi(int(payload.get("attack_distance", 50)), 0, 999999)
@@ -209,7 +210,7 @@ func _on_commands_completed(
 							"tracker_set_automation", enabled, stay_in_place, mode,
 							attack_distance, target_names, attack_skills, timed_skills,
 							attack_skill_interval_ms, area_enabled, area_x, area_z,
-							timed_skills_enabled
+							timed_skills_enabled, r_attack
 						)
 						if settings_result is Dictionary:
 							details = settings_result
