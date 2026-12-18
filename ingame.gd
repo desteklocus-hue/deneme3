@@ -20745,27 +20745,27 @@ func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Di
 
 	# Once komutta gelen ID'yi dene; NPC/corpse kayitlarinin ikisini de kontrol et.
 	if preferred_mob_id > 0:
-		if npcs.has(preferred_mob_id):
-			var preferred_npc: Dictionary = npcs[preferred_mob_id]
-			if int(preferred_npc.get("bundle", 0)) == bundle_id:
-				return {"mob_id": preferred_mob_id, "record": preferred_npc}
 		if _corpses.has(preferred_mob_id):
 			var preferred_corpse: Dictionary = _corpses[preferred_mob_id]["record"]
 			if int(preferred_corpse.get("bundle", 0)) == bundle_id:
 				return {"mob_id": preferred_mob_id, "record": preferred_corpse}
+		if npcs.has(preferred_mob_id):
+			var preferred_npc: Dictionary = npcs[preferred_mob_id]
+			if int(preferred_npc.get("bundle", 0)) == bundle_id:
+				return {"mob_id": preferred_mob_id, "record": preferred_npc}
 
 	# Mob kaydi yenilenmis veya NPC/ceset tablolari arasinda tasinmis olabilir.
 	# Bundle ID eslesmesi, artik gecerli olmayan mob ID'sinden daha guvenilirdir.
-	for raw_id in npcs:
-		var npc_id: int = int(raw_id)
-		var npc_record: Dictionary = npcs[raw_id]
-		if int(npc_record.get("bundle", 0)) == bundle_id:
-			return {"mob_id": npc_id, "record": npc_record}
 	for raw_id in _corpses:
 		var corpse_id: int = int(raw_id)
 		var corpse_record: Dictionary = _corpses[raw_id]["record"]
 		if int(corpse_record.get("bundle", 0)) == bundle_id:
 			return {"mob_id": corpse_id, "record": corpse_record}
+	for raw_id in npcs:
+		var npc_id: int = int(raw_id)
+		var npc_record: Dictionary = npcs[raw_id]
+		if int(npc_record.get("bundle", 0)) == bundle_id:
+			return {"mob_id": npc_id, "record": npc_record}
 	return {}
 
 
@@ -20784,7 +20784,8 @@ func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracke
 
 
 
-	var offset: = _chr_position(id) - _position
+	var loot_position: Vector3 = _ground_position(entry.get("position", _chr_position(id))) if tracker_bundle_id > 0 else _chr_position(id)
+	var offset: = loot_position - _position
 	if not tracker_ignore_client_range and not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
@@ -26239,8 +26240,12 @@ func tracker_loot_action(
 		mob_id = int(loot_match.get("mob_id", mob_id))
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
-		var offset: Vector3 = _chr_position(mob_id) - _position
-		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+		var loot_record: Dictionary = loot_match.get("record", {})
+		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+		var offset: Vector3 = loot_position - _position
+		var can_open_now: bool = KoLootBoxRules.client_may_open_at(offset.x, offset.z)
+		_write("LOOT_RANGE_CHECK bundle=%d mob=%d source=record current=(%.2f,%.2f) loot=(%.2f,%.2f) offset=(%.2f,%.2f) can_open=%s approach=%s" % [bundle_id, mob_id, _position.x, _position.z, loot_position.x, loot_position.z, offset.x, offset.z, str(can_open_now), str(allow_approach)])
+		if not can_open_now:
 			_write("LOOT_OUT_OF_RANGE bundle=%d mob=%d offset=(%.2f,%.2f) approach=%s target_move=%s" % [bundle_id, mob_id, offset.x, offset.z, str(allow_approach), str(_target_or_pos_move)])
 			if not allow_approach:
 				return {"accepted": true, "action": action, "bundle_id": bundle_id, "out_of_range": true}
@@ -26272,14 +26277,18 @@ func tracker_loot_action(
 func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
 	if loot_match.is_empty():
+		_write("LOOT_MOVE_ABORT reason=bundle_record_missing bundle=%d mob=%d" % [bundle_id, mob_id])
 		return false
 	mob_id = int(loot_match.get("mob_id", mob_id))
-	var mob_position: Vector3 = _chr_position(mob_id)
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var mob_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
 	var offset: Vector3 = mob_position - _position
 	offset.y = 0.0
 	if offset.length_squared() < 0.0001:
+		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f)" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z])
 		return false
 	if not KoLootBoxRules.client_may_open_at(0.0, 0.0):
+		_write("LOOT_MOVE_ABORT reason=loot_range_rule_rejects_zero bundle=%d mob=%d" % [bundle_id, mob_id])
 		return false
 
 	# Menzil fonksiyonunun gercek sinirini istemci kuralindan bul.
@@ -26326,7 +26335,9 @@ func _tick_tracker_loot_movement() -> void:
 	mob_id = int(loot_match.get("mob_id", mob_id))
 	_tracker_loot_move_mob_id = mob_id
 
-	var offset: Vector3 = _chr_position(mob_id) - _position
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+	var offset: Vector3 = loot_position - _position
 	if KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
