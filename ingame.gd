@@ -13,6 +13,7 @@ const WALK_SPEED: = 1.5
 const RUN_MULTIPLIER: = 3.0
 
 const LOOT_PICKUP_RANGE: = 20.0
+const LOOT_APPROACH_STOP_RANGE: = 5.0
 
 
 const ROTATE_PACKET_INTERVAL: = 4.0
@@ -20779,9 +20780,6 @@ func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Di
 
 func _loot_is_within_pickup_range(dx: float, dz: float) -> bool:
 	return dx * dx + dz * dz <= LOOT_PICKUP_RANGE * LOOT_PICKUP_RANGE
-
-
-const LOOT_APPROACH_STOP_RANGE: = 5.0
 
 
 func _loot_is_within_approach_range(dx: float, dz: float) -> bool:
