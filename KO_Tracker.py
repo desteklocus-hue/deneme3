@@ -11,6 +11,9 @@ import zlib
 from urllib.parse import parse_qs
 from datetime import datetime
 import json
+import sqlite3
+import re
+import unicodedata
 import time
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -28,9 +31,9 @@ from PySide6.QtNetwork import QHostAddress, QTcpServer, QTcpSocket
 from PySide6.QtWebSockets import QWebSocketServer
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QFrame, QStackedWidget,
+    QLabel, QPushButton, QFrame, QStackedWidget, QTabWidget,
     QTableWidget, QTableWidgetItem, QHeaderView, QCheckBox,
-    QLineEdit, QMessageBox, QComboBox
+    QLineEdit, QMessageBox, QComboBox, QScrollArea
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
@@ -303,9 +306,12 @@ class MovementTracker:
 # --- core/skills.py ---
 class SkillDatabase:
     def __init__(self, path=None):
-        self.path = Path(path) if path else (
-            Path(__file__).resolve().parent / "data" / "skills.json"
-        )
+        if path:
+            self.path = Path(path)
+        else:
+            root = Path(__file__).resolve().parent
+            data_path = root / "data" / "skills.json"
+            self.path = data_path if data_path.exists() else root / "skills.json"
 
         with self.path.open("r", encoding="utf-8") as f:
             self.data = json.load(f)
@@ -424,6 +430,188 @@ class SkillTiming:
             self.type_gates[0] = now + interval
 
         return True
+
+
+# --- KOF skill management port (kept inside this single application file) ---
+# Source: qiufeihai/kof, KOF/Migration/1.0.0.sql.
+# Skill.Id is KOF's local row id; RealId is not Tracker's full skill id.
+_KOF_SKILL_ROWS = json.loads(r'''[{"id":1,"realid":5,"type":1,"job":"Rogue","name":"Stab","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":2,"realid":6,"type":1,"job":"Rogue","name":"Stab2","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":3,"realid":600,"type":1,"job":"Rogue","name":"Jab","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":4,"realid":610,"type":1,"job":"Rogue","name":"Blood Drain","cooldown":60,"mana":20,"item":0,"itemcount":0},{"id":5,"realid":615,"type":1,"job":"Rogue","name":"Pierce","cooldown":11,"mana":0,"item":0,"itemcount":0},{"id":6,"realid":620,"type":1,"job":"Rogue","name":"Shock","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":7,"realid":635,"type":1,"job":"Rogue","name":"Thrust","cooldown":11,"mana":0,"item":0,"itemcount":0},{"id":8,"realid":640,"type":1,"job":"Rogue","name":"Cut","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":9,"realid":650,"type":1,"job":"Rogue","name":"Vampiric Touch","cooldown":60,"mana":50,"item":0,"itemcount":0},{"id":10,"realid":655,"type":1,"job":"Rogue","name":"Spike","cooldown":12,"mana":0,"item":0,"itemcount":0},{"id":11,"realid":670,"type":1,"job":"Rogue","name":"Blody Beast","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":12,"realid":675,"type":1,"job":"Rogue","name":"Blinding","cooldown":60,"mana":0,"item":0,"itemcount":0},{"id":13,"realid":3,"type":1,"job":"Rogue","name":"Archery","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":14,"realid":500,"type":1,"job":"Rogue","name":"Through Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":15,"realid":505,"type":1,"job":"Rogue","name":"Fire Arrow","cooldown":3,"mana":0,"item":391010000,"itemcount":1},{"id":16,"realid":510,"type":1,"job":"Rogue","name":"Poison Arrow","cooldown":3,"mana":0,"item":391010000,"itemcount":1},{"id":17,"realid":515,"type":1,"job":"Rogue","name":"Multiple Shot","cooldown":1,"mana":0,"item":391010000,"itemcount":3},{"id":18,"realid":520,"type":1,"job":"Rogue","name":"Guided Arrow","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":19,"realid":525,"type":1,"job":"Rogue","name":"Perfect Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":20,"realid":530,"type":1,"job":"Rogue","name":"Fire Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":21,"realid":535,"type":1,"job":"Rogue","name":"Poison Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":22,"realid":540,"type":1,"job":"Rogue","name":"Arc Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":23,"realid":545,"type":1,"job":"Rogue","name":"Explosive Shot","cooldown":4,"mana":0,"item":391010000,"itemcount":1},{"id":24,"realid":550,"type":1,"job":"Rogue","name":"Viper","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":25,"realid":552,"type":1,"job":"Rogue","name":"Counter Strike","cooldown":60,"mana":0,"item":391010000,"itemcount":1},{"id":26,"realid":555,"type":1,"job":"Rogue","name":"Arrow Shower","cooldown":1,"mana":0,"item":391010000,"itemcount":5},{"id":27,"realid":557,"type":1,"job":"Rogue","name":"Shadow Shot","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":28,"realid":560,"type":1,"job":"Rogue","name":"Shadow Hunter","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":29,"realid":562,"type":1,"job":"Rogue","name":"Ice Shot","cooldown":6,"mana":0,"item":391010000,"itemcount":1},{"id":30,"realid":566,"type":1,"job":"Rogue","name":"Lightning Shot","cooldown":6,"mana":0,"item":391010000,"itemcount":1},{"id":31,"realid":570,"type":1,"job":"Rogue","name":"Dark Pursuer","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":32,"realid":572,"type":1,"job":"Rogue","name":"Blow Arrow","cooldown":0,"mana":0,"item":391010000,"itemcount":1},{"id":33,"realid":580,"type":1,"job":"Rogue","name":"Blinding Strafe","cooldown":60,"mana":0,"item":391010000,"itemcount":1},{"id":34,"realid":1000,"type":1,"job":"Rogue","name":"Süper Archer","cooldown":0,"mana":200,"item":391010000,"itemcount":8},{"id":35,"realid":2,"type":2,"job":"Rogue","name":"Sprint","cooldown":9,"mana":0,"item":0,"itemcount":0},{"id":36,"realid":10,"type":2,"job":"Rogue","name":"Swift","cooldown":600,"mana":15,"item":0,"itemcount":0},{"id":37,"realid":30,"type":2,"job":"Rogue","name":"Blood of wolf","cooldown":120,"mana":30,"item":370004000,"itemcount":1},{"id":38,"realid":645,"type":2,"job":"Rogue","name":"Stealth","cooldown":80,"mana":270,"item":0,"itemcount":0},{"id":39,"realid":700,"type":2,"job":"Rogue","name":"Hide","cooldown":40,"mana":40,"item":0,"itemcount":0},{"id":40,"realid":710,"type":2,"job":"Rogue","name":"Evade","cooldown":30,"mana":40,"item":0,"itemcount":0},{"id":41,"realid":725,"type":2,"job":"Rogue","name":"Light Feet","cooldown":10,"mana":40,"item":0,"itemcount":0},{"id":42,"realid":730,"type":2,"job":"Rogue","name":"Safety","cooldown":35,"mana":80,"item":0,"itemcount":0},{"id":43,"realid":735,"type":2,"job":"Rogue","name":"Lupine Eyes","cooldown":10,"mana":15,"item":0,"itemcount":0},{"id":44,"realid":1,"type":1,"job":"Priest","name":"Stroke","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":45,"realid":6,"type":1,"job":"Priest","name":"Holy Attack","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":46,"realid":511,"type":1,"job":"Priest","name":"Collision","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":47,"realid":520,"type":1,"job":"Priest","name":"Shuddering","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":48,"realid":542,"type":1,"job":"Priest","name":"Ruin","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":49,"realid":551,"type":1,"job":"Priest","name":"Hellish","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":50,"realid":611,"type":1,"job":"Priest","name":"Wrath","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":51,"realid":620,"type":1,"job":"Priest","name":"Wield","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":52,"realid":641,"type":1,"job":"Priest","name":"Harsh","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":53,"realid":650,"type":1,"job":"Priest","name":"Collapse","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":54,"realid":712,"type":1,"job":"Priest","name":"Tilt","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":55,"realid":721,"type":1,"job":"Priest","name":"Bloody","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":56,"realid":739,"type":1,"job":"Priest","name":"Raving Edge","cooldown":2,"mana":0,"item":0,"itemcount":0},{"id":57,"realid":750,"type":1,"job":"Priest","name":"Hades","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":58,"realid":802,"type":1,"job":"Priest","name":"Judgement","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":59,"realid":815,"type":1,"job":"Priest","name":"Helis","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":60,"realid":4,"type":2,"job":"Priest","name":"Strength","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":61,"realid":12,"type":2,"job":"Priest","name":"Prayer of Cronos","cooldown":10,"mana":0,"item":389046000,"itemcount":1},{"id":62,"realid":20,"type":2,"job":"Priest","name":"Prayer of god’s power","cooldown":10,"mana":0,"item":389026000,"itemcount":1},{"id":63,"realid":529,"type":2,"job":"Priest","name":"Blasting","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":64,"realid":629,"type":2,"job":"Priest","name":"Wildness","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":65,"realid":729,"type":2,"job":"Priest","name":"Eruption","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":66,"realid":703,"type":1,"job":"Priest","name":"Malice","cooldown":11,"mana":40,"item":0,"itemcount":0},{"id":67,"realid":715,"type":1,"job":"Priest","name":"Confusion","cooldown":13,"mana":80,"item":0,"itemcount":0},{"id":68,"realid":724,"type":1,"job":"Priest","name":"Slow","cooldown":13,"mana":120,"item":0,"itemcount":0},{"id":69,"realid":727,"type":1,"job":"Priest","name":"Reverse Life","cooldown":13,"mana":50,"item":0,"itemcount":0},{"id":70,"realid":730,"type":1,"job":"Priest","name":"Sleep Wing","cooldown":13,"mana":120,"item":0,"itemcount":0},{"id":71,"realid":745,"type":1,"job":"Priest","name":"Parasite","cooldown":13,"mana":100,"item":0,"itemcount":0},{"id":72,"realid":751,"type":1,"job":"Priest","name":"Sleep Carpet","cooldown":15,"mana":240,"item":0,"itemcount":0},{"id":73,"realid":757,"type":1,"job":"Priest","name":"Torment","cooldown":15,"mana":150,"item":0,"itemcount":0},{"id":74,"realid":760,"type":1,"job":"Priest","name":"Massive","cooldown":18,"mana":180,"item":0,"itemcount":0},{"id":75,"realid":3,"type":1,"job":"Warrior","name":"Slash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":76,"realid":5,"type":1,"job":"Warrior","name":"Crash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":77,"realid":9,"type":1,"job":"Warrior","name":"Piercing","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":78,"realid":10,"type":1,"job":"Warrior","name":"Whipping","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":79,"realid":500,"type":1,"job":"Warrior","name":"Hash","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":80,"realid":505,"type":1,"job":"Warrior","name":"Hoodwink","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":81,"realid":510,"type":1,"job":"Warrior","name":"Shear","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":82,"realid":515,"type":1,"job":"Warrior","name":"Pierce","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":83,"realid":525,"type":1,"job":"Warrior","name":"Carwing","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":84,"realid":530,"type":1,"job":"Warrior","name":"Sever","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":85,"realid":535,"type":1,"job":"Warrior","name":"Prick","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":86,"realid":540,"type":1,"job":"Warrior","name":"Multiple Shock","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":87,"realid":545,"type":1,"job":"Warrior","name":"Cleave","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":88,"realid":550,"type":1,"job":"Warrior","name":"Mangling","cooldown":3,"mana":0,"item":0,"itemcount":0},{"id":89,"realid":555,"type":1,"job":"Warrior","name":"Thrust","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":90,"realid":557,"type":1,"job":"Warrior","name":"Sword Aura","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":91,"realid":560,"type":1,"job":"Warrior","name":"Sword Dancing","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":92,"realid":570,"type":1,"job":"Warrior","name":"Howling Sword","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":93,"realid":575,"type":1,"job":"Warrior","name":"Blooding","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":94,"realid":580,"type":1,"job":"Warrior","name":"Hell Blade","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":95,"realid":2,"type":2,"job":"Warrior","name":"Sprint","cooldown":9,"mana":5,"item":0,"itemcount":0},{"id":96,"realid":7,"type":2,"job":"Warrior","name":"Defense","cooldown":0,"mana":4,"item":0,"itemcount":0},{"id":97,"realid":705,"type":2,"job":"Warrior","name":"Gain","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":98,"realid":503,"type":1,"job":"Mage","name":"Burn","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":99,"realid":509,"type":1,"job":"Mage","name":"Blaze","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":100,"realid":515,"type":1,"job":"Mage","name":"Fire Ball","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":101,"realid":518,"type":1,"job":"Mage","name":"Ignition","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":102,"realid":527,"type":1,"job":"Mage","name":"Fire Spear","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":103,"realid":533,"type":1,"job":"Mage","name":"Fire Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":104,"realid":535,"type":1,"job":"Mage","name":"Fire Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":105,"realid":539,"type":1,"job":"Mage","name":"Hell Fire","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":106,"realid":543,"type":1,"job":"Mage","name":"Specter Of Fire","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":107,"realid":551,"type":1,"job":"Mage","name":"Pillar Of Fire","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":108,"realid":554,"type":1,"job":"Mage","name":"Fire Thorn","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":109,"realid":556,"type":1,"job":"Mage","name":"Manes Of Fire","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":110,"realid":557,"type":1,"job":"Mage","name":"Fire Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":111,"realid":542,"type":1,"job":"Mage","name":"Flame Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":112,"realid":545,"type":1,"job":"Mage","name":"Inferno","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":113,"realid":560,"type":1,"job":"Mage","name":"Super Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":114,"realid":570,"type":1,"job":"Mage","name":"Incineration","cooldown":22,"mana":0,"item":0,"itemcount":0},{"id":115,"realid":571,"type":1,"job":"Mage","name":"Meteor Fall","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":116,"realid":603,"type":1,"job":"Mage","name":"Freeze","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":117,"realid":609,"type":1,"job":"Mage","name":"Chill","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":118,"realid":618,"type":1,"job":"Mage","name":"Solid","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":119,"realid":627,"type":1,"job":"Mage","name":"Ice Orb","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":120,"realid":633,"type":1,"job":"Mage","name":"Ice Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":121,"realid":635,"type":1,"job":"Mage","name":"Ice Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":122,"realid":639,"type":1,"job":"Mage","name":"Frostbite","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":123,"realid":642,"type":1,"job":"Mage","name":"Frozen Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":124,"realid":643,"type":1,"job":"Mage","name":"Specter Of Ice","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":125,"realid":645,"type":1,"job":"Mage","name":"Blizzard","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":126,"realid":651,"type":1,"job":"Mage","name":"Ice Comet","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":127,"realid":656,"type":1,"job":"Mage","name":"Manes Of Ice","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":128,"realid":657,"type":1,"job":"Mage","name":"Ice Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":129,"realid":660,"type":1,"job":"Mage","name":"Frost Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":130,"realid":671,"type":1,"job":"Mage","name":"Ice Storm","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":131,"realid":703,"type":1,"job":"Mage","name":"Charge","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":132,"realid":709,"type":1,"job":"Mage","name":"Counter Spell","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":133,"realid":715,"type":1,"job":"Mage","name":"Lightining","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":134,"realid":718,"type":1,"job":"Mage","name":"Static Hemispher","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":135,"realid":727,"type":1,"job":"Mage","name":"Thunder","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":136,"realid":733,"type":1,"job":"Mage","name":"Thunder Burst","cooldown":1,"mana":0,"item":0,"itemcount":0},{"id":137,"realid":735,"type":1,"job":"Mage","name":"Thunder Blast","cooldown":5,"mana":0,"item":0,"itemcount":0},{"id":138,"realid":742,"type":1,"job":"Mage","name":"Charged Blade","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":139,"realid":745,"type":1,"job":"Mage","name":"Thundercloud","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":140,"realid":743,"type":1,"job":"Mage","name":"Specter Of Thunder","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":141,"realid":751,"type":1,"job":"Mage","name":"Static Orb","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":142,"realid":754,"type":1,"job":"Mage","name":"Static Thorn","cooldown":6,"mana":0,"item":0,"itemcount":0},{"id":143,"realid":756,"type":1,"job":"Mage","name":"Manes Of Thunder","cooldown":0,"mana":0,"item":0,"itemcount":0},{"id":144,"realid":757,"type":1,"job":"Mage","name":"Thunder Impact","cooldown":21,"mana":0,"item":0,"itemcount":0},{"id":145,"realid":760,"type":1,"job":"Mage","name":"Static Nova","cooldown":16,"mana":0,"item":0,"itemcount":0},{"id":146,"realid":771,"type":1,"job":"Mage","name":"Chain Lightning","cooldown":19,"mana":0,"item":0,"itemcount":0},{"id":147,"realid":506,"type":2,"job":"Mage","name":"Resist Fire","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":148,"realid":524,"type":2,"job":"Mage","name":"Endure Fire","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":149,"realid":548,"type":2,"job":"Mage","name":"Immunity Fire","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":150,"realid":606,"type":2,"job":"Mage","name":"Resist Cold","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":151,"realid":612,"type":2,"job":"Mage","name":"Frozen Armor","cooldown":0,"mana":40,"item":0,"itemcount":0},{"id":152,"realid":624,"type":2,"job":"Mage","name":"Endure Cold","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":153,"realid":648,"type":2,"job":"Mage","name":"Immunity Cold","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":154,"realid":706,"type":2,"job":"Mage","name":"Resist Lightning","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":155,"realid":724,"type":2,"job":"Mage","name":"Endure Lightning","cooldown":0,"mana":50,"item":0,"itemcount":0},{"id":156,"realid":748,"type":2,"job":"Mage","name":"Immunity Lightning","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":157,"realid":675,"type":2,"job":"Priest","name":"Superioris","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":158,"realid":674,"type":2,"job":"Priest","name":"Insensibility Guard","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":159,"realid":670,"type":2,"job":"Priest","name":"Imposingness","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":160,"realid":660,"type":2,"job":"Priest","name":"Insensibility Peel","cooldown":0,"mana":150,"item":0,"itemcount":0},{"id":161,"realid":657,"type":2,"job":"Priest","name":"Massiveness","cooldown":0,"mana":360,"item":0,"itemcount":0},{"id":162,"realid":655,"type":2,"job":"Priest","name":"Heapness","cooldown":0,"mana":300,"item":0,"itemcount":0},{"id":163,"realid":654,"type":2,"job":"Priest","name":"Undying","cooldown":0,"mana":240,"item":0,"itemcount":0},{"id":164,"realid":651,"type":2,"job":"Priest","name":"Insensibility Protector","cooldown":0,"mana":100,"item":0,"itemcount":0},{"id":165,"realid":645,"type":2,"job":"Priest","name":"Fresh Mind","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":166,"realid":642,"type":2,"job":"Priest","name":"Mightness","cooldown":0,"mana":240,"item":0,"itemcount":0},{"id":167,"realid":639,"type":2,"job":"Priest","name":"Insensibility Barrier","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":168,"realid":636,"type":2,"job":"Priest","name":"Calm Mind","cooldown":0,"mana":45,"item":0,"itemcount":0},{"id":169,"realid":633,"type":2,"job":"Priest","name":"Hardness","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":170,"realid":630,"type":2,"job":"Priest","name":"Insensibility Shield","cooldown":0,"mana":80,"item":0,"itemcount":0},{"id":171,"realid":627,"type":2,"job":"Priest","name":"Bright Mind","cooldown":0,"mana":30,"item":0,"itemcount":0},{"id":172,"realid":624,"type":2,"job":"Priest","name":"Strong","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":173,"realid":621,"type":2,"job":"Priest","name":"Insensibility Armor","cooldown":0,"mana":40,"item":0,"itemcount":0},{"id":174,"realid":615,"type":2,"job":"Priest","name":"Brave","cooldown":0,"mana":30,"item":0,"itemcount":0},{"id":175,"realid":612,"type":2,"job":"Priest","name":"Insensibility Shell","cooldown":0,"mana":20,"item":0,"itemcount":0},{"id":176,"realid":609,"type":2,"job":"Priest","name":"Resist All","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":177,"realid":606,"type":2,"job":"Priest","name":"Grace","cooldown":0,"mana":15,"item":0,"itemcount":0},{"id":178,"realid":603,"type":2,"job":"Priest","name":"Insensibility Skin","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":179,"realid":4,"type":2,"job":"Priest","name":"Strength","cooldown":0,"mana":10,"item":0,"itemcount":0},{"id":180,"realid":525,"type":2,"job":"Priest","name":"Cure Curse","cooldown":0,"mana":60,"item":0,"itemcount":0},{"id":181,"realid":535,"type":2,"job":"Priest","name":"Cure Disease","cooldown":0,"mana":120,"item":0,"itemcount":0},{"id":182,"realid":4,"type":3,"job":"Mage","name":"Summon Friend","cooldown":1,"mana":5,"item":0,"itemcount":0}]''')
+
+
+def _kof_normalize_name(value):
+    value = unicodedata.normalize("NFKD", str(value or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+class KofSkillCatalog:
+    def __init__(self, tracker_skills=None):
+        self.skills = [dict(row) for row in _KOF_SKILL_ROWS]
+        self.tracker_skills = tracker_skills or {}
+
+    def jobs(self):
+        return sorted({row["job"] for row in self.skills})
+
+    def by_job(self, job):
+        return [row for row in self.skills if row["job"].casefold() == str(job).casefold()]
+
+    def tracker_candidates(self, skill, class_id=None):
+        wanted_name = _kof_normalize_name(skill.get("name", ""))
+        suffix = f'{int(skill.get("realid", 0)) % 1000:03d}'
+        class_prefix = str(int(class_id)) if class_id else ""
+        found = []
+        for raw_id, entry in self.tracker_skills.items():
+            full_id = int(raw_id)
+            full_text = str(full_id)
+            if (full_text.endswith(suffix)
+                    and (not class_prefix or full_text.startswith(class_prefix))
+                    and _kof_normalize_name(entry.get("name", "")) == wanted_name):
+                found.append(full_id)
+        return sorted(set(found))
+
+
+class KofSkillBarStore:
+    """KOF SkillBar persistence; tracker_skill_id is an integration-only mapping."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(self.path))
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS kof_skillbar (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user TEXT NOT NULL,
+                skillid INTEGER NOT NULL,
+                skilltype INTEGER NOT NULL,
+                usetime INTEGER NOT NULL DEFAULT 0,
+                platform TEXT NOT NULL,
+                tracker_skill_id INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(user, skillid)
+            )
+        """)
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(kof_skillbar)")}
+        if "tracker_skill_id" not in columns:
+            self.db.execute("ALTER TABLE kof_skillbar ADD COLUMN tracker_skill_id INTEGER NOT NULL DEFAULT 0")
+        self.db.commit()
+
+    def list(self, user, platform):
+        rows = self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND platform=? ORDER BY skillid DESC",
+            (str(user), str(platform))
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def add(self, user, skill, tracker_skill_id, platform="MYKORETRO"):
+        # KOF duplicate semantics: same user + KOF Skill.Id, platform is not part of duplicate check.
+        existing = self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND skillid=? LIMIT 1",
+            (str(user), int(skill["id"]))
+        ).fetchone()
+        if existing:
+            return dict(existing), False
+        self.db.execute(
+            """INSERT INTO kof_skillbar
+               (user, skillid, skilltype, usetime, platform, tracker_skill_id)
+               VALUES (?, ?, ?, 0, ?, ?)""",
+            (str(user), int(skill["id"]), int(skill["type"]), str(platform), int(tracker_skill_id))
+        )
+        self.db.commit()
+        return dict(self.db.execute(
+            "SELECT * FROM kof_skillbar WHERE user=? AND skillid=? LIMIT 1",
+            (str(user), int(skill["id"]))
+        ).fetchone()), True
+
+    def remove(self, user, skill_id):
+        self.db.execute(
+            "DELETE FROM kof_skillbar WHERE user=? AND skillid=?",
+            (str(user), int(skill_id))
+        )
+        self.db.commit()
+
+    def record_use(self, user, skill_id, now_ms=None):
+        stamp = int(time.monotonic() * 1000) if now_ms is None else int(now_ms)
+        self.db.execute(
+            "UPDATE kof_skillbar SET usetime=? WHERE user=? AND skillid=?",
+            (stamp, str(user), int(skill_id))
+        )
+        self.db.commit()
+
+    def close(self):
+        self.db.close()
+
+
+def kof_skill_ready(skill, bar_entry, now_ms=None, wait_time=True):
+    now_ms = int(time.monotonic() * 1000) if now_ms is None else int(now_ms)
+    if int(skill.get("type", 0)) == 2 and not wait_time:
+        return True
+    cooldown_ms = int(skill.get("cooldown", 0)) * 1000
+    return cooldown_ms == 0 or now_ms > int(bar_entry.get("usetime", 0)) + cooldown_ms
+
+
+# KOF Mage: deliberately one shared MemberResistTime for Lightning/Flame/Glacier.
+_KOF_MAGE_RESIST_ORDER = (
+    ("lightning", "Immunity Lightning"),
+    ("flame", "Immunity Fire"),
+    ("glacier", "Immunity Cold"),
+)
+_KOF_MAGE_RESIST_INTERVAL_MS = 305000
+_KOF_MAGE_RESIST_RANGE = 30
+_KOF_MAGE_SUMMON_DISTANCE = 50
+
+
+def kof_mage_resist_cycle(enabled, member_resist_time_ms, now_ms,
+                          member_base_found, member_distance, is_self,
+                          has_skill, use_skill):
+    shared_time = int(member_resist_time_ms)
+    attempted = []
+    for option, skill_name in _KOF_MAGE_RESIST_ORDER:
+        if not enabled.get(option, False):
+            continue
+        if not int(now_ms) > shared_time + _KOF_MAGE_RESIST_INTERVAL_MS:
+            continue
+        if not (member_base_found or is_self):
+            continue
+        if not (float(member_distance) < _KOF_MAGE_RESIST_RANGE or is_self):
+            continue
+        if not has_skill(skill_name):
+            continue
+        attempted.append(skill_name)
+        if use_skill(skill_name):
+            shared_time = int(now_ms)
+    return shared_time, attempted
+
+
+def kof_mage_summon_friend_due(enabled, is_self, member_base_found, member_distance):
+    return bool(enabled and not is_self and (
+        not member_base_found or float(member_distance) > _KOF_MAGE_SUMMON_DISTANCE
+    ))
+
+
+def kof_rogue_party_minor_due(enabled, allowed_member, hp, max_hp, threshold):
+    if int(max_hp) <= 0:
+        return False
+    return bool(enabled and allowed_member and (int(hp) * 100 / int(max_hp)) <= int(threshold))
+
+
+def kof_priest_group_heal_due(enabled, allowed_member, hp, max_hp,
+                              threshold, party_count, required_members):
+    if int(max_hp) <= 0:
+        return False
+    return bool(
+        enabled and allowed_member
+        and (int(hp) * 100 / int(max_hp)) <= int(threshold)
+        and int(party_count) >= int(required_members)
+    )
+
+
+def kof_priest_cure_skills(enabled_curse, enabled_disease, cure_flag):
+    result = []
+    if enabled_curse and int(cure_flag) == 256:
+        result.append("Cure Curse")
+    if enabled_disease and int(cure_flag) in (257, 1, 65536):
+        result.append("Cure Disease")
+    return tuple(result)
+
 
 # --- core/state.py ---
 class GameState:
@@ -886,7 +1074,10 @@ class LiveAnalyzer:
         self.character = {}
         self.errors = []
 
-        skill_file = Path(__file__).resolve().parent / "data" / "skills.json"
+        root = Path(__file__).resolve().parent
+        skill_file = root / "data" / "skills.json"
+        if not skill_file.exists():
+            skill_file = root / "skills.json"
         self.skills = {}
         if skill_file.exists():
             with skill_file.open("r", encoding="utf-8") as f:
@@ -2481,16 +2672,96 @@ QHeaderView::section {
 """
 
 # --- interface/main_window.py ---
+
+# KOF potion selection order (Find* methods reverse these source arrays).
+# Automatic mode: Quest first, then ordinary HP/MP potions.
+_KOF_HP_QUEST = [910012000, 910001000, 900770000, 389060000, 910002000, 900780000, 389061000, 930664000, 910003000, 900790000, 389062000, 931786000, 930665000, 910004000, 899996000, 890229000, 810272000, 810269000, 810267000, 810265000, 399014000, 389063000, 910005000, 389064000]
+_KOF_HP_NORMAL = [389010000, 389011000, 389012000, 389013000, 389014000, 389015000]
+_KOF_MP_QUEST = [389082000, 399020000, 899997000, 910010000, 900820000, 389081000, 910009000, 900810000, 389080000, 910008000, 900800000, 389079000, 910007000, 389078000, 910006000]
+_KOF_MP_NORMAL = [389016000, 389017000, 389018000, 389019000, 389020000]
+_KOF_HP_IBEX = [900486000, 814679000, 811008000, 811006000, 810247000, 810189000, 800126000, 800124000, 389071000, 389070000]
+_KOF_MP_CRISIS = [900486000, 814679000, 811008000, 811006000, 900487000, 810248000, 810192000, 800127000, 800125000, 389072000]
+_KOF_HP_PREMIUM = [900817000, 389390000, 389330000, 389320000, 389310000]
+_KOF_MP_PREMIUM = [900818000, 389400000, 389360000, 389350000, 389340000]
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("KO_Tracker")
-        self.resize(1280, 800)
-        self.setMinimumSize(1000, 650)
-        self.setStyleSheet(STYLE)
+        # KOF benzeri kompakt, kullanıcının yeniden boyutlandırabildiği ana pencere.
+        # KOF Dispatcher ölçülerine yakın kompakt başlangıç; pencere yeniden boyutlandırılabilir.
+        self.resize(595, 589)
+        self.setMinimumSize(520, 500)
+        self.setStyleSheet(STYLE + """
+            QMainWindow { background: #e9edf2; }
+            QWidget {
+                background: #f4f6f8; color: #26384d;
+                font-family: Segoe UI; font-size: 9pt;
+            }
+            QFrame#Card {
+                background: #ffffff; border: 1px solid #b7c1cd;
+                border-radius: 3px;
+            }
+            QLabel#CardTitle, QLabel#Subtitle { color: #536579; font-size: 8pt; }
+            QLabel#CardValue { color: #203b5b; font-size: 18pt; font-weight: bold; }
+            QLabel#PageTitle { color: #203b5b; font-size: 14pt; font-weight: bold; }
+            QPushButton:disabled { background: #e2e6eb; color: #8a96a3; }
+            QFrame#KofSidebar {
+                background: #e4e9ef; border: 1px solid #aab6c4;
+                border-radius: 2px;
+            }
+            QFrame#TopBar {
+                background: #dce3ec; border: 1px solid #9eacbd;
+                border-radius: 3px;
+            }
+            QLabel#Logo { color: #203b5b; font-size: 14pt; font-weight: bold; }
+            QLabel#TopTitle { color: #26384d; font-size: 10pt; font-weight: bold; }
+            QLabel#TopStatus { color: #40556d; font-size: 8pt; }
+            QTabWidget#MainTabs::pane {
+                border: 1px solid #9eacbd; background: #f4f6f8; top: -1px;
+            }
+            QTabBar::tab {
+                background: #d9e0e8; color: #26384d; padding: 4px 5px;
+                margin-right: 1px; border: 1px solid #aab6c4;
+                border-bottom: none; min-width: 0; font-size: 8pt;
+            }
+            QTabBar::tab:selected {
+                background: #f4f6f8; color: #173b63;
+                border-color: #8295aa; font-weight: bold;
+            }
+            QTabBar::tab:hover { background: #e8edf3; color: #173b63; }
+            QGroupBox {
+                background: #f7f8fa; border: 1px solid #aab6c4;
+                border-radius: 3px; margin-top: 10px; padding: 7px;
+                color: #26384d; font-weight: bold;
+            }
+            QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }
+            QPushButton {
+                background: #e2e8ef; color: #20364f;
+                border: 1px solid #9eacbd; border-radius: 3px;
+                padding: 5px 10px;
+            }
+            QPushButton:hover { background: #d3dfec; border-color: #718ba8; }
+            QPushButton:pressed { background: #c3d2e2; }
+            QLineEdit, QComboBox, QTableWidget, QPlainTextEdit, QTextEdit {
+                background: #ffffff; color: #202b38;
+                border: 1px solid #aab6c4; border-radius: 2px;
+                selection-background-color: #315b86;
+            }
+            QHeaderView::section {
+                background: #dce3ec; color: #26384d;
+                border: 1px solid #b7c1cd; padding: 5px;
+            }
+        """)
 
         self.capture_service = None
         self.native_live_analyzer = LiveAnalyzer()
+        self.kof_skill_catalog = KofSkillCatalog(self.native_live_analyzer.skills)
+        self.kof_skillbar_store = KofSkillBarStore(
+            Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
+        )
+        self.kof_skillbar_platform = "MYKORETRO"
         self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
@@ -2510,75 +2781,138 @@ class MainWindow(QMainWindow):
         )
         self.auto_loot_collected_count = 0
 
+
         central = QWidget()
         self.setCentralWidget(central)
         root = QHBoxLayout(central)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        root.setContentsMargins(2, 2, 2, 2)
+        root.setSpacing(3)
 
-        self.sidebar = QFrame()
-        self.sidebar.setObjectName("Sidebar")
-        self.sidebar.setFixedWidth(225)
-        side = QVBoxLayout(self.sidebar)
-        side.setContentsMargins(15, 25, 15, 18)
-        side.setSpacing(9)
-
-        logo = QLabel("KO_TRACKER")
-        logo.setObjectName("Logo")
-        side.addWidget(logo)
-
-        subtitle = QLabel("KNIGHT ONLINE CONTROL")
-        subtitle.setObjectName("Subtitle")
-        side.addWidget(subtitle)
-        side.addSpacing(30)
-
-        pages = [
-            ("Ã¢ËœÂ°   Genel BakÃ„Â±Ã…Å¸", self.dashboard_page),
-            ("Ã¢â€“Â£   Paket Ã„Â°zleme", self.packet_page),
-            ("Ã¢Å¡â€   Karakter / SavaÃ…Å¸", self.character_page),
-            ("Ã¢Å¡â„¢   Otomasyon", self.automation_page),
+        self.page_widgets = {}
+        self.page_titles = [
+            "Genel Bakış", "Paket İzleme", "Karakter / Savaş", "Beceriler",
+            "Saldırı", "Loot", "Survival", "Party", "Geliştirici"
         ]
+        page_factories = [
+            self.dashboard_page, self.packet_page, self.character_page,
+            self.skills_page, self.automation_page, self.loot_page,
+            self.survival_page, self.party_page, self.developer_page
+        ]
+        for page_index, factory in enumerate(page_factories):
+            self.page_widgets[page_index] = factory()
 
-        self.stack = QStackedWidget()
-        self.nav_buttons = []
-
-        for index, (name, page_func) in enumerate(pages):
-            button = QPushButton(name)
-            button.setObjectName("Nav")
-            button.setCheckable(True)
-            button.clicked.connect(
-                lambda checked=False, i=index: self.change_page(i)
-            )
-            side.addWidget(button)
-            self.nav_buttons.append(button)
-            self.stack.addWidget(page_func())
-
-        side.addStretch()
-
-        version = QLabel("KO_Tracker  |  Ã„Â°lk sÃƒÂ¼rÃƒÂ¼m")
-        version.setObjectName("Subtitle")
-        side.addWidget(version)
-
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(28, 22, 28, 24)
-        content_layout.addWidget(self.stack)
-
+        # Sol kontrol/oturum paneli: KOF Dispatcher'in sol sütunu gibi.
+        self.sidebar = QFrame()
+        self.sidebar.setObjectName("KofSidebar")
+        self.sidebar.setFixedWidth(272)
+        sidebar_layout = QVBoxLayout(self.sidebar)
+        sidebar_layout.setContentsMargins(5, 5, 5, 5)
+        sidebar_layout.setSpacing(4)
+        brand = QLabel("KO_TRACKER")
+        brand.setObjectName("Logo")
+        sidebar_layout.addWidget(brand)
+        self.top_page_title = QLabel("Genel")
+        self.top_page_title.setObjectName("TopTitle")
+        sidebar_layout.addWidget(self.top_page_title)
+        self.top_connection_status = QLabel("● GODOT İSTEMCİSİ BEKLENİYOR")
+        self.top_connection_status.setObjectName("TopStatus")
+        self.top_connection_status.setWordWrap(True)
+        sidebar_layout.addWidget(self.top_connection_status)
+        sidebar_scroll = QScrollArea()
+        sidebar_scroll.setWidgetResizable(True)
+        sidebar_scroll.setFrameShape(QFrame.NoFrame)
+        sidebar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        sidebar_scroll.setWidget(self.page_widgets[0])
+        sidebar_layout.addWidget(sidebar_scroll, 1)
         root.addWidget(self.sidebar)
-        root.addWidget(content, 1)
 
-        self.change_page(0)
+        # Sağ sütun: KOF'taki gibi tek katmanlı yedi ana sekme.
+        self.category_tabs = QTabWidget()
+        self.category_tabs.setObjectName("MainTabs")
+        self.category_tabs.setDocumentMode(False)
+        self.category_tabs.setMovable(False)
+        self.category_tabs.setMinimumWidth(0)
+        self.category_pages = {
+            "Genel": [2],
+            "Saldırı": [4, 3],
+            "Party": [7],
+            "Tedarik": [5],
+            "Araçlar": [1],
+            "Diğer": [6],
+            "Developer": [8],
+        }
+        self.page_locations = {}
+        self.category_indices = {}
+        for category, page_indices in self.category_pages.items():
+            page = QWidget()
+            page_layout = QVBoxLayout(page)
+            page_layout.setContentsMargins(3, 3, 3, 3)
+            page_layout.setSpacing(4)
+            content = QWidget()
+            content_layout = QVBoxLayout(content)
+            content_layout.setContentsMargins(0, 0, 0, 0)
+            content_layout.setSpacing(5)
+            for page_index in page_indices:
+                panel = self.page_widgets[page_index]
+                panel.setMinimumWidth(0)
+                content_layout.addWidget(panel)
+                self.page_locations[page_index] = self.category_tabs.count()
+            content_layout.addStretch(1)
+            scroll = QScrollArea(page)
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+            scroll.setWidget(content)
+            page_layout.addWidget(scroll)
+            self.category_indices[category] = self.category_tabs.count()
+            self.category_tabs.addTab(page, category)
+        self.category_tabs.currentChanged.connect(self._on_main_tab_changed)
+        root.addWidget(self.category_tabs, 1)
+
+        self.change_page(2)
         self.loot_panel_timer = QTimer(self)
         self.loot_panel_timer.setInterval(500)
         self.loot_panel_timer.timeout.connect(self.update_auto_loot_panel)
         self.loot_panel_timer.start()
         self.update_auto_loot_panel()
         QTimer.singleShot(1500, self.send_bridge_ping)
+        self.kof_party_snapshot = []
+        self.kof_party_snapshot_command_id = None
+        self.kof_party_pending = {}
+        self.kof_party_last_action = 0.0
+        self.kof_party_resist_times = {}
+        self.kof_party_skill_cooldowns = {}
+        self.kof_last_class_id = 0
+        self.kof_party_timer = QTimer(self)
+        self.kof_party_timer.setInterval(1000)
+        self.kof_party_timer.timeout.connect(self.request_kof_party_snapshot)
+        self.survival_snapshot_command_id = None
+        self.survival_pending = {}
+        self.survival_last_action_at = 0.0
+        self.survival_last_snapshot = {}
+        self.survival_timer = QTimer(self)
+        self.survival_timer.setInterval(2000)
+        self.survival_timer.timeout.connect(self.request_survival_snapshot)
 
     def change_page(self, index):
-        self.stack.setCurrentIndex(index)
-        for i, button in enumerate(self.nav_buttons):
-            button.setChecked(i == index)
+        if index not in self.page_locations:
+            return
+        tab_index = self.page_locations[index]
+        if self.category_tabs.currentIndex() != tab_index:
+            self.category_tabs.setCurrentIndex(tab_index)
+        self._set_active_page_title(index)
+
+    def _set_active_page_title(self, index):
+        if 0 <= index < len(self.page_titles):
+            self.top_page_title.setText(self.page_titles[index])
+
+    def _on_main_tab_changed(self, tab_index):
+        if tab_index < 0:
+            return
+        category = self.category_tabs.tabText(tab_index)
+        page_indices = self.category_pages.get(category, [])
+        if page_indices:
+            self._set_active_page_title(page_indices[0])
 
     def page_container(self, title, description):
         page = QWidget()
@@ -2617,23 +2951,23 @@ class MainWindow(QMainWindow):
 
     def dashboard_page(self):
         page, layout = self.page_container(
-            "Genel BakÃ„Â±Ã…Å¸",
-            "Knight Online oturumunun anlÃ„Â±k durumunu buradan takip edeceÃ„Å¸iz."
+            "Genel Bakış",
+            "Knight Online oturumunun anlık durumunu buradan takip edeceğiz."
         )
 
-        cards = QHBoxLayout()
-        cards.setSpacing(14)
+        cards = QVBoxLayout()
+        cards.setSpacing(5)
         cards.addWidget(self.make_card(
-            "BAÃ„ÂLANTI", "Bekleniyor", "HenÃƒÂ¼z baÃ„Å¸lantÃ„Â± kurulmadÃ„Â±"
+            "BAĞLANTI", "Bekleniyor", "Henüz bağlantı kurulmadı"
         ))
         cards.addWidget(self.make_card(
-            "KARAKTER", "Ã¢â‚¬â€", "Karakter bilgisi bekleniyor"
+            "KARAKTER", "—", "Karakter bilgisi bekleniyor"
         ))
         cards.addWidget(self.make_card(
-            "HEDEF", "Ã¢â‚¬â€", "Aktif hedef bulunmuyor"
+            "HEDEF", "—", "Aktif hedef bulunmuyor"
         ))
         cards.addWidget(self.make_card(
-            "PAKET", "0", "Bu oturumda iÃ…Å¸lenen paket"
+            "PAKET", "0", "Bu oturumda işlenen paket"
         ))
         layout.addLayout(cards)
 
@@ -2647,11 +2981,11 @@ class MainWindow(QMainWindow):
         status_layout.setContentsMargins(18, 18, 18, 18)
 
         for text in [
-            "Ã¢â‚¬Â¢  Paket yakalama motoru: HazÃ„Â±r",
-            "Ã¢â‚¬Â¢  Protokol analiz motoru: HazÃ„Â±r",
-            "Ã¢â‚¬Â¢  Karakter takip modÃƒÂ¼lÃƒÂ¼: HazÃ„Â±r",
-            "Ã¢â‚¬Â¢  SavaÃ…Å¸ takip modÃƒÂ¼lÃƒÂ¼: HazÃ„Â±r",
-            "Ã¢â‚¬Â¢  Veri tabanÃ„Â±: HenÃƒÂ¼z baÃ„Å¸lanmadÃ„Â±",
+            "•  Paket yakalama motoru: Hazır",
+            "•  Protokol analiz motoru: Hazır",
+            "•  Karakter takip modülü: Hazır",
+            "•  Savaş takip modülü: Hazır",
+            "•  Veri tabanı: Henüz bağlanmadı",
         ]:
             label = QLabel(text)
             label.setStyleSheet("color:#aebbd0;padding:5px;")
@@ -2663,22 +2997,22 @@ class MainWindow(QMainWindow):
 
     def packet_page(self):
         page, layout = self.page_container(
-            "Paket Ã„Â°zleme",
-            "Chrome ÃƒÂ¼zerinden gelen ve giden oyun paketlerini canlÃ„Â± izle."
+            "Paket İzleme",
+            "Chrome üzerinden gelen ve giden oyun paketlerini canlı izle."
         )
 
         controls = QHBoxLayout()
 
-        self.start_button = QPushButton("Ã¢â€“Â¶  YAKALAMAYI BAÃ…ÂLAT")
+        self.start_button = QPushButton("▶  YAKALAMAYI BAŞLAT")
         self.start_button.setObjectName("Action")
         self.start_button.clicked.connect(self.start_capture)
 
-        self.stop_button = QPushButton("Ã¢â€“Â   DURDUR")
+        self.stop_button = QPushButton("■  DURDUR")
         self.stop_button.setObjectName("Stop")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop_capture)
 
-        self.capture_status = QLabel("HazÃ„Â±r - Yakalama baÃ…Å¸latÃ„Â±lmadÃ„Â±")
+        self.capture_status = QLabel("Hazır - Yakalama başlatılmadı")
         self.capture_status.setStyleSheet("color:#aebbd0;")
 
         controls.addWidget(self.start_button)
@@ -2689,7 +3023,7 @@ class MainWindow(QMainWindow):
 
         self.packet_table = QTableWidget(0, 5)
         self.packet_table.setHorizontalHeaderLabels([
-            "Zaman", "YÃƒÂ¶n", "Opcode", "Uzunluk", "Paket Ã„Â°ÃƒÂ§eriÃ„Å¸i"
+            "Zaman", "Yön", "Opcode", "Uzunluk", "Paket İçeriği"
         ])
         self.packet_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Stretch
@@ -2723,7 +3057,7 @@ class MainWindow(QMainWindow):
 
         self.start_button.setEnabled(False)
         self.stop_button.setEnabled(True)
-        self.capture_status.setText("BaÃ…Å¸latÃ„Â±lÃ„Â±yor...")
+        self.capture_status.setText("Başlatılıyor...")
 
         self.capture_service = CaptureService(self)
         self.capture_service.packet_received.connect(self.add_packet)
@@ -2747,7 +3081,7 @@ class MainWindow(QMainWindow):
     def capture_finished(self):
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
-        if self.capture_status.text() != "BaÃ„Å¸lantÃ„Â± kurulamadÃ„Â±":
+        if self.capture_status.text() != "Bağlantı kurulamadı":
             self.capture_status.setText("Yakalama durduruldu")
 
     def add_packet(self, item):
@@ -2853,6 +3187,27 @@ class MainWindow(QMainWindow):
 
         result = self.native_live_analyzer.process_native_payload(payload, direction)
         self.update_native_display(result)
+        if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
+            character = result.get("character") or {}
+            class_id = int(character.get("class", 0) or 0)
+            if class_id > 0 and class_id != self.kof_last_class_id:
+                self.kof_last_class_id = class_id
+                class_prefix = str(class_id)
+                job_by_prefix = {
+                    "101": "Warrior", "105": "Warrior", "106": "Warrior",
+                    "201": "Warrior", "205": "Warrior", "206": "Warrior",
+                    "102": "Rogue", "107": "Rogue", "108": "Rogue",
+                    "202": "Rogue", "207": "Rogue", "208": "Rogue",
+                    "103": "Mage", "109": "Mage", "110": "Mage",
+                    "203": "Mage", "209": "Mage", "210": "Mage",
+                    "104": "Priest", "111": "Priest", "112": "Priest",
+                    "204": "Priest", "211": "Priest", "212": "Priest",
+                }
+                detected_job = job_by_prefix.get(class_prefix)
+                if detected_job and self.kof_job_combo.currentText() != detected_job:
+                    self.kof_job_combo.setCurrentText(detected_job)
+                else:
+                    self.refresh_kof_tracker_ids()
         self.native_packet_count += 1
         self.packet_count += 1
 
@@ -2991,8 +3346,8 @@ class MainWindow(QMainWindow):
 
     def character_page(self):
         page, layout = self.page_container(
-            "Karakter ve SavaÃ…Å¸",
-            "CanlÃ„Â± yakalanan oyun paketlerinden ÃƒÂ§ÃƒÂ¶zÃƒÂ¼mlenen karakter ve hedef bilgileri."
+            "Karakter ve Savaş",
+            "Canlı yakalanan oyun paketlerinden çözümlenen karakter ve hedef bilgileri."
         )
 
         cards = QHBoxLayout()
@@ -3035,7 +3390,7 @@ class MainWindow(QMainWindow):
         self.character_info.setWordWrap(True)
         layout.addWidget(self.character_info)
 
-        self.combat_info = QLabel("HenÃƒÂ¼z hedef veya hasar verisi yok.")
+        self.combat_info = QLabel("Henüz hedef veya hasar verisi yok.")
         self.combat_info.setObjectName("Card")
         self.combat_info.setStyleSheet(
             "background:#1a222e; padding:16px; color:#c5d0df;"
@@ -3080,24 +3435,24 @@ class MainWindow(QMainWindow):
             loot_grid.addLayout(cell, row, column)
             self._loot_panel_labels[title] = value
 
-        loot_metric("Otomatik Loot", "Kapal?", 0, 0)
-        loot_metric("Aktif sand?k", "-", 0, 1)
-        loot_metric("Kuyruktaki sand?k", "0", 1, 0)
-        loot_metric("Bekleyen i?lem", "Yok", 1, 1)
-        loot_metric("Toplanan e?ya", "0", 2, 0)
-        loot_metric("Tamamlanan sand?k", "0", 2, 1)
+        loot_metric("Otomatik Loot", "Kapalı", 0, 0)
+        loot_metric("Aktif sandık", "-", 0, 1)
+        loot_metric("Kuyruktaki sandık", "0", 1, 0)
+        loot_metric("Bekleyen işlem", "Yok", 1, 1)
+        loot_metric("Toplanan eşya", "0", 2, 0)
+        loot_metric("Tamamlanan sandık", "0", 2, 1)
 
-        loot_metric("YÃ¶neticiye gelen olay", "0", 3, 0)
-        loot_metric("Kutu durumlarÄ±", "Yok", 3, 1)
+        loot_metric("Yöneticiye gelen olay", "0", 3, 0)
+        loot_metric("Kutu durumları", "Yok", 3, 1)
         layout.addWidget(loot_panel)
 
-        loot_title = QLabel("YER EÃ…ÂYALARI / LOOT TAKÃ„Â°BÃ„Â°")
+        loot_title = QLabel("YER EŞYALARI / LOOT TAKİBİ")
         loot_title.setObjectName("CardTitle")
         layout.addWidget(loot_title)
 
         self.loot_table = QTableWidget(0, 5)
         self.loot_table.setHorizontalHeaderLabels([
-            "Zaman", "Ã„Â°Ã…Å¸lem", "SandÃ„Â±k ID", "EÃ…Å¸ya ID", "Miktar / Detay"
+            "Zaman", "İşlem", "Sandık ID", "Eşya ID", "Miktar / Detay"
         ])
         self.loot_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.loot_table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -3133,8 +3488,8 @@ class MainWindow(QMainWindow):
             self.mp_value.setText(f"{mp} / {max_mp}")
             self.exp_value.setText(str(exp))
 
-            self.hp_detail.setText("Can puanÃ„Â±")
-            self.mp_detail.setText("Mana puanÃ„Â±")
+            self.hp_detail.setText("Can puanı")
+            self.mp_detail.setText("Mana puanı")
             self.exp_detail.setText(f"Maksimum: {max_exp}")
 
             name = character.get("name", "Bilinmiyor")
@@ -3165,7 +3520,7 @@ class MainWindow(QMainWindow):
                 f"HEDEF ID: {target.get('id', '?')}\n"
                 f"Hedef HP: {hp} / {maximum}\n"
                 f"Bu hedefe toplam hasar: {summary['total_damage']}\n"
-                f"VuruÃ…Å¸ sayÃ„Â±sÃ„Â±: {summary['hit_count']}"
+                f"Vuruş sayısı: {summary['hit_count']}"
             )
 
         events = result.get("events", [])
@@ -3190,7 +3545,7 @@ class MainWindow(QMainWindow):
 
         if events and not character and not target:
             self.capture_status.setText(
-                f"Paket ÃƒÂ§ÃƒÂ¶zÃƒÂ¼mlendi: {len(events)} olay"
+                f"Paket çözümlendi: {len(events)} olay"
             )
 
 
@@ -3205,10 +3560,10 @@ class MainWindow(QMainWindow):
         pending = snapshot.get("pending_action") or {}
 
         if pending.get("type") == "open_bundle":
-            pending_text = f"Sand?k a?ma: {pending.get('bundle_id')}"
+            pending_text = f"Sandık açma: {pending.get('bundle_id')}"
         elif pending.get("type") == "get_item":
             pending_text = (
-                f"E?ya alma: {pending.get('item_id')} "
+                f"Eşya alma: {pending.get('item_id')} "
                 f"(Slot: {pending.get('slot')})"
             )
         else:
@@ -3229,14 +3584,14 @@ class MainWindow(QMainWindow):
         ) or "Yok"
 
         values = {
-            "YÃ¶neticiye gelen olay": str(snapshot.get("events_seen", 0)),
-            "Kutu durumlarÄ±": states_text,
-            "Otomatik Loot": "A??k" if snapshot.get("enabled") else "Kapal?",
-            "Aktif sand?k": str(active_id) if active_id is not None else "-",
-            "Kuyruktaki sand?k": str(snapshot.get("queued", 0)),
-            "Bekleyen i?lem": pending_text,
-            "Toplanan e?ya": str(self.auto_loot_collected_count),
-            "Tamamlanan sand?k": str(completed),
+            "Yöneticiye gelen olay": str(snapshot.get("events_seen", 0)),
+            "Kutu durumları": states_text,
+            "Otomatik Loot": "Açık" if snapshot.get("enabled") else "Kapalı",
+            "Aktif sandık": str(active_id) if active_id is not None else "-",
+            "Kuyruktaki sandık": str(snapshot.get("queued", 0)),
+            "Bekleyen işlem": pending_text,
+            "Toplanan eşya": str(self.auto_loot_collected_count),
+            "Tamamlanan sandık": str(completed),
         }
 
         for key, value in values.items():
@@ -3255,11 +3610,11 @@ class MainWindow(QMainWindow):
         action = ""
 
         if event_type == "loot_drop":
-            action = "SandÃ„Â±k dÃƒÂ¼Ã…Å¸tÃƒÂ¼"
-            detail = f"Yarat?k ID: {event.get('mob_id', '?')}"
+            action = "Sandık düştü"
+            detail = f"Yaratık ID: {event.get('mob_id', '?')}"
 
         elif event_type == "bundle_open_request":
-            action = "SandÃ„Â±k aÃƒÂ§Ã„Â±lÃ„Â±yor"
+            action = "Sandık açılıyor"
 
         elif event_type == "bundle_contents":
             slots = event.get("slots", [])
@@ -3272,7 +3627,7 @@ class MainWindow(QMainWindow):
                     continue
 
                 self._insert_loot_row(
-                    "SandÃ„Â±k iÃƒÂ§eriÃ„Å¸i",
+                    "Sandık içeriği",
                     bundle_id,
                     slot_item,
                     str(amount)
@@ -3281,25 +3636,25 @@ class MainWindow(QMainWindow):
 
             if not added:
                 self._insert_loot_row(
-                    "SandÃ„Â±k iÃƒÂ§eriÃ„Å¸i",
+                    "Sandık içeriği",
                     bundle_id,
                     "",
-                    f"Bo? veya sonu?: {event.get('result', '?')}"
+                    f"Boş veya sonuç: {event.get('result', '?')}"
                 )
             return
 
         elif event_type == "item_get_request":
-            action = "EÃ…Å¸ya alÃ„Â±nÃ„Â±yor"
+            action = "Eşya alınıyor"
             item_id = event.get("item_id", "")
 
         elif event_type == "item_get_result":
             result_code = event.get("result", "?")
-            action = "EÃ…Å¸ya alÃ„Â±ndÃ„Â±" if result_code == 1 else "E?ya alma sonucu"
+            action = "Eşya alındı" if result_code == 1 else "Eşya alma sonucu"
             item_id = event.get("item_id", "")
             detail = (
                 f"Miktar: {event.get('amount', '?')} | "
                 f"Gold: {event.get('total_gold', '?')} | "
-                f"Sonu?: {result_code}"
+                f"Sonuç: {result_code}"
             )
 
         else:
@@ -3328,19 +3683,325 @@ class MainWindow(QMainWindow):
 
         table.scrollToBottom()
 
+
     def automation_page(self):
         page, layout = self.page_container(
-            "Otomasyon",
-            "Otomasyon modÃƒÂ¼llerinin yapÃ„Â±landÃ„Â±rma ve kontrol alanÃ„Â±."
+            "Saldırı",
+            "Hedef tarama ve otomatik PvE/PvP kontrolü. Beceri ve parti ayarları kendi sekmelerindedir."
         )
-
-        self.bridge_status = QLabel("HTTP koprusu: Hazir - mesaj bekleniyor")
+        self.bridge_status = QLabel("HTTP köprüsü: Hazır - mesaj bekleniyor")
         self.bridge_status.setObjectName("Card")
-        self.bridge_status.setStyleSheet(
-            "background:#1a222e;padding:12px;color:#aebbd0;"
-        )
+        self.bridge_status.setStyleSheet("background:#1a222e;padding:12px;color:#aebbd0;")
         layout.addWidget(self.bridge_status)
+        # Godot istemcisinde salt-okunur hedef tarama istegi.
+        target_box = QFrame()
+        target_box.setObjectName("Card")
+        target_layout = QVBoxLayout(target_box)
+        target_layout.setContentsMargins(16, 14, 16, 14)
+        target_layout.setSpacing(8)
 
+        target_title = QLabel("Hedef Tarama (salt-okunur)")
+        target_title.setObjectName("CardTitle")
+        target_layout.addWidget(target_title)
+
+        target_controls = QHBoxLayout()
+        target_mode_label = QLabel("Mod:")
+        self.target_scan_mode = QComboBox()
+        self.target_scan_mode.addItem("PvE — en yakin uygun yaratik", "pve")
+        self.target_scan_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
+        self.target_scan_button = QPushButton("HEDEFI TARA")
+        self.target_scan_button.setObjectName("Action")
+        self.target_scan_button.clicked.connect(self.request_target_scan)
+        target_controls.addWidget(target_mode_label)
+        target_controls.addWidget(self.target_scan_mode, 1)
+        target_controls.addWidget(self.target_scan_button)
+        target_layout.addLayout(target_controls)
+
+        self.target_scan_status = QLabel(
+            "Tarama yalnizca hedef adayini raporlar; hedef secmez, hareket etmez "
+            "ve oyun paketi gondermez. Godot tarafinda target_scan destegi gerekir."
+        )
+        self.target_scan_status.setObjectName("Subtitle")
+        self.target_scan_status.setWordWrap(True)
+        target_layout.addWidget(self.target_scan_status)
+        layout.addWidget(target_box)
+
+        # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
+        combat_box = QFrame()
+        combat_box.setObjectName("Card")
+        combat_layout = QVBoxLayout(combat_box)
+        combat_layout.setContentsMargins(16, 14, 16, 14)
+        combat_layout.setSpacing(8)
+
+        combat_title = QLabel("Otomatik PvE Saldiri")
+        combat_title.setObjectName("CardTitle")
+        combat_layout.addWidget(combat_title)
+
+        self.auto_combat_checkbox = QCheckBox(
+            "Otomatik hedef secimi ve saldiri"
+        )
+        self.auto_combat_checkbox.setChecked(False)
+        self.auto_combat_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_checkbox)
+
+        self.auto_combat_mode = QComboBox()
+        self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
+        self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
+        self.auto_combat_mode.currentIndexChanged.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.auto_combat_mode)
+
+        self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
+        self.stay_in_place_checkbox.setChecked(False)
+        self.stay_in_place_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        combat_layout.addWidget(self.stay_in_place_checkbox)
+
+        self.auto_combat_status = QLabel(
+            "Kapali. Mod secimine gore PvE'de yaratik veya PvP'de dusman oyuncu "
+            "secilir. PvP acikken PvE hedefe geri donulmez. 'Yerinde kal' "
+            "aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
+        )
+        self.auto_combat_status.setObjectName("Subtitle")
+        self.auto_combat_status.setWordWrap(True)
+        combat_layout.addWidget(self.auto_combat_status)
+        layout.addWidget(combat_box)
+
+        layout.addStretch()
+        return page
+
+    def skills_page(self):
+        page, layout = self.page_container(
+            "Beceriler",
+            "KOF beceri kataloğu ve karakterin beceri çubuğu. Kullanım Godot istemcisinin normal beceri yolundan geçer."
+        )
+        # Godot istemcisinin normal skill-use yolunu kullanan tek seferlik beceri istegi.
+        skill_box = QFrame()
+        skill_box.setObjectName("Card")
+        skill_layout = QVBoxLayout(skill_box)
+        skill_layout.setContentsMargins(16, 14, 16, 14)
+        skill_layout.setSpacing(8)
+        skill_title = QLabel("Manuel Beceri Kullanimi")
+        skill_title.setObjectName("CardTitle")
+        skill_layout.addWidget(skill_title)
+        self.skill_107515_button = QPushButton("107515 — 3 OK BECERISINI KULLAN")
+        self.skill_107515_button.setObjectName("Action")
+        self.skill_107515_button.clicked.connect(self.request_skill_107515)
+        skill_layout.addWidget(self.skill_107515_button)
+        self.skill_107515_status = QLabel(
+            "Secili hedefe, Godot istemcisinin normal beceri kontrolu ve gonderim yolu kullanilarak istek gonderir."
+        )
+        self.skill_107515_status.setObjectName("Subtitle")
+        self.skill_107515_status.setWordWrap(True)
+        skill_layout.addWidget(self.skill_107515_status)
+        layout.addWidget(skill_box)
+
+        # KOF beceri cubugu: sinif katalugu + karaktere ait secili beceriler.
+        kof_box = QFrame()
+        kof_box.setObjectName("Card")
+        kof_layout = QVBoxLayout(kof_box)
+        kof_layout.setContentsMargins(16, 14, 16, 14)
+        kof_layout.setSpacing(8)
+        kof_title = QLabel("KOF Beceri Yonetimi")
+        kof_title.setObjectName("CardTitle")
+        kof_layout.addWidget(kof_title)
+
+        kof_row = QHBoxLayout()
+        self.kof_job_combo = QComboBox()
+        self.kof_job_combo.addItems(self.kof_skill_catalog.jobs())
+        self.kof_job_combo.currentIndexChanged.connect(self.refresh_kof_skill_choices)
+        self.kof_skill_combo = QComboBox()
+        self.kof_skill_combo.currentIndexChanged.connect(self.refresh_kof_tracker_ids)
+        self.kof_tracker_id_combo = QComboBox()
+        self.kof_add_skill_button = QPushButton("BECERI CUBUGUNA EKLE")
+        self.kof_add_skill_button.setObjectName("Action")
+        self.kof_add_skill_button.clicked.connect(self.add_kof_skill_to_bar)
+        kof_row.addWidget(self.kof_job_combo, 1)
+        kof_row.addWidget(self.kof_skill_combo, 2)
+        kof_row.addWidget(self.kof_tracker_id_combo, 1)
+        kof_row.addWidget(self.kof_add_skill_button)
+        kof_layout.addLayout(kof_row)
+
+        self.kof_skillbar_combo = QComboBox()
+        self.kof_remove_skill_button = QPushButton("SECILIYI KALDIR")
+        self.kof_remove_skill_button.clicked.connect(self.remove_kof_skill_from_bar)
+        self.kof_use_skill_button = QPushButton("GODOT NORMAL YOLUYLA KULLAN")
+        self.kof_use_skill_button.setObjectName("Action")
+        self.kof_use_skill_button.clicked.connect(self.request_kof_skill_from_bar)
+        kof_actions = QHBoxLayout()
+        kof_actions.addWidget(self.kof_skillbar_combo, 1)
+        kof_actions.addWidget(self.kof_remove_skill_button)
+        kof_actions.addWidget(self.kof_use_skill_button)
+        kof_layout.addLayout(kof_actions)
+
+        self.kof_skillbar_status = QLabel(
+            "KOF skillbar mantigi tek dosyaya tasindi. KOF RealId, Tracker tam skill ID'si degildir; "
+            "birden fazla aday varsa tam ID acikca secilmelidir."
+        )
+        self.kof_skillbar_status.setObjectName("Subtitle")
+        self.kof_skillbar_status.setWordWrap(True)
+        kof_layout.addWidget(self.kof_skillbar_status)
+        layout.addWidget(kof_box)
+        self.refresh_kof_skill_choices()
+        self.refresh_kof_skillbar()
+
+        layout.addStretch()
+        return page
+
+    def party_page(self):
+        page, layout = self.page_container(
+            "Parti Yönetimi",
+            "Priest, Rogue ve Mage parti destek rutinleri. Minor ayrı bir parti özelliği olarak kalır."
+        )
+        # KOF party support settings; all actions are delegated to Godot.
+        party_box = QFrame()
+        party_box.setObjectName("Card")
+        party_layout = QVBoxLayout(party_box)
+        party_layout.setContentsMargins(16, 14, 16, 14)
+        party_layout.setSpacing(7)
+        party_title = QLabel("KOF Parti Destek Otomasyonu")
+        party_title.setObjectName("CardTitle")
+        party_layout.addWidget(party_title)
+        self.kof_party_enabled = QCheckBox("KOF parti destek rutinlerini etkinlestir")
+        self.kof_party_enabled.setChecked(False)
+        self.kof_party_enabled.toggled.connect(self.toggle_kof_party_automation)
+        party_layout.addWidget(self.kof_party_enabled)
+        self.kof_party_allowed = QLineEdit()
+        self.kof_party_allowed.setPlaceholderText(
+            "Izinli parti uyeleri (virgulle ayir); bos birakilirsa herkes"
+        )
+        party_layout.addWidget(self.kof_party_allowed)
+
+        party_options = QGridLayout()
+        self.kof_party_heal_enabled = QCheckBox("Priest: Parti Heal")
+        self.kof_party_group_heal_enabled = QCheckBox("Priest: Group Heal")
+        self.kof_party_cure_enabled = QCheckBox("Priest: Cure Curse")
+        self.kof_party_minor_enabled = QCheckBox("Rogue: Party Minor")
+        self.kof_party_pull_enabled = QCheckBox("Mage: Summon Friend")
+        self.kof_party_lightning = QCheckBox("Mage: Lightning Resist")
+        self.kof_party_fire = QCheckBox("Mage: Fire Resist")
+        self.kof_party_cold = QCheckBox("Mage: Cold Resist")
+        for index, widget in enumerate((
+            self.kof_party_heal_enabled, self.kof_party_group_heal_enabled,
+            self.kof_party_cure_enabled, self.kof_party_minor_enabled,
+            self.kof_party_pull_enabled, self.kof_party_lightning,
+            self.kof_party_fire, self.kof_party_cold
+        )):
+            party_options.addWidget(widget, index // 2, index % 2)
+        party_layout.addLayout(party_options)
+
+        party_thresholds = QHBoxLayout()
+        self.kof_party_heal_threshold = QComboBox()
+        self.kof_party_heal_threshold.addItems([str(v) for v in (20, 30, 40, 50, 60, 70, 80, 90)])
+        self.kof_party_heal_threshold.setCurrentText("70")
+        self.kof_party_group_threshold = QComboBox()
+        self.kof_party_group_threshold.addItems([str(v) for v in (20, 30, 40, 50, 60, 70, 80, 90)])
+        self.kof_party_group_threshold.setCurrentText("60")
+        self.kof_party_group_count = QComboBox()
+        self.kof_party_group_count.addItems([str(v) for v in range(2, 9)])
+        self.kof_party_group_count.setCurrentText("3")
+        self.kof_party_heal_skill = QComboBox()
+        self.kof_party_heal_skill.addItem("Complete Healing (varsayilan)", "Complete Healing")
+        heal_names = sorted({
+            str(entry.get("name", ""))
+            for entry in self.native_live_analyzer.skills.values()
+            if "heal" in _kof_normalize_name(entry.get("name", ""))
+        })
+        for heal_name in heal_names:
+            if _kof_normalize_name(heal_name) != "completehealing":
+                self.kof_party_heal_skill.addItem(heal_name, heal_name)
+        party_thresholds.addWidget(QLabel("Heal %"))
+        party_thresholds.addWidget(self.kof_party_heal_threshold)
+        party_thresholds.addWidget(QLabel("Group %"))
+        party_thresholds.addWidget(self.kof_party_group_threshold)
+        party_thresholds.addWidget(QLabel("Uye"))
+        party_thresholds.addWidget(self.kof_party_group_count)
+        party_thresholds.addWidget(self.kof_party_heal_skill, 1)
+        party_layout.addLayout(party_thresholds)
+        self.kof_party_status = QLabel("Kapali. Canli parti verisi Godot istemcisinden okunur.")
+        self.kof_party_status.setObjectName("Subtitle")
+        self.kof_party_status.setWordWrap(True)
+        party_layout.addWidget(self.kof_party_status)
+        layout.addWidget(party_box)
+
+
+        layout.addStretch()
+        return page
+
+    def survival_page(self):
+        page, layout = self.page_container(
+            "Survival",
+            "HP ve MP iksirleri birbirinden bağımsızdır. Genie kullanılmaz; Minor parti desteğinden ayrıdır."
+        )
+        # Independent HP/MP potion automation (not Genie; Minor remains separate).
+        survival_box = QFrame()
+        survival_box.setObjectName("Card")
+        survival_layout = QVBoxLayout(survival_box)
+        survival_layout.setContentsMargins(16, 14, 16, 14)
+        survival_layout.setSpacing(8)
+        survival_title = QLabel("Otomatik HP / MP Pot")
+        survival_title.setObjectName("CardTitle")
+        survival_layout.addWidget(survival_title)
+
+        survival_controls = QGridLayout()
+        self.survival_hp_enabled = QCheckBox("HP iksiri")
+        self.survival_mp_enabled = QCheckBox("MP iksiri")
+        self.survival_hp_threshold = QComboBox()
+        self.survival_mp_threshold = QComboBox()
+        for control in (self.survival_hp_threshold, self.survival_mp_threshold):
+            control.addItems([str(v) for v in range(10, 101, 5)])
+            control.setCurrentText("75" if control is self.survival_hp_threshold else "25")
+        self.survival_hp_type = QComboBox()
+        self.survival_hp_type.addItems(["Otomatik", "Quest HP Potion", "Standart", "Water of favors", "Water of grace", "Water of love", "Water of life", "Holy water", "Water of Ibexs", "Premium Potion HP"])
+        self.survival_mp_type = QComboBox()
+        self.survival_mp_type.addItems(["Otomatik", "Quest MP Potion", "Standart", "Potion of Soul", "Potion of Wisdom", "Potion of Sagacity", "Potion of Intelligence", "Potion of Spirit", "Potion of Crisis", "Premium Potion MP"])
+        survival_controls.addWidget(self.survival_hp_enabled, 0, 0)
+        survival_controls.addWidget(QLabel("HP alt sınır %"), 0, 1)
+        survival_controls.addWidget(self.survival_hp_threshold, 0, 2)
+        survival_controls.addWidget(self.survival_hp_type, 0, 3)
+        survival_controls.addWidget(self.survival_mp_enabled, 1, 0)
+        survival_controls.addWidget(QLabel("MP alt sınır %"), 1, 1)
+        survival_controls.addWidget(self.survival_mp_threshold, 1, 2)
+        survival_controls.addWidget(self.survival_mp_type, 1, 3)
+        survival_layout.addLayout(survival_controls)
+        self.survival_hp_enabled.toggled.connect(self.toggle_survival_automation)
+        self.survival_mp_enabled.toggled.connect(self.toggle_survival_automation)
+        self.survival_status = QLabel("Kapalı. KOF varsayılanları: HP %75, MP %25; kontrol aralığı 2 saniye.")
+        self.survival_status.setObjectName("Subtitle")
+        self.survival_status.setWordWrap(True)
+        survival_layout.addWidget(self.survival_status)
+        layout.addWidget(survival_box)
+
+        layout.addStretch()
+        return page
+
+    def loot_page(self):
+        page, layout = self.page_container(
+            "Loot Yönetimi",
+            "Yerdeki eşya ve sandık olaylarının takibi. Loot ayarları saldırı ve parti kontrollerine karıştırılmaz."
+        )
+        self.auto_loot_checkbox = QCheckBox("Otomatik loot olaylarını ve eylem kuyruğunu etkinleştir")
+        self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
+        self.auto_loot_checkbox.toggled.connect(self.set_auto_loot_enabled)
+        layout.addWidget(self.auto_loot_checkbox)
+        self.auto_loot_status = QLabel(
+            "Etkinleştirildiğinde uygun loot olayları izlenir. Gerçek oyun sonucu ayrıca doğrulanmalıdır."
+        )
+        self.auto_loot_status.setObjectName("Subtitle")
+        self.auto_loot_status.setWordWrap(True)
+        layout.addWidget(self.auto_loot_status)
+        layout.addStretch()
+        return page
+
+    def developer_page(self):
+        page, layout = self.page_container(
+            "Geliştirici Araçları",
+            "Tek seferlik tanılama ve manuel test kontrolleri. Günlük otomasyon ayarlarından ayrı tutulur."
+        )
         # Tek seferlik manuel 0x24 sandık açma denemesi.
         manual_box = QFrame()
         manual_box.setObjectName("Card")
@@ -3401,168 +4062,369 @@ class MainWindow(QMainWindow):
         raw_layout.addWidget(self.raw_packet_status)
         layout.addWidget(raw_box)
 
-        # Godot istemcisinde salt-okunur hedef tarama istegi.
-        target_box = QFrame()
-        target_box.setObjectName("Card")
-        target_layout = QVBoxLayout(target_box)
-        target_layout.setContentsMargins(16, 14, 16, 14)
-        target_layout.setSpacing(8)
-
-        target_title = QLabel("Hedef Tarama (salt-okunur)")
-        target_title.setObjectName("CardTitle")
-        target_layout.addWidget(target_title)
-
-        target_controls = QHBoxLayout()
-        target_mode_label = QLabel("Mod:")
-        self.target_scan_mode = QComboBox()
-        self.target_scan_mode.addItem("PvE — en yakin uygun yaratik", "pve")
-        self.target_scan_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
-        self.target_scan_button = QPushButton("HEDEFI TARA")
-        self.target_scan_button.setObjectName("Action")
-        self.target_scan_button.clicked.connect(self.request_target_scan)
-        target_controls.addWidget(target_mode_label)
-        target_controls.addWidget(self.target_scan_mode, 1)
-        target_controls.addWidget(self.target_scan_button)
-        target_layout.addLayout(target_controls)
-
-        self.target_scan_status = QLabel(
-            "Tarama yalnizca hedef adayini raporlar; hedef secmez, hareket etmez "
-            "ve oyun paketi gondermez. Godot tarafinda target_scan destegi gerekir."
-        )
-        self.target_scan_status.setObjectName("Subtitle")
-        self.target_scan_status.setWordWrap(True)
-        target_layout.addWidget(self.target_scan_status)
-        layout.addWidget(target_box)
-
-        # Godot istemcisinin normal skill-use yolunu kullanan tek seferlik beceri istegi.
-        skill_box = QFrame()
-        skill_box.setObjectName("Card")
-        skill_layout = QVBoxLayout(skill_box)
-        skill_layout.setContentsMargins(16, 14, 16, 14)
-        skill_layout.setSpacing(8)
-        skill_title = QLabel("Manuel Beceri Kullanimi")
-        skill_title.setObjectName("CardTitle")
-        skill_layout.addWidget(skill_title)
-        self.skill_107515_button = QPushButton("107515 — 3 OK BECERISINI KULLAN")
-        self.skill_107515_button.setObjectName("Action")
-        self.skill_107515_button.clicked.connect(self.request_skill_107515)
-        skill_layout.addWidget(self.skill_107515_button)
-        self.skill_107515_status = QLabel(
-            "Secili hedefe, Godot istemcisinin normal beceri kontrolu ve gonderim yolu kullanilarak istek gonderir."
-        )
-        self.skill_107515_status.setObjectName("Subtitle")
-        self.skill_107515_status.setWordWrap(True)
-        skill_layout.addWidget(self.skill_107515_status)
-        layout.addWidget(skill_box)
-
-        # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
-        combat_box = QFrame()
-        combat_box.setObjectName("Card")
-        combat_layout = QVBoxLayout(combat_box)
-        combat_layout.setContentsMargins(16, 14, 16, 14)
-        combat_layout.setSpacing(8)
-
-        combat_title = QLabel("Otomatik PvE Saldiri")
-        combat_title.setObjectName("CardTitle")
-        combat_layout.addWidget(combat_title)
-
-        self.auto_combat_checkbox = QCheckBox(
-            "Otomatik hedef secimi ve saldiri"
-        )
-        self.auto_combat_checkbox.setChecked(False)
-        self.auto_combat_checkbox.toggled.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.auto_combat_checkbox)
-
-        self.auto_combat_mode = QComboBox()
-        self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
-        self.auto_combat_mode.addItem("PvP — en yakin dusman oyuncu", "pvp")
-        self.auto_combat_mode.currentIndexChanged.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.auto_combat_mode)
-
-        self.stay_in_place_checkbox = QCheckBox("Yerinde kal")
-        self.stay_in_place_checkbox.setChecked(False)
-        self.stay_in_place_checkbox.toggled.connect(
-            self.send_auto_combat_settings
-        )
-        combat_layout.addWidget(self.stay_in_place_checkbox)
-
-        self.auto_combat_status = QLabel(
-            "Kapali. Mod secimine gore PvE'de yaratik veya PvP'de dusman oyuncu "
-            "secilir. PvP acikken PvE hedefe geri donulmez. 'Yerinde kal' "
-            "aciksa yaklasma yapilmaz; yalnizca menzilde saldirilir."
-        )
-        self.auto_combat_status.setObjectName("Subtitle")
-        self.auto_combat_status.setWordWrap(True)
-        combat_layout.addWidget(self.auto_combat_status)
-        layout.addWidget(combat_box)
-
-        modules = [
-            ("Otomatik SaldÃ„Â±rÃ„Â±", "Hedefe saldÃ„Â±rÃ„Â± kontrolÃƒÂ¼"),
-            ("Otomatik YaratÃ„Â±k Arama", "Uygun hedefleri tarama"),
-            ("Otomatik Loot", "Yerdeki eÃ…Å¸yalarÃ„Â± toplama"),
-            ("Otomatik Pot / Skill", "HP, MP ve yetenek takibi"),
-            ("Parti YÃƒÂ¶netimi", "Parti ÃƒÂ¼yelerini takip etme"),
-            ("Ãƒâ€¡oklu Karakter", "Birden fazla karakteri yÃƒÂ¶netme"),
-        ]
-
-        grid = QGridLayout()
-        grid.setSpacing(14)
-
-        for i, (title, detail) in enumerate(modules):
-            card = QFrame()
-            card.setObjectName("Card")
-            box = QVBoxLayout(card)
-            box.setContentsMargins(16, 14, 16, 14)
-            box.setSpacing(6)
-
-            name = QLabel(title)
-            name.setObjectName("CardTitle")
-            name.setWordWrap(True)
-
-            status = QLabel("HazÃ„Â±rlanÃ„Â±yor")
-            status.setStyleSheet(
-                "font-size:14px;font-weight:bold;color:#58a6ff;"
-            )
-
-            info = QLabel(detail)
-            info.setObjectName("Subtitle")
-            info.setWordWrap(True)
-
-            box.addWidget(name)
-            box.addWidget(status)
-            box.addWidget(info)
-
-            if title == "Otomatik Loot":
-                self.auto_loot_checkbox = QCheckBox(
-                    "Otomatik loot olaylarını ve eylem kuyruğunu etkinleştir"
-                )
-                self.auto_loot_checkbox.setChecked(self.auto_loot_enabled)
-                self.auto_loot_checkbox.toggled.connect(
-                    self.set_auto_loot_enabled
-                )
-                box.addWidget(self.auto_loot_checkbox)
-
-                self.auto_loot_status = QLabel(
-                    "Etkinleştirildiğinde uygun loot olayları tarayıcı köprüsüne "
-                    "tekil adaptör komutu olarak gönderilir. Sayaç/kuyruk "
-                    "senkronizasyonu henüz doğrulanmamıştır."
-                )
-                self.auto_loot_status.setObjectName("Subtitle")
-                self.auto_loot_status.setWordWrap(True)
-                box.addWidget(self.auto_loot_status)
-
-            grid.addWidget(card, i // 2, i % 2)
-
-        layout.addLayout(grid)
         layout.addStretch()
         return page
 
+    def _kof_profile_key(self):
+        character = self.native_live_analyzer.state.character or {}
+        return str(character.get("id") or character.get("name") or "default")
+
+    def refresh_kof_skill_choices(self, *_args):
+        if not hasattr(self, "kof_skill_combo"):
+            return
+        self.kof_skill_combo.clear()
+        job = self.kof_job_combo.currentText()
+        for skill in self.kof_skill_catalog.by_job(job):
+            label = f'{skill["name"]} | RealId {skill["realid"]} | CD {skill["cooldown"]}s'
+            self.kof_skill_combo.addItem(label, skill["id"])
+        self.refresh_kof_tracker_ids()
+
+    def refresh_kof_tracker_ids(self, *_args):
+        if not hasattr(self, "kof_tracker_id_combo"):
+            return
+        self.kof_tracker_id_combo.clear()
+        skill_id = self.kof_skill_combo.currentData()
+        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
+        if not skill:
+            return
+        character = self.native_live_analyzer.state.character or {}
+        class_id = int(character.get("class", 0) or 0)
+        candidates = self.kof_skill_catalog.tracker_candidates(skill, class_id)
+        for full_id in candidates:
+            self.kof_tracker_id_combo.addItem(str(full_id), full_id)
+        if not candidates:
+            self.kof_tracker_id_combo.addItem("Tracker ID eslesmesi yok", 0)
+
+    def refresh_kof_skillbar(self):
+        if not hasattr(self, "kof_skillbar_combo"):
+            return
+        self.kof_skillbar_combo.clear()
+        rows = self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        )
+        for row in rows:
+            skill = next((item for item in self.kof_skill_catalog.skills
+                          if item["id"] == row["skillid"]), None)
+            name = skill["name"] if skill else f'KOF Skill {row["skillid"]}'
+            label = f'{name} | Tracker {row["tracker_skill_id"]} | Type {row["skilltype"]}'
+            self.kof_skillbar_combo.addItem(label, row["skillid"])
+
+    def add_kof_skill_to_bar(self):
+        skill_id = self.kof_skill_combo.currentData()
+        tracker_id = self.kof_tracker_id_combo.currentData()
+        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
+        if not skill or not tracker_id:
+            self.kof_skillbar_status.setText(
+                "Bu beceri icin kesin Tracker ID eslesmesi yok. ID'yi otomatik tahmin etmiyorum."
+            )
+            return
+        row, added = self.kof_skillbar_store.add(
+            self._kof_profile_key(), skill, int(tracker_id), self.kof_skillbar_platform
+        )
+        self.refresh_kof_skillbar()
+        self.kof_skillbar_status.setText(
+            "KOF skillbar kaydi eklendi." if added else
+            "Bu KOF becerisi skillbar'da zaten kayitli; KOF duplicate davranisi korundu."
+        )
+
+    def remove_kof_skill_from_bar(self):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            return
+        self.kof_skillbar_store.remove(self._kof_profile_key(), int(skill_id))
+        self.refresh_kof_skillbar()
+        self.kof_skillbar_status.setText("Secili beceri skillbar'dan kaldirildi.")
+
+    def request_kof_skill_from_bar(self):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            self.kof_skillbar_status.setText("Once skillbar'a bir beceri ekle.")
+            return
+        row = next((item for item in self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        ) if item["skillid"] == int(skill_id)), None)
+        if not row or int(row.get("tracker_skill_id", 0)) <= 0:
+            self.kof_skillbar_status.setText("Secili becerinin Tracker ID eslesmesi eksik.")
+            return
+        target_id = getattr(self, "last_scanned_target_id", None)
+        if target_id is None:
+            target = self.native_live_analyzer.state.target or {}
+            target_id = target.get("id")
+        if target_id is None:
+            target_id = -1
+        payload = {"skill_id": int(row["tracker_skill_id"]), "target_id": int(target_id)}
+        command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        self.kof_party_pending[command_id] = {
+            "skill_id": int(row["tracker_skill_id"]),
+            "kof_skill_id": int(row["skillid"]),
+            "skill_name": str((self.native_live_analyzer.skills.get(
+                str(row["tracker_skill_id"]), {}
+            ) or {}).get("name", "KOF skill")),
+            "target_id": int(target_id),
+            "member_name": "manual"
+        }
+        self.kof_skillbar_status.setText(
+            f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
+        )
+        print(f"[KOF SKILLBAR] Komut kuyruga alindi: {command_id} | {payload}")
+
+    def toggle_kof_party_automation(self, enabled):
+        if enabled:
+            self.kof_party_timer.start()
+            self.request_kof_party_snapshot()
+            self.kof_party_status.setText("Etkin. Godot parti snapshot'i bekleniyor...")
+        else:
+            self.kof_party_timer.stop()
+            self.kof_party_status.setText("Kapali.")
+
+    def request_kof_party_snapshot(self):
+        if (hasattr(self, "kof_party_enabled")
+                and self.kof_party_enabled.isChecked()
+                and self.kof_party_snapshot_command_id is None):
+            self.kof_party_snapshot_command_id = self.tracker_server.enqueue_command(
+                "party_snapshot", {}
+            )
+
+    def _kof_find_tracker_skill(self, job, skill_name):
+        character = self.native_live_analyzer.state.character or {}
+        class_id = int(character.get("class", 0) or 0)
+        if class_id <= 0:
+            return None
+        wanted = _kof_normalize_name(skill_name)
+        candidates = [
+            int(raw_id) for raw_id, entry in self.native_live_analyzer.skills.items()
+            if str(raw_id).startswith(str(class_id))
+            and _kof_normalize_name(entry.get("name", "")) == wanted
+        ]
+        return candidates[0] if len(candidates) == 1 else None
+
+    def _kof_enqueue_party_skill(self, skill_name, member, now):
+        job = self.kof_job_combo.currentText()
+        skill_id = self._kof_find_tracker_skill(job, skill_name)
+        if not skill_id or now - self.kof_party_last_action < 0.20:
+            return False
+        rows = [row for row in self.kof_skill_catalog.by_job(job)
+                if _kof_normalize_name(row.get("name")) == _kof_normalize_name(skill_name)]
+        if rows:
+            cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
+        else:
+            game_skill = self.native_live_analyzer.skills.get(str(skill_id), {})
+            cooldown = int(game_skill.get("cooldown", 0)) / 10.0
+        if cooldown and now - self.kof_party_skill_cooldowns.get(skill_id, 0.0) < cooldown:
+            return False
+        target_id = int(member.get("id", -1))
+        if target_id < 0:
+            return False
+        payload = {"skill_id": int(skill_id), "target_id": target_id}
+        command_id = self.tracker_server.enqueue_command("skill_use", payload)
+        self.kof_party_pending[command_id] = {
+            "skill_id": int(skill_id),
+            "kof_skill_id": int(rows[0]["id"]) if rows else None,
+            "skill_name": skill_name,
+            "target_id": target_id, "member_name": str(member.get("name", ""))
+        }
+        self.kof_party_skill_cooldowns[skill_id] = now
+        self.kof_party_last_action = now
+        self.kof_party_status.setText(
+            f'{skill_name} istegi Godot kuyruguna eklendi: {member.get("name", target_id)}'
+        )
+        return True
+
+    def _process_kof_party_snapshot(self, details):
+        members = details.get("members", [])
+        if not isinstance(members, list):
+            return
+        self.kof_party_snapshot = members
+        if not self.kof_party_enabled.isChecked():
+            return
+        now = time.monotonic()
+        job = self.kof_job_combo.currentText()
+        party_count = len(members)
+        heal_limit = int(self.kof_party_heal_threshold.currentText())
+        group_limit = int(self.kof_party_group_threshold.currentText())
+        group_count = int(self.kof_party_group_count.currentText())
+        for member in members:
+            if not isinstance(member, dict):
+                continue
+            member_name = str(member.get("name", ""))
+            allowed_names = {
+                value.strip().casefold()
+                for value in self.kof_party_allowed.text().split(",")
+                if value.strip()
+            }
+            if allowed_names and member_name.casefold() not in allowed_names:
+                continue
+            hp, max_hp = int(member.get("hp", 0)), int(member.get("max_hp", 0))
+            if max_hp <= 0:
+                continue
+            percent = round(hp * 100.0 / max_hp)
+            is_self = bool(member.get("is_self", False))
+            member_id = int(member.get("id", -1))
+            if job == "Priest":
+                if not is_self and self.kof_party_heal_enabled.isChecked() and percent <= heal_limit:
+                    heal_name = str(self.kof_party_heal_skill.currentData() or "Complete Healing")
+                    if self._kof_enqueue_party_skill(heal_name, member, now):
+                        return
+                if (not is_self and self.kof_party_group_heal_enabled.isChecked()
+                        and percent <= group_limit and party_count >= group_count):
+                    for name in ("Group Complete Healing", "Group Massive Healing"):
+                        if self._kof_enqueue_party_skill(name, member, now):
+                            return
+                if (self.kof_party_cure_enabled.isChecked()
+                        and bool(member.get("suffer_etc", False))):
+                    if self._kof_enqueue_party_skill("Cure Curse", member, now):
+                        return
+            elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
+                if percent <= heal_limit:
+                    char = self.native_live_analyzer.state.character or {}
+                    class_id = int(char.get("class", 0) or 0)
+                    minor_id = int(str(class_id) + "705") if class_id > 0 else 0
+                    entry = self.native_live_analyzer.skills.get(str(minor_id), {})
+                    if minor_id and "minor" in _kof_normalize_name(entry.get("name", "")):
+                        if now - self.kof_party_skill_cooldowns.get(minor_id, 0.0) >= 0.03:
+                            command_id = self.tracker_server.enqueue_command(
+                                "skill_use", {"skill_id": minor_id, "target_id": member_id}
+                            )
+                            self.kof_party_pending[command_id] = {
+                                "skill_id": minor_id, "skill_name": "Minor Healing",
+                                "target_id": member_id, "member_name": str(member.get("name", ""))
+                            }
+                            self.kof_party_skill_cooldowns[minor_id] = now
+                            self.kof_party_last_action = now
+                            return
+            elif job == "Mage":
+                distance = member.get("distance")
+                base_found = bool(member.get("base_found", False))
+                if (not is_self and self.kof_party_pull_enabled.isChecked()
+                        and (not base_found or (distance is not None and float(distance) > 50.0))):
+                    if self._kof_enqueue_party_skill("Summon Friend", member, now):
+                        return
+                if (self.kof_party_lightning.isChecked() or self.kof_party_fire.isChecked()
+                        or self.kof_party_cold.isChecked()):
+                    key = str(member_id)
+                    last_resist = self.kof_party_resist_times.get(key, 0.0)
+                    if now - last_resist >= 305.0 and (
+                        is_self or (base_found and distance is not None and float(distance) < 30.0)
+                    ):
+                        for enabled, name in (
+                            (self.kof_party_lightning.isChecked(), "Immunity Lightning"),
+                            (self.kof_party_fire.isChecked(), "Immunity Fire"),
+                            (self.kof_party_cold.isChecked(), "Immunity Cold")
+                        ):
+                            if enabled and self._kof_enqueue_party_skill(name, member, now):
+                                self.kof_party_resist_times[key] = now
+                                return
+        self.kof_party_status.setText(f"Parti izleniyor: {party_count} uye | {job} | uygun eylem yok.")
 
 
+    def toggle_survival_automation(self, _checked=False):
+        enabled = (
+            hasattr(self, "survival_hp_enabled")
+            and (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked())
+        )
+        if enabled:
+            if not self.survival_timer.isActive():
+                self.survival_timer.start()
+            self.request_survival_snapshot()
+        else:
+            self.survival_timer.stop()
+            self.survival_snapshot_command_id = None
+            self.survival_pending.clear()
+            if hasattr(self, "survival_status"):
+                self.survival_status.setText("Kapalı. HP/MP otomasyonu devre dışı; Minor bağımsız çalışır.")
+
+    def request_survival_snapshot(self):
+        if not (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()):
+            return
+        if self.survival_snapshot_command_id is not None:
+            return
+        command_id = self.tracker_server.enqueue_command("survival_snapshot")
+        self.survival_snapshot_command_id = command_id
+
+    def _select_survival_potion(self, kind, inventory):
+        if kind == "hp":
+            mode = self.survival_hp_type.currentText()
+            automatic = _KOF_HP_QUEST + _KOF_HP_NORMAL
+            choices = {
+                "Quest HP Potion": _KOF_HP_QUEST,
+                "Standart": _KOF_HP_NORMAL,
+                "Water of favors": [389014000],
+                "Water of grace": [389013000],
+                "Water of love": [389012000],
+                "Water of life": [389011000],
+                "Holy water": [389010000],
+                "Water of Ibexs": _KOF_HP_IBEX,
+                "Premium Potion HP": _KOF_HP_PREMIUM,
+            }
+        else:
+            mode = self.survival_mp_type.currentText()
+            automatic = _KOF_MP_QUEST + _KOF_MP_NORMAL
+            choices = {
+                "Quest MP Potion": _KOF_MP_QUEST,
+                "Standart": _KOF_MP_NORMAL,
+                "Potion of Soul": [389020000],
+                "Potion of Wisdom": [389019000],
+                "Potion of Sagacity": [389018000],
+                "Potion of Intelligence": [389017000],
+                "Potion of Spirit": [389016000],
+                "Potion of Crisis": _KOF_MP_CRISIS,
+                "Premium Potion MP": _KOF_MP_PREMIUM,
+            }
+        priority = automatic if mode == "Otomatik" else choices.get(mode, automatic)
+        for item_id in priority:
+            if int(inventory.get(int(item_id), 0)) > 0:
+                return int(item_id)
+        return 0
+
+    def _process_survival_snapshot(self, details):
+        if not isinstance(details, dict):
+            return
+        self.survival_last_snapshot = details
+        hp, max_hp = int(details.get("hp", 0)), int(details.get("max_hp", 0))
+        mp, max_mp = int(details.get("mp", 0)), int(details.get("max_mp", 0))
+        raw_items = details.get("inventory", [])
+        inventory = {}
+        if isinstance(raw_items, list):
+            for row in raw_items:
+                if isinstance(row, dict):
+                    item_id = int(row.get("id", 0))
+                    count = int(row.get("count", 0))
+                    if item_id > 0 and count > 0:
+                        inventory[item_id] = count
+        if max_hp <= 0 or max_mp <= 0:
+            self.survival_status.setText("Karakter HP/MP verisi hazır değil; iksir kullanımı yapılmadı.")
+            return
+        hp_pct = round(hp * 100.0 / max_hp)
+        mp_pct = round(mp * 100.0 / max_mp)
+        actions = []
+        if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
+            item_id = self._select_survival_potion("hp", inventory)
+            if item_id:
+                actions.append(("HP", item_id, hp_pct))
+        if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
+            item_id = self._select_survival_potion("mp", inventory)
+            if item_id:
+                actions.append(("MP", item_id, mp_pct))
+        if not actions:
+            missing = []
+            if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
+                missing.append("HP iksiri envanterde yok")
+            if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
+                missing.append("MP iksiri envanterde yok")
+            self.survival_status.setText(
+                f"HP %{hp_pct} | MP %{mp_pct} | " + (", ".join(missing) if missing else "Eşik altında değil.")
+            )
+            return
+        now = time.monotonic()
+        if self.survival_pending or now - self.survival_last_action_at < 1.8:
+            return
+        kind, item_id, percent = actions[0]
+        command_id = self.tracker_server.enqueue_command("tracker_use_item", {"item_id": item_id})
+        self.survival_pending[command_id] = {"kind": kind, "item_id": item_id}
+        self.survival_last_action_at = now
+        self.survival_status.setText(
+            f"{kind} %{percent} | İksir {item_id} seçildi; Godot normal istemci kuyruğu bekleniyor."
+        )
 
     def send_raw_packet(self):
         """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
@@ -3944,7 +4806,7 @@ class MainWindow(QMainWindow):
                     )
                     if target_id in (None, "", -1):
                         self.target_scan_status.setText(
-                            f"{details.get('mode', '?').upper()} tarama tamamlandi: "
+                            f"{details.get('mode', '?').upper()} tarama tamamlandı: "
                             "gecerli hedef bulunamadi."
                         )
                     else:
@@ -3958,14 +4820,79 @@ class MainWindow(QMainWindow):
                     )
                 self.target_scan_button.setEnabled(True)
 
+        if command_type == "survival_snapshot":
+            self.survival_snapshot_command_id = None
+            if success:
+                self._process_survival_snapshot(message.get("details") or {})
+            elif hasattr(self, "survival_status"):
+                self.survival_status.setText("HP/MP snapshot alınamadı: " + str(detail))
+
+        if command_type == "tracker_use_item":
+            pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
+            if hasattr(self, "survival_status") and pending:
+                if success:
+                    self.survival_status.setText(
+                        f"{pending['kind']} iksiri {pending['item_id']} Godot beceri kuyruğuna kabul edildi; "
+                        "oyun içi kullanım sonucu ayrıca doğrulanmalı."
+                    )
+                else:
+                    self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
+
+        if command_type == "party_snapshot":
+            self.kof_party_snapshot_command_id = None
+            if success:
+                self._process_kof_party_snapshot(message.get("details") or {})
+            elif hasattr(self, "kof_party_status"):
+                self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
+
+        if message.get("type") == "command_timeout":
+            if command_type == "party_snapshot":
+                self.kof_party_snapshot_command_id = None
+            if command_type == "survival_snapshot":
+                self.survival_snapshot_command_id = None
+            if command_type == "tracker_use_item":
+                timed_out_item = self.survival_pending.pop(str(message.get("command_id", "")), None)
+                if timed_out_item and hasattr(self, "survival_status"):
+                    self.survival_status.setText("İksir komutu zaman aşımına uğradı; tekrar denenecek.")
+            timed_out = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
+            if timed_out:
+                self.kof_party_skill_cooldowns.pop(int(timed_out["skill_id"]), None)
+                if timed_out["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times.pop(str(timed_out["target_id"]), None)
+                if hasattr(self, "kof_skillbar_status") and timed_out.get("member_name") == "manual":
+                    self.kof_skillbar_status.setText("Godot beceri komutu zaman asimina ugradi.")
+
         if command_type == "skill_use":
             details = message.get("details") or {}
+            pending = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
+            if pending and success:
+                skill_id = int(pending["skill_id"])
+                if pending.get("kof_skill_id") is not None:
+                    self.kof_skillbar_store.record_use(
+                        self._kof_profile_key(), int(pending["kof_skill_id"])
+                    )
+                if pending["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times[str(pending["target_id"])] = time.monotonic()
+                if hasattr(self, "kof_skillbar_status") and pending.get("member_name") == "manual":
+                    self.kof_skillbar_status.setText(
+                        "Godot beceri istegini kabul etti; oyun ici cast sonucu ayrica dogrulanmali."
+                    )
+            elif pending:
+                self.kof_party_skill_cooldowns.pop(int(pending["skill_id"]), None)
+                if pending["skill_name"] in (
+                    "Immunity Lightning", "Immunity Fire", "Immunity Cold"
+                ):
+                    self.kof_party_resist_times.pop(str(pending["target_id"]), None)
             if hasattr(self, "skill_107515_status"):
                 if success:
                     self.skill_107515_status.setText(
                         f"Kuyruga alindi | Beceri: {details.get('skill_id', 107515)} | "
                         f"Mob: {details.get('target_id', '?')} | "
-                        f"Sira: {details.get('queue_size', '?')}"
+                        f"Sıra: {details.get('queue_size', '?')}"
                     )
                 else:
                     self.skill_107515_status.setText(
@@ -4079,6 +5006,9 @@ class MainWindow(QMainWindow):
 
         if self.tracker_server is not None:
             self.tracker_server.close()
+
+        if hasattr(self, "kof_skillbar_store"):
+            self.kof_skillbar_store.close()
 
         print("[KO_TRACKER] Sunucular kapatildi.")
         event.accept()
