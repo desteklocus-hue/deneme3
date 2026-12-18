@@ -3033,6 +3033,7 @@ class MainWindow(QMainWindow):
         self.kof_party_pending = {}
         self.kof_party_last_action = 0.0
         self.kof_party_resist_times = {}
+        self.kof_party_buff_attempts = {}
         self.kof_party_skill_cooldowns = {}
         self.kof_last_class_id = 0
         self.kof_party_timer = QTimer(self)
@@ -4175,6 +4176,7 @@ class MainWindow(QMainWindow):
         self.kof_party_group_heal_enabled = QCheckBox("Priest: Group Heal")
         self.kof_party_cure_enabled = QCheckBox("Priest: Cure Curse")
         self.kof_party_cure_disease_enabled = QCheckBox("Priest: Cure Disease")
+        self.kof_party_hp_buff_enabled = QCheckBox("Priest: HP buff")
         self.kof_party_ac_enabled = QCheckBox("Priest: AC")
         self.kof_party_mind_enabled = QCheckBox("Priest: Mind / Resist")
         self.kof_party_strength_enabled = QCheckBox("Priest: Strength")
@@ -4186,13 +4188,50 @@ class MainWindow(QMainWindow):
         for index, widget in enumerate((
             self.kof_party_heal_enabled, self.kof_party_group_heal_enabled,
             self.kof_party_cure_enabled, self.kof_party_cure_disease_enabled,
-            self.kof_party_ac_enabled, self.kof_party_mind_enabled,
-            self.kof_party_strength_enabled, self.kof_party_minor_enabled,
+            self.kof_party_hp_buff_enabled, self.kof_party_ac_enabled,
+            self.kof_party_mind_enabled, self.kof_party_strength_enabled,
+            self.kof_party_minor_enabled,
             self.kof_party_pull_enabled, self.kof_party_lightning,
             self.kof_party_fire, self.kof_party_cold
         )):
             party_options.addWidget(widget, index // 2, index % 2)
         party_layout.addLayout(party_options)
+
+        buff_select_row = QHBoxLayout()
+        self.kof_party_hp_buff_skill = QComboBox()
+        self.kof_party_ac_skill = QComboBox()
+        self.kof_party_mind_skill = QComboBox()
+        buff_skill_names = {
+            "hp": {"grace", "brave", "strong", "hardness", "mightness", "heapness", "massiveness", "undying", "imposingness"},
+            "ac": {"insensibilityskin", "insensibilityshell", "insensibilityarmor", "insensibilityshield", "insensibilitybarrier", "insensibilityprotector", "insensibilitypeel", "insensibilityguard"},
+            "mind": {"resistall", "brightmind", "calmmind", "freshmind"},
+        }
+        for raw_id, entry in self.native_live_analyzer.skills.items():
+            skill_name = str(entry.get("name", ""))
+            normalized = _kof_normalize_name(skill_name)
+            if normalized in buff_skill_names["hp"]:
+                self.kof_party_hp_buff_skill.addItem(skill_name, skill_name)
+            if normalized in buff_skill_names["ac"]:
+                self.kof_party_ac_skill.addItem(skill_name, skill_name)
+            if normalized in buff_skill_names["mind"]:
+                self.kof_party_mind_skill.addItem(skill_name, skill_name)
+        for combo, default_name in (
+            (self.kof_party_hp_buff_skill, "Grace"),
+            (self.kof_party_ac_skill, "Insensibility Skin"),
+            (self.kof_party_mind_skill, "Resist All"),
+        ):
+            index = next((i for i in range(combo.count())
+                          if _kof_normalize_name(combo.itemData(i) or combo.itemText(i))
+                          == _kof_normalize_name(default_name)), -1)
+            if index >= 0:
+                combo.setCurrentIndex(index)
+        buff_select_row.addWidget(QLabel("HP buff:"))
+        buff_select_row.addWidget(self.kof_party_hp_buff_skill, 1)
+        buff_select_row.addWidget(QLabel("AC:"))
+        buff_select_row.addWidget(self.kof_party_ac_skill, 1)
+        buff_select_row.addWidget(QLabel("Mind:"))
+        buff_select_row.addWidget(self.kof_party_mind_skill, 1)
+        party_layout.addLayout(buff_select_row)
 
         party_thresholds = QHBoxLayout()
         self.kof_party_heal_threshold = QComboBox()
@@ -4684,10 +4723,11 @@ class MainWindow(QMainWindow):
                         and bool(member.get("suffer_hp", False))):
                     if self._kof_enqueue_party_skill("Cure Disease", member, now):
                         return
-                for enabled, skill_id, skill_name, buff_type in (
-                    (self.kof_party_ac_enabled.isChecked(), 111603, "Insensibility Skin", 2),
-                    (self.kof_party_mind_enabled.isChecked(), 111609, "Resist All", 8),
-                    (self.kof_party_strength_enabled.isChecked(), 111004, "Strength", 7),
+                for enabled, combo, fallback_name, buff_type in (
+                    (self.kof_party_hp_buff_enabled.isChecked(), self.kof_party_hp_buff_skill, "Grace", 1),
+                    (self.kof_party_ac_enabled.isChecked(), self.kof_party_ac_skill, "Insensibility Skin", 2),
+                    (self.kof_party_mind_enabled.isChecked(), self.kof_party_mind_skill, "Resist All", 8),
+                    (self.kof_party_strength_enabled.isChecked(), None, "Strength", 7),
                 ):
                     if not enabled:
                         continue
@@ -4699,11 +4739,12 @@ class MainWindow(QMainWindow):
                     if isinstance(buffs, dict) and float(buffs.get(str(buff_type), 0.0)) > 0.0:
                         continue
                     attempt_key = f'{member_id}:{buff_type}'
-                    last_attempt = self.kof_party_resist_times.get(attempt_key, 0.0)
+                    last_attempt = self.kof_party_buff_attempts.get(attempt_key, 0.0)
                     if now - last_attempt < 305.0:
                         continue
-                    if self._kof_enqueue_party_skill_id(skill_id, skill_name, member, now):
-                        self.kof_party_resist_times[attempt_key] = now
+                    skill_name = str(combo.currentData() or fallback_name) if combo is not None else fallback_name
+                    if self._kof_enqueue_party_skill(skill_name, member, now):
+                        self.kof_party_buff_attempts[attempt_key] = now
                         return
             elif job == "Rogue" and self.kof_party_minor_enabled.isChecked():
                 if percent <= heal_limit:
