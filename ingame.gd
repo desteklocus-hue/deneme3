@@ -3509,6 +3509,9 @@ func _update_movement(delta: float) -> void :
 	if _target_or_pos_move and not dead and not _stand_still\
 	and (forward == 0.0 or _stick_movement() == Vector2.ZERO):
 		var chase: = _target_or_pos_move_direction()
+		if _tracker_loot_move_mode == "bundle" and _now() >= _tracker_loot_debug_next:
+			_tracker_loot_debug_next = _now() + 1.0
+			_write("LOOT_MOVE_TICK pos=(%.2f,%.2f) target=(%.2f,%.2f) chase=(%.3f,%.3f) start_check=%s moving=%s held=%s genie_hold=%s stand_still=%s" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, chase.x, chase.z, str(_move_start_check), str(_moving), str(_move_held()), str(_genie_holds_place()), str(_stand_still)])
 		if chase.is_zero_approx():
 			forward = 0.0
 		elif forward == 0.0:
@@ -5882,14 +5885,17 @@ func _command_move_forward_start() -> bool:
 
 
 	if _genie_holds_place():
+		_write("LOOT_MOVE_BLOCKED reason=genie_holds_place genie=%s movement=%d" % [str(genie_running), int(genie_settings.get("movement", -1))])
 		return false
 
 	if _ui != null and not _genie_acting:
 		_ui.user_move_hide()
 	_command_sit_down(false, false, true)
 	if _move_held():
+		_write("LOOT_MOVE_BLOCKED reason=move_held stunned=%s event_hold=%s" % [str(_stunned), str(_event_modules.holds_in_place())])
 		return false
 	_move_start_check = true
+	_write("LOOT_MOVE_START_ACCEPTED")
 	return true
 
 
@@ -26129,6 +26135,7 @@ var _tracker_loot_move_mode := ""
 var _tracker_loot_move_bundle_id := 0
 var _tracker_loot_move_mob_id := 0
 var _tracker_loot_returning := false
+var _tracker_loot_debug_next := 0.0
 
 
 # KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
@@ -26188,6 +26195,7 @@ func tracker_loot_action(
 		_tracker_loot_returning = false
 		var offset: Vector3 = _chr_position(mob_id) - _position
 		if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
+			_write("LOOT_OUT_OF_RANGE bundle=%d mob=%d offset=(%.2f,%.2f) approach=%s target_move=%s" % [bundle_id, mob_id, offset.x, offset.z, str(allow_approach), str(_target_or_pos_move)])
 			if not allow_approach:
 				return {"accepted": true, "action": action, "bundle_id": bundle_id, "out_of_range": true}
 			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
@@ -26241,10 +26249,12 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	var inside_fraction: float = minf(1.0, high + 0.025)
 	var target: Vector3 = _position + offset * inside_fraction
 	target.y = mob_position.y
+	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) target=(%.2f,%.2f) fraction=%.4f" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z, target.x, target.z, inside_fraction])
 	_tracker_loot_move_mode = "bundle"
 	_tracker_loot_move_bundle_id = bundle_id
 	_tracker_loot_move_mob_id = mob_id
 	_set_move_target_pos(target)
+	_write("LOOT_MOVE_TARGET_SET mode=%s target_move=%s move_start_check=%s move_target=(%.2f,%.2f)" % [_tracker_loot_move_mode, str(_target_or_pos_move), str(_move_start_check), _move_target_pos.x, _move_target_pos.z])
 	return _target_or_pos_move
 
 
