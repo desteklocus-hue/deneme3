@@ -230,28 +230,6 @@ func _on_commands_completed(
 							detail = "Hedef isim listesi alindi."
 						else:
 							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
-		elif command_type == "target_scan":
-			var payload: Variant = command.get("payload", {})
-			if not payload is Dictionary:
-				detail = "Gecersiz target_scan payload."
-			else:
-				var mode := str(payload.get("mode", ""))
-				if mode != "pve" and mode != "pvp":
-					detail = "Gecersiz tarama modu."
-				else:
-					var scene := get_tree().current_scene
-					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-						detail = "InGame sahnesi aktif degil."
-					elif not scene.has_method("tracker_scan_target"):
-						detail = "tracker_scan_target metodu bulunamadi."
-					else:
-						var scan_result: Variant = scene.call("tracker_scan_target", mode)
-						if scan_result is Dictionary:
-							details = scan_result
-							success = true
-							detail = "Hedef taramasi tamamlandi."
-						else:
-							detail = "Hedef taramasi gecersiz sonuc dondurdu."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
