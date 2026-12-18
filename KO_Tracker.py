@@ -3152,7 +3152,7 @@ class MainWindow(QMainWindow):
         "survival_last_action_at", "survival_last_snapshot",
     )
     _CLIENT_CONTROL_FIELDS = (
-        "kof_party_enabled", "kof_party_allowed",
+        "kof_job_combo", "kof_party_enabled", "kof_party_allowed",
         "kof_party_heal_enabled", "kof_party_group_heal_enabled",
         "kof_party_cure_enabled", "kof_party_cure_disease_enabled",
         "kof_party_hp_buff_enabled", "kof_party_ac_enabled",
@@ -3771,10 +3771,13 @@ class MainWindow(QMainWindow):
             loot_manager = session["loot_manager"]
             loot_manager.process_events(result.get("events", []))
             self.dispatch_auto_loot_action(str(client_id))
-        if result.get("character") and hasattr(self, "kof_tracker_id_combo"):
+        if result.get("character"):
             character = result.get("character") or {}
             class_id = int(character.get("class", 0) or 0)
-            if class_id > 0 and class_id != self.kof_last_class_id:
+            if class_id > 0:
+                session["kof_last_class_id"] = class_id
+            if (str(client_id) == self.active_client_id
+                    and class_id > 0 and class_id != self.kof_last_class_id):
                 self.kof_last_class_id = class_id
                 class_prefix = str(class_id)
                 job_by_prefix = {
@@ -3788,10 +3791,14 @@ class MainWindow(QMainWindow):
                     "204": "Priest", "211": "Priest", "212": "Priest",
                 }
                 detected_job = job_by_prefix.get(class_prefix)
-                if detected_job and self.kof_job_combo.currentText() != detected_job:
-                    self.kof_job_combo.setCurrentText(detected_job)
-                else:
-                    self.refresh_kof_tracker_ids()
+                if detected_job:
+                    if str(client_id) == self.active_client_id:
+                        self.kof_job_combo.setCurrentText(detected_job)
+                        self.refresh_kof_tracker_ids()
+                    else:
+                        session.setdefault("controls", {})["kof_job_combo"] = {
+                            "kind": "combo", "data": None, "text": detected_job
+                        }
         self.native_packet_count += 1
         self.packet_count += 1
 
@@ -5035,6 +5042,7 @@ class MainWindow(QMainWindow):
             "target_id": int(target_id),
             "member_name": "manual"
         }
+        self._save_client_runtime()
         self.kof_skillbar_status.setText(
             f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
         )
@@ -5060,6 +5068,7 @@ class MainWindow(QMainWindow):
             self.kof_party_snapshot_command_id = self.tracker_server.enqueue_command(
                 "party_snapshot", {}
             )
+            self._save_client_runtime()
 
     def _kof_find_tracker_skill(self, job, skill_name):
         character = self.native_live_analyzer.state.character or {}
@@ -5105,6 +5114,7 @@ class MainWindow(QMainWindow):
         }
         self.kof_party_skill_cooldowns[skill_id] = now
         self.kof_party_last_action = now
+        self._save_client_runtime()
         self.kof_party_status.setText(
             f'{skill_name} istegi Godot kuyruguna eklendi: {member.get("name", target_id)}'
         )
@@ -5269,6 +5279,7 @@ class MainWindow(QMainWindow):
                             }
                             self.kof_party_skill_cooldowns[minor_id] = now
                             self.kof_party_last_action = now
+                            self._save_client_runtime()
                             return
             elif job == "Mage":
                 distance = member.get("distance")
@@ -5320,6 +5331,7 @@ class MainWindow(QMainWindow):
             return
         command_id = self.tracker_server.enqueue_command("survival_snapshot")
         self.survival_snapshot_command_id = command_id
+        self._save_client_runtime()
 
     def _select_survival_potion(self, kind, inventory):
         if kind == "hp":
@@ -5401,6 +5413,7 @@ class MainWindow(QMainWindow):
         kind, item_id, percent = actions[0]
         command_id = self.tracker_server.enqueue_command("tracker_use_item", {"item_id": item_id})
         self.survival_pending[command_id] = {"kind": kind, "item_id": item_id}
+        self._save_client_runtime()
         self.survival_last_action_at = now
         self.survival_status.setText(
             f"{kind} %{percent} | İksir {item_id} seçildi; Godot normal istemci kuyruğu bekleniyor."
