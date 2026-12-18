@@ -5794,11 +5794,13 @@ class MainWindow(QMainWindow):
         manager = session["loot_manager"]
         if not bool(session.get("auto_loot_enabled", False)):
             return
+        allow_approach = bool(session.get("auto_loot_approach_enabled", True))
+        manager.allow_approach = allow_approach
 
         action = manager.next_action()
         if action is None:
-            if hasattr(self, "auto_loot_status"):
-                pending = self.auto_loot_manager.pending_action
+            if target_client_id == self.active_client_id and hasattr(self, "auto_loot_status"):
+                pending = manager.pending_action
                 if pending:
                     status = (
                         f"İşlem bekleniyor: {pending.get('type')} | "
@@ -5815,7 +5817,7 @@ class MainWindow(QMainWindow):
         }
         if action["type"] == "open_bundle":
             payload["mob_id"] = int(action["mob_id"])
-            payload["allow_approach"] = self.auto_loot_approach_enabled
+            payload["allow_approach"] = allow_approach
         elif action["type"] == "get_item":
             payload["item_id"] = int(action["item_id"])
             payload["slot"] = int(action["slot"])
@@ -5829,7 +5831,7 @@ class MainWindow(QMainWindow):
             f"[AUTO LOOT] Komut kuyruğa alındı: {command_id} | "
             f"{payload}"
         )
-        if hasattr(self, "auto_loot_status"):
+        if target_client_id == self.active_client_id and hasattr(self, "auto_loot_status"):
             self.auto_loot_status.setText(
                 f"Komut kuyruğa alındı: {payload['action']} | "
                 f"Sandık: {payload['bundle_id']}"
