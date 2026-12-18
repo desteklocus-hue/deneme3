@@ -187,10 +187,12 @@ func _on_commands_completed(
 				var mode := str(payload.get("mode", "pve"))
 				var attack_distance := clampi(int(payload.get("attack_distance", 50)), 0, 999999)
 				var target_names: Variant = payload.get("target_names", [])
+			var attack_skills: Variant = payload.get("attack_skills", [])
+			var timed_skills: Variant = payload.get("timed_skills", [])
 				if mode != "pve" and mode != "pvp":
 					mode = "pve"
-				if not target_names is Array:
-					detail = "Gecersiz hedef izin listesi."
+				if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
+					detail = "Gecersiz hedef veya beceri listesi."
 				else:
 					var scene := get_tree().current_scene
 					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
@@ -200,7 +202,7 @@ func _on_commands_completed(
 					else:
 						var settings_result: Variant = scene.call(
 							"tracker_set_automation", enabled, stay_in_place, mode,
-							attack_distance, target_names
+							attack_distance, target_names, attack_skills, timed_skills
 						)
 						if settings_result is Dictionary:
 							details = settings_result
@@ -230,6 +232,20 @@ func _on_commands_completed(
 							detail = "Hedef isim listesi alindi."
 						else:
 							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
+		elif command_type == "party_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_party_snapshot"):
+				detail = "tracker_party_snapshot metodu bulunamadi."
+			else:
+				var snapshot_result: Variant = scene.call("tracker_party_snapshot")
+				if snapshot_result is Dictionary:
+					details = snapshot_result
+					success = true
+					detail = "Parti snapshot'i alindi."
+				else:
+					detail = "Parti snapshot sonucu gecersiz."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
