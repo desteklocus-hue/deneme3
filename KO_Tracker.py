@@ -853,9 +853,10 @@ class AutoLootManager:
     SUCCESS_RESULTS = (1, 2, 5)
     PARTY_RESULTS = (3, 4)
     ACTION_TIMEOUT = 8.0
+    OPEN_ACTION_TIMEOUT = 2.0
     DROP_TIMEOUT = 20.0
-    DROP_OPEN_WAIT = 1.0
-    MAX_ATTEMPTS = 3
+    DROP_OPEN_WAIT = 0.15
+    MAX_ATTEMPTS = 2
     MAX_ITEM_ATTEMPTS = 3
 
     def __init__(self):
@@ -925,6 +926,7 @@ class AutoLootManager:
                 "items": {},
                 "created_at": unix_time(),
                 "attempts": 0,
+                "open_attempts": 0,
             }
             self.queue.append(bundle_id)
 
@@ -945,8 +947,11 @@ class AutoLootManager:
             self._clear_pending()
 
         if int(event.get("result", 0)) not in (0, 1):
-            bundle["state"] = "dropped"
-            bundle["retry_after"] = unix_time() + 5.0
+            if bundle.get("open_attempts", 0) >= self.MAX_ATTEMPTS:
+                bundle["state"] = "failed"
+            else:
+                bundle["state"] = "dropped"
+                bundle["retry_after"] = unix_time() + 0.15
             return
 
         items = {}
@@ -1060,16 +1065,28 @@ class AutoLootManager:
             return
 
         now = unix_time() if now is None else now
-        if now - self.pending_since < self.ACTION_TIMEOUT:
+        timeout = (
+            self.OPEN_ACTION_TIMEOUT
+            if self.pending_action.get("type") == "open_bundle"
+            else self.ACTION_TIMEOUT
+        )
+        if now - self.pending_since < timeout:
             return
 
         bundle_id = self.pending_action.get("bundle_id")
         bundle = self.bundles.get(bundle_id)
 
+        if (self.pending_action.get("type") == "open_bundle"
+                and bundle
+                and bundle.get("open_attempts", 0) >= self.MAX_ATTEMPTS):
+            bundle["state"] = "failed"
+            self._clear_pending()
+            return
+
         if self.action_attempts >= self.MAX_ATTEMPTS:
             if bundle:
                 if self.pending_action.get("type") == "open_bundle":
-                    bundle["state"] = "dropped"
+                    bundle["state"] = "failed"
                 elif self.pending_action.get("type") == "get_item":
                     slot_id = self.pending_action.get("slot")
                     item = bundle["items"].get(slot_id)
@@ -1093,7 +1110,7 @@ class AutoLootManager:
         self.pending_since = 0.0
 
     def _sync_queue(self):
-        terminal = {"completed", "empty"}
+        terminal = {"completed", "empty", "failed"}
         self.queue = deque(
             bundle_id for bundle_id in self.queue
             if self.bundles.get(bundle_id, {}).get("state") not in terminal
@@ -1154,6 +1171,7 @@ class AutoLootManager:
                 "bundle_id": self.active_bundle_id,
                 "mob_id": mob_id,
             }
+            bundle["open_attempts"] = bundle.get("open_attempts", 0) + 1
         elif bundle["state"] == "ready":
             item = next(
                 (entry for entry in bundle["items"].values()
