@@ -856,7 +856,8 @@ class AutoLootManager:
     OPEN_ACTION_TIMEOUT = 2.0
     DROP_TIMEOUT = 20.0
     DROP_OPEN_WAIT = 0.15
-    MAX_ATTEMPTS = 2
+    MAX_ATTEMPTS = 3
+    MAX_OPEN_ATTEMPTS = 2
     MAX_ITEM_ATTEMPTS = 3
 
     def __init__(self):
@@ -947,7 +948,7 @@ class AutoLootManager:
             self._clear_pending()
 
         if int(event.get("result", 0)) not in (0, 1):
-            if bundle.get("open_attempts", 0) >= self.MAX_ATTEMPTS:
+            if bundle.get("open_attempts", 0) >= self.MAX_OPEN_ATTEMPTS:
                 bundle["state"] = "failed"
             else:
                 bundle["state"] = "dropped"
@@ -1078,7 +1079,7 @@ class AutoLootManager:
 
         if (self.pending_action.get("type") == "open_bundle"
                 and bundle
-                and bundle.get("open_attempts", 0) >= self.MAX_ATTEMPTS):
+                and bundle.get("open_attempts", 0) >= self.MAX_OPEN_ATTEMPTS):
             bundle["state"] = "failed"
             self._clear_pending()
             return
