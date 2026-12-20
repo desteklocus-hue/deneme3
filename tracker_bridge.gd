@@ -230,6 +230,26 @@ func _on_commands_completed(
 							detail = "Hedef isim listesi alindi."
 						else:
 							detail = "Hedef isim listesi gecersiz sonuc dondurdu."
+		elif command_type == "stage3_use":
+			var payload: Variant = command.get("payload", {})
+			if not payload is Dictionary:
+				detail = "Gecersiz stage3_use payload."
+			else:
+				var skill_id := int(payload.get("skill_id", 0))
+				var target_id := int(payload.get("target_id", -1))
+				var scene := get_tree().current_scene
+				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+					detail = "InGame sahnesi aktif degil."
+				elif not scene.has_method("tracker_send_stage3"):
+					detail = "tracker_send_stage3 metodu bulunamadi."
+				else:
+					var stage3_result: Variant = scene.call("tracker_send_stage3", skill_id, target_id)
+					if stage3_result is Dictionary:
+						details = stage3_result
+						success = bool(stage3_result.get("accepted", false))
+						detail = str(stage3_result.get("reason", "Stage 3 istegi tamamlandi."))
+					else:
+						detail = "Stage 3 istegi gecersiz sonuc dondurdu."
 		elif command_type == "skill_use":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
