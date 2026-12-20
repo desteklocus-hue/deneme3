@@ -1146,13 +1146,7 @@ class AutoLootManager:
             return None
 
         if self.active_bundle_id is None:
-            if self.allow_approach and self.has_loot_activity and not self.return_requested:
-                action = {"type": "return_home", "bundle_id": 0}
-                self.pending_action = action
-                self.pending_since = now
-                self.action_attempts = 1
-                self.return_requested = True
-                return dict(action)
+            # Paket tabanli loot karakteri hareket ettirmez; eve donus komutu yok.
             return None
 
         bundle = self.bundles[self.active_bundle_id]
