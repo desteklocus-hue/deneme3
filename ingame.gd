@@ -6882,6 +6882,7 @@ func _send_attack(distance: float) -> void :
 	writer.i16(target_id)
 	writer.i16(int((_attack_interval() + 0.1) * 100.0))
 	writer.i16(int(distance * 10.0))
+	_write("ATTACK_PACKET_SEND opcode=%d target=%d distance=%.2f" % [int(Op.WIZ_ATTACK), target_id, distance])
 	Net.send(writer)
 
 
@@ -6910,7 +6911,10 @@ func _recv_attack(reader: PacketReader) -> void :
 	var attacker: = reader.i16()
 	var victim: = reader.i16()
 
-	if _debug_skill and (attacker == my_id or victim == my_id):
+	if attacker == my_id:
+		_write("ATTACK_PACKET_RESULT tip=%d sonuc=%d saldiran=%d kurban=%d"
+			%[type, result, attacker, victim])
+	elif _debug_skill and victim == my_id:
 		_write("VURUS al tip=%d sonuc=%d saldiran=%d kurban=%d"
 			%[type, result, attacker, victim])
 
