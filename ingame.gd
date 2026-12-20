@@ -17393,23 +17393,24 @@ const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
 
 
 func tracker_send_stage3(skill_id: int, requested_target_id: int) -> Dictionary:
-	# Tracker istegini dogrudan Stage 3 olarak degil, oyunun normal beceri
-	# giris noktasindan baslat. Cast_time > 0 beceriler Stage 1 okumasini
-	# ve Stage 3 tamamlamasini istemcinin kendi akisinda gerceklestirir.
+	# Deneysel: normal cast akisini calistirmadan dogrudan MAGIC_EFFECTING gonder.
+	# Bu yalnizca istemci tarafinda gonderim denemesidir; sunucu kabulunu/hasari kanitlamaz.
 	if not in_world or dead or _zone_loading:
 		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
-	if skill_id <= 0:
-		return {"accepted": false, "reason": "Gecersiz beceri ID."}
+	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
+		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
 	if requested_target_id < 0:
 		return {"accepted": false, "reason": "Beceri icin hedef ID gerekli."}
 
-	var accepted: bool = _msg_send_magic_process(requested_target_id, skill_id, true)
+	if _debug_skill:
+		_write("TRACKER DIRECT EFFECTING dene beceri=%d hedef=%d" % [skill_id, requested_target_id])
+	send_magic(Op.MAGIC_EFFECTING, skill_id, requested_target_id)
 	return {
-		"accepted": accepted,
-		"queued": accepted,
+		"accepted": true,
+		"queued": false,
 		"skill_id": skill_id,
 		"target_id": requested_target_id,
-		"reason": "Beceri oyunun normal kullanma/okuma akisina verildi." if accepted else "Oyunun normal beceri kontrolleri istegi reddetti."
+		"reason": "MAGIC_EFFECTING dogrudan Net.send akisina verildi; sunucu sonucu henuz bilinmiyor."
 	}
 
 
