@@ -17393,36 +17393,23 @@ const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
 
 
 func tracker_send_stage3(skill_id: int, requested_target_id: int) -> Dictionary:
+	# Tracker istegini dogrudan Stage 3 olarak degil, oyunun normal beceri
+	# giris noktasindan baslat. Cast_time > 0 beceriler Stage 1 okumasini
+	# ve Stage 3 tamamlamasini istemcinin kendi akisinda gerceklestirir.
 	if not in_world or dead or _zone_loading:
 		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
 	if skill_id <= 0:
 		return {"accepted": false, "reason": "Gecersiz beceri ID."}
-	var entry: Dictionary = GameData.skill(skill_id)
-	if entry.is_empty():
-		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
 	if requested_target_id < 0:
-		return {"accepted": false, "reason": "Stage 3 icin hedef ID gerekli."}
-	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	var target_mode: String = "pve" if npcs.has(requested_target_id) else "pvp"
-	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
-		return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
+		return {"accepted": false, "reason": "Beceri icin hedef ID gerekli."}
 
-	var stage3_data: Array = [0, 0, 0, 0, 0, 0]
-	if GameData.skill_tables(skill_id).has(1):
-		stage3_data = [1, 1, 0, 0, 0, 0]
-
-	# MAGIC_EFFECTING (Stage 3): istemcinin mevcut WIZ_MAGIC_PROCESS paketleyicisi.
-	send_magic(Op.MAGIC_EFFECTING, skill_id, requested_target_id, Vector3.ZERO, stage3_data)
-	_set_skill_cooldown(skill_id, entry)
-	if _debug_skill:
-		_write("TRACKER STAGE3 gonderildi beceri=%d hedef=%d veri=%s" % [skill_id, requested_target_id, str(stage3_data)])
+	var accepted: bool = _msg_send_magic_process(requested_target_id, skill_id, true)
 	return {
-		"accepted": true,
-		"stage": Op.MAGIC_EFFECTING,
+		"accepted": accepted,
+		"queued": accepted,
 		"skill_id": skill_id,
 		"target_id": requested_target_id,
-		"data": stage3_data,
-		"reason": "Stage 3 paketi istemci Net.send yoluna verildi."
+		"reason": "Beceri oyunun normal kullanma/okuma akisina verildi." if accepted else "Oyunun normal beceri kontrolleri istegi reddetti."
 	}
 
 
