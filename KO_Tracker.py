@@ -4503,10 +4503,14 @@ class MainWindow(QMainWindow):
         self.kof_use_skill_button = QPushButton("GODOT NORMAL YOLUYLA KULLAN")
         self.kof_use_skill_button.setObjectName("Action")
         self.kof_use_skill_button.clicked.connect(self.request_kof_skill_from_bar)
+        self.kof_stage3_button = QPushButton("STAGE 3 GONDER")
+        self.kof_stage3_button.setObjectName("Action")
+        self.kof_stage3_button.clicked.connect(self.request_kof_stage3_from_bar)
         kof_actions = QHBoxLayout()
         kof_actions.addWidget(self.kof_skillbar_combo, 1)
         kof_actions.addWidget(self.kof_remove_skill_button)
         kof_actions.addWidget(self.kof_use_skill_button)
+        kof_actions.addWidget(self.kof_stage3_button)
         kof_layout.addLayout(kof_actions)
 
         self.kof_skillbar_status = QLabel(
@@ -5097,6 +5101,38 @@ class MainWindow(QMainWindow):
             f'Godot normal beceri yolu istegi kuyrukta: {payload["skill_id"]} / hedef {target_id} ({command_id})'
         )
         print(f"[KOF SKILLBAR] Komut kuyruga alindi: {command_id} | {payload}")
+
+    def request_kof_stage3_from_bar(self):
+        skill_id = self.kof_skillbar_combo.currentData()
+        if skill_id is None:
+            self.kof_skillbar_status.setText("Once skillbar'a bir beceri ekle.")
+            return
+        row = next((item for item in self.kof_skillbar_store.list(
+            self._kof_profile_key(), self.kof_skillbar_platform
+        ) if item["skillid"] == int(skill_id)), None)
+        if not row or int(row.get("tracker_skill_id", 0)) <= 0:
+            self.kof_skillbar_status.setText("Secili becerinin Tracker ID eslesmesi eksik.")
+            return
+        target = self.native_live_analyzer.state.target or {}
+        target_id = target.get("id")
+        if target_id is None:
+            self.kof_skillbar_status.setText("Once oyunda bir hedef sec.")
+            return
+        payload = {
+            "skill_id": int(row["tracker_skill_id"]),
+            "target_id": int(target_id)
+        }
+        command_id = self.tracker_server.enqueue_command(
+            "stage3_use", payload, client_id=self.active_client_id
+        )
+        skill_name = str((self.native_live_analyzer.skills.get(
+            str(row["tracker_skill_id"]), {}
+        ) or {}).get("name", "KOF skill"))
+        self.kof_skillbar_status.setText(
+            f'STAGE 3 komutu kuyrukta: {skill_name} | ID {payload["skill_id"]} '
+            f'| hedef {target_id} ({command_id})'
+        )
+        print(f"[KOF STAGE3] Komut kuyruga alindi: {command_id} | {payload}")
 
     def toggle_kof_party_automation(self, enabled):
         session = self.client_sessions.get(self.active_client_id)
