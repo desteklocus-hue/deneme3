@@ -4503,7 +4503,7 @@ class MainWindow(QMainWindow):
         self.kof_use_skill_button = QPushButton("GODOT NORMAL YOLUYLA KULLAN")
         self.kof_use_skill_button.setObjectName("Action")
         self.kof_use_skill_button.clicked.connect(self.request_kof_skill_from_bar)
-        self.kof_stage3_button = QPushButton("STAGE 3 GONDER")
+        self.kof_stage3_button = QPushButton("NORMAL OKUMA + VURUŞ")
         self.kof_stage3_button.setObjectName("Action")
         self.kof_stage3_button.clicked.connect(self.request_kof_stage3_from_bar)
         kof_actions = QHBoxLayout()
@@ -5129,10 +5129,10 @@ class MainWindow(QMainWindow):
             str(row["tracker_skill_id"]), {}
         ) or {}).get("name", "KOF skill"))
         self.kof_skillbar_status.setText(
-            f'STAGE 3 komutu kuyrukta: {skill_name} | ID {payload["skill_id"]} '
+            f'Normal beceri akisi kuyrukta: {skill_name} | ID {payload["skill_id"]} '
             f'| hedef {target_id} ({command_id})'
         )
-        print(f"[KOF STAGE3] Komut kuyruga alindi: {command_id} | {payload}")
+        print(f"[KOF NORMAL SKILL] Komut kuyruga alindi: {command_id} | {payload}")
 
     def toggle_kof_party_automation(self, enabled):
         session = self.client_sessions.get(self.active_client_id)
