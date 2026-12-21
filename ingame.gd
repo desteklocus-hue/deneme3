@@ -26373,7 +26373,7 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 		else:
 			low = middle
 
-	var inside_fraction: float = minf(1.0, high + 0.025)
+	var inside_fraction: float = minf(1.0, high + 0.002)
 	var target: Vector3 = _position + offset * inside_fraction
 	target.y = mob_position.y
 	var remaining_move: Vector3 = target - _position
