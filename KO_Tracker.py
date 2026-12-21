@@ -3378,6 +3378,7 @@ class MainWindow(QMainWindow):
                 "area_z": 0.0,
             }
             session["automation_settings"] = dict(settings)
+        settings.setdefault("follow_leader", False)
         self._apply_client_automation_settings(settings)
         self.tracker_server.enqueue_command(
             "automation_settings", settings, client_id=client_id
