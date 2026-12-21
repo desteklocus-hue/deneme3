@@ -36,11 +36,14 @@ var _result_in_flight: Dictionary = {}
 
 var _game_state_pending: Dictionary = {}
 var _game_state_send_wait := 0.0
+var _client_id := ""
 
 var dropped_records := 0
 
 
 func _ready() -> void:
+	_client_id = "godot-" + str(OS.get_process_id())
+
 	_http = HTTPRequest.new()
 	_http.use_threads = true
 	_http.timeout = 2.0
@@ -63,6 +66,14 @@ func _ready() -> void:
 	_result_http.body_size_limit = 16 * 1024
 	add_child(_result_http)
 	_result_http.request_completed.connect(_on_result_completed)
+
+	# Her Godot sureci Tracker'da kendi oturumunu acsin.
+	_result_queue.append({
+		"type": "client_hello",
+		"client_id": _client_id,
+		"name": "Godot " + str(OS.get_process_id()),
+		"metadata": {"process_id": OS.get_process_id()}
+	})
 
 
 # Godot oyun belleğindeki güncel durum değişikliklerini Tracker'a aktarır.
@@ -115,6 +126,7 @@ func _process(delta: float) -> void:
 	elif not _game_state_pending.is_empty():
 		_result_queue.append({
 			"type": "game_state",
+			"client_id": _client_id,
 			"source": "godot_native",
 			"state": _game_state_pending.duplicate(true)
 		})
@@ -153,7 +165,7 @@ func _poll_commands() -> void:
 	_commands_busy = true
 	_command_poll_wait = COMMAND_POLL_INTERVAL
 	var error := _commands_http.request(
-		COMMANDS_URL,
+		COMMANDS_URL + "?client_id=" + _client_id,
 		_bridge_headers(),
 		HTTPClient.METHOD_GET
 	)
@@ -426,6 +438,7 @@ func _on_commands_completed(
 
 		var result_message := {
 			"type": "command_result",
+			"client_id": _client_id,
 			"command_id": command_id,
 			"command_type": command_type,
 			"success": success,
@@ -497,6 +510,7 @@ func _send_batch() -> void:
 		return
 	var message := {
 		"type": "native_telemetry",
+		"client_id": _client_id,
 		"source": "godot_native",
 		"records": _in_flight
 	}
