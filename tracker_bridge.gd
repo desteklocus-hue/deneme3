@@ -214,7 +214,7 @@ func _on_commands_completed(
 				detail = "InGame sahnesi aktif degil."
 			elif not scene.has_method("tracker_position_snapshot"):
 				detail = "tracker_position_snapshot metodu bulunamadi."
-		else:
+			else:
 				var position_result: Variant = scene.call("tracker_position_snapshot")
 				if position_result is Dictionary:
 					details = position_result
