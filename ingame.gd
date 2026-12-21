@@ -17419,10 +17419,23 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
 	if dead:
 		return {"accepted": false, "reason": "Karakter olu."}
+
+	# -1: hedefi Python telemetry'den degil, Godot'un gercek secili hedefinden al.
+	var use_selected_target: bool = requested_target_id < 0
+	if use_selected_target:
+		requested_target_id = target_id
+	if requested_target_id < 0:
+		return {"accepted": false, "reason": "Oyunda secili hedef yok."}
+
 	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	var target_mode: String = "pve" if npcs.has(requested_target_id) else "pvp"
-	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
-		return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
+	var target_mode: String = "selected" if use_selected_target else ("pve" if npcs.has(requested_target_id) else "pvp")
+	if not target_is_self_or_party:
+		if use_selected_target:
+			var selected_record: Dictionary = npcs.get(requested_target_id, users.get(requested_target_id, {}))
+			if selected_record.is_empty() or not selected_record.has("position") or _is_avatar_dead(requested_target_id) or _unseen(requested_target_id):
+				return {"accepted": false, "reason": "Oyundaki secili hedef artik mevcut/gecerli degil."}
+		elif not _tracker_is_valid_target(requested_target_id, target_mode):
+			return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
 	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
 		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
 
@@ -17433,7 +17446,7 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		"age": 0.0
 	})
 	if _debug_skill:
-		_write("TRACKER SIRA alindi beceri=%d hedef=%d" % [skill_id, requested_target_id])
+		_write("TRACKER SIRA alindi beceri=%d hedef=%d kaynak=%s" % [skill_id, requested_target_id, "oyun_secimi" if use_selected_target else "komut"])
 	return {
 		"accepted": true,
 		"queued": true,
@@ -17561,7 +17574,14 @@ func _tick_tracker_skill_queue(delta: float) -> void:
 		return
 	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
 	var target_mode: String = str(action.get("target_mode", _tracker_auto_mode))
-	if not target_is_self_or_party and not _tracker_is_valid_target(requested_target_id, target_mode):
+	var target_is_valid: bool = true
+	if not target_is_self_or_party:
+		if target_mode == "selected":
+			var selected_record: Dictionary = npcs.get(requested_target_id, users.get(requested_target_id, {}))
+			target_is_valid = not selected_record.is_empty() and selected_record.has("position") and not _is_avatar_dead(requested_target_id) and not _unseen(requested_target_id)
+		else:
+			target_is_valid = _tracker_is_valid_target(requested_target_id, target_mode)
+	if not target_is_valid:
 		_tracker_skill_queue.pop_front()
 		if _debug_skill:
 			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
