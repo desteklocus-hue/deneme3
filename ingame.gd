@@ -21362,6 +21362,8 @@ func _user_in(reader: PacketReader, with_fx: bool) -> void :
 
 	if record["merchant_open"]:
 		_set_merchant(id, record)
+	if not _party_member(id).is_empty():
+		_tracker_publish_live_state("party")
 
 
 
@@ -21400,6 +21402,8 @@ func _user_out(id: int) -> void :
 		return
 	users.erase(id)
 	_drop_orphan_avatar(id)
+	if not _party_member(id).is_empty():
+		_tracker_publish_live_state("party")
 
 
 
