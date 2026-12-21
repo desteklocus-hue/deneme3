@@ -3081,6 +3081,8 @@ class MainWindow(QMainWindow):
         self.capture_service = None
         self.native_live_analyzer = LiveAnalyzer()
         self.kof_skill_catalog = KofSkillCatalog(self.native_live_analyzer.skills)
+        # Skillbar kaynagi: data/skills.json (tam oyun ici skill ID'leri).
+        self.skill_database = SkillDatabase()
         self.kof_skillbar_store = KofSkillBarStore(
             Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
         )
@@ -4587,16 +4589,18 @@ class MainWindow(QMainWindow):
         kof_row = QHBoxLayout()
         self.kof_job_combo = QComboBox()
         self.kof_job_combo.addItems(self.kof_skill_catalog.jobs())
-        self.kof_job_combo.currentIndexChanged.connect(self.refresh_kof_skill_choices)
+        self.kof_job_combo.setToolTip("Parti otomasyonunun sınıf bağlamı")
+        self.kof_skill_search = QLineEdit()
+        self.kof_skill_search.setPlaceholderText("Beceri adı veya tam ID ara...")
+        self.kof_skill_search.textChanged.connect(self.refresh_kof_skill_choices)
         self.kof_skill_combo = QComboBox()
-        self.kof_skill_combo.currentIndexChanged.connect(self.refresh_kof_tracker_ids)
-        self.kof_tracker_id_combo = QComboBox()
+        self.kof_skill_combo.setToolTip("skills.json içindeki tam beceri ID'sini seç")
         self.kof_add_skill_button = QPushButton("BECERI CUBUGUNA EKLE")
         self.kof_add_skill_button.setObjectName("Action")
         self.kof_add_skill_button.clicked.connect(self.add_kof_skill_to_bar)
         kof_row.addWidget(self.kof_job_combo, 1)
-        kof_row.addWidget(self.kof_skill_combo, 2)
-        kof_row.addWidget(self.kof_tracker_id_combo, 1)
+        kof_row.addWidget(self.kof_skill_search, 2)
+        kof_row.addWidget(self.kof_skill_combo, 3)
         kof_row.addWidget(self.kof_add_skill_button)
         kof_layout.addLayout(kof_row)
 
@@ -4713,9 +4717,8 @@ class MainWindow(QMainWindow):
                 "Saldırı listesine yalnızca saldırı; zamanlı listeye destek/zamanlı beceri eklenebilir."
             )
             return
-        catalog_row = next((r for r in self.kof_skill_catalog.skills
-                            if int(r["id"]) == int(skill_id)), None)
-        name = catalog_row["name"] if catalog_row else f'Beceri {skill_id}'
+        skill_data = self.skill_database.get_skill(int(row["tracker_skill_id"]))
+        name = str((skill_data or {}).get("name", f'Beceri {row["tracker_skill_id"]}'))
         saved = dict(row)
         saved["name"] = name
         added = self.kof_automation_skill_store.add(
@@ -5236,39 +5239,48 @@ class MainWindow(QMainWindow):
             )
 
     def refresh_kof_skill_choices(self, *_args):
-        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
+        """Beceri seçimini doğrudan data/skills.json içindeki tam ID'lerden kur."""
         if not hasattr(self, "kof_skill_combo"):
             return
+        query = str(getattr(self, "kof_skill_search", None).text()
+                    if hasattr(self, "kof_skill_search") else "").strip().casefold()
+        previous_id = self.kof_skill_combo.currentData()
+        self.kof_skill_combo.blockSignals(True)
         self.kof_skill_combo.clear()
-        job = self.kof_job_combo.currentText()
-        for skill in self.kof_skill_catalog.by_job(job):
-            label = f'{skill["name"]} | RealId {skill["realid"]} | CD {skill["cooldown"]}s'
-            self.kof_skill_combo.addItem(label, skill["id"])
-        self.refresh_kof_tracker_ids()
+        rows = []
+        for raw_id, raw in self.skill_database.main.items():
+            try:
+                skill_id = int(raw_id)
+                name = str(raw.get("name", "")).strip()
+                level = int(raw.get("need_level", 0) or 0)
+                target = int(raw.get("target", 0) or 0)
+                type1 = int(raw.get("type1", 0) or 0)
+                type2 = int(raw.get("type2", 0) or 0)
+            except (TypeError, ValueError):
+                continue
+            if not name:
+                continue
+            haystack = f"{name} {skill_id} {level} {raw.get('desc', '')}".casefold()
+            if query and query not in haystack:
+                continue
+            rows.append((name.casefold(), skill_id, name, level, target, type1, type2))
+        rows.sort(key=lambda item: (item[0], item[1]))
+        for _, skill_id, name, level, target, type1, type2 in rows:
+            label = (
+                f"{name} | ID {skill_id} | Lv {level} | "
+                f"Hedef {target} | Type {type1}/{type2}"
+            )
+            self.kof_skill_combo.addItem(label, skill_id)
+        if previous_id is not None:
+            index = self.kof_skill_combo.findData(int(previous_id))
+            if index >= 0:
+                self.kof_skill_combo.setCurrentIndex(index)
+        self.kof_skill_combo.blockSignals(False)
 
     def refresh_kof_tracker_ids(self, *_args):
-        # Beceri listesi istemci açılışından sonra dolabilir; her eşleşmede
-        # aktif karakterin güncel Godot skill tablosunu kullan.
-        self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
-        if not hasattr(self, "kof_tracker_id_combo"):
-            return
-        self.kof_tracker_id_combo.clear()
-        skill_id = self.kof_skill_combo.currentData()
-        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
-        if not skill:
-            return
-        character = self.native_live_analyzer.state.character or {}
-        class_id = int(character.get("class", 0) or 0)
-        candidates = self.kof_skill_catalog.tracker_candidates(skill, class_id)
-        for full_id in candidates:
-            self.kof_tracker_id_combo.addItem(str(full_id), full_id)
-        if not candidates:
-            if not self.kof_skill_catalog.tracker_skills:
-                self.kof_tracker_id_combo.addItem("Oyun beceri tablosu henüz alınmadı", 0)
-            else:
-                self.kof_tracker_id_combo.addItem(
-                    "Kesin eşleşme yok (sınıf / isim / ID son eki)", 0
-                )
+        # Eski otomatik KOF/RealId eşlemesi kullanılmıyor.
+        # Sınıf değişimi yalnızca seçim listesini yeniden çizmek için kalır.
+        self.refresh_kof_skill_choices()
 
     def refresh_kof_skillbar(self):
         self.kof_skill_catalog.tracker_skills = self.native_live_analyzer.skills
@@ -5279,23 +5291,27 @@ class MainWindow(QMainWindow):
             self._kof_profile_key(), self.kof_skillbar_platform
         )
         for row in rows:
-            skill = next((item for item in self.kof_skill_catalog.skills
-                          if item["id"] == row["skillid"]), None)
-            name = skill["name"] if skill else f'KOF Skill {row["skillid"]}'
-            label = f'{name} | Tracker {row["tracker_skill_id"]} | Type {row["skilltype"]}'
+            full_id = int(row.get("tracker_skill_id", 0) or row["skillid"])
+            skill = self.skill_database.get_skill(full_id)
+            name = str((skill or {}).get("name", f'Beceri {full_id}'))
+            label = f'{name} | ID {full_id} | Type {row["skilltype"]}'
             self.kof_skillbar_combo.addItem(label, row["skillid"])
 
     def add_kof_skill_to_bar(self):
         skill_id = self.kof_skill_combo.currentData()
-        tracker_id = self.kof_tracker_id_combo.currentData()
-        skill = next((row for row in self.kof_skill_catalog.skills if row["id"] == skill_id), None)
-        if not skill or not tracker_id:
-            self.kof_skillbar_status.setText(
-                "Bu beceri icin kesin Tracker ID eslesmesi yok. ID'yi otomatik tahmin etmiyorum."
-            )
+        if skill_id is None:
+            self.kof_skillbar_status.setText("Önce skills.json listesinden tam beceri ID'sini seç.")
             return
+        skill_data = self.skill_database.get_skill(int(skill_id))
+        if not skill_data:
+            self.kof_skillbar_status.setText(f"skills.json içinde {skill_id} ID'si bulunamadı.")
+            return
+        skill = dict(skill_data)
+        skill["id"] = int(skill_id)
+        # Oyun hedef türü 7 düşman hedefidir; diğer hedef türleri destek/zamanlı listede sınıflanır.
+        skill["type"] = 1 if int(skill.get("target", 0) or 0) == 7 else 2
         row, added = self.kof_skillbar_store.add(
-            self._kof_profile_key(), skill, int(tracker_id), self.kof_skillbar_platform
+            self._kof_profile_key(), skill, int(skill_id), self.kof_skillbar_platform
         )
         self.refresh_kof_skillbar()
         self.kof_skillbar_status.setText(
