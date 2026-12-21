@@ -5718,7 +5718,10 @@ class MainWindow(QMainWindow):
             return
 
         if message_type == "game_state":
-            client_id = str(message.get("client_id") or "legacy")
+            # Native Godot game_state mesajinda client_id bulunmaz.
+            # Bu durumda veriyi secili oyun oturumuna bagla; aksi halde
+            # tarayici client_hello ile acilan oturumdan kopup legacy'ye yazilir.
+            client_id = str(message.get("client_id") or self.active_client_id or "legacy")
             state = message.get("state", {})
             if not isinstance(state, dict):
                 return
