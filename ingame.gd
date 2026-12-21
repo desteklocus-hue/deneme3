@@ -3769,6 +3769,7 @@ func _step(direction: Vector3, distance: float) -> bool:
 	_position.x = next.x
 	_position.z = next.z
 	KoRemoteMotion.force_height(_self_motion, y_next)
+	_tracker_publish_live_state("position")
 	return true
 
 
