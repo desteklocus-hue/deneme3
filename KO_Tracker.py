@@ -538,6 +538,26 @@ class KofSkillBarStore:
         )
         self.db.commit()
 
+    def replace(self, user, skills, platform="MYKORETRO"):
+        """Replace a character skillbar from a named settings profile."""
+        with self.db:
+            self.db.execute(
+                "DELETE FROM kof_skillbar WHERE user=?",
+                (str(user),)
+            )
+            for row in skills if isinstance(skills, list) else []:
+                skill_id = int(row.get("skillid", 0) or 0)
+                tracker_id = int(row.get("tracker_skill_id", 0) or 0)
+                if skill_id <= 0 or tracker_id <= 0:
+                    continue
+                self.db.execute(
+                    """INSERT OR REPLACE INTO kof_skillbar
+                       (user, skillid, skilltype, usetime, platform, tracker_skill_id)
+                       VALUES (?, ?, ?, 0, ?, ?)""",
+                    (str(user), skill_id, int(row.get("skilltype", 0) or 0),
+                     str(platform), tracker_id)
+                )
+
     def record_use(self, user, skill_id, now_ms=None):
         stamp = int(time.monotonic() * 1000) if now_ms is None else int(now_ms)
         self.db.execute(
@@ -600,6 +620,9 @@ class KofAutomationSkillStore:
             return
         rows[index], rows[target] = rows[target], rows[index]
         self._save(user, platform, mode, rows)
+
+    def replace(self, user, platform, mode, rows):
+        self._save(user, platform, mode, rows if isinstance(rows, list) else [])
 
     def _save(self, user, platform, mode, rows):
         self.db.execute(
@@ -687,6 +710,85 @@ class KofTargetStore:
         self.db.execute(
             "DELETE FROM kof_target_allowlist WHERE user=? AND platform=?",
             (str(user), str(platform))
+        )
+        self.db.commit()
+
+    def replace(self, user, platform, entries, attack_distance):
+        """Replace a character target allowlist and its distance setting."""
+        with self.db:
+            self.db.execute(
+                "DELETE FROM kof_target_allowlist WHERE user=? AND platform=?",
+                (str(user), str(platform))
+            )
+            if isinstance(entries, dict):
+                self.db.executemany(
+                    """INSERT INTO kof_target_allowlist(user, platform, name, checked)
+                       VALUES (?, ?, ?, ?)""",
+                    [
+                        (str(user), str(platform), str(name).strip(), 1 if checked else 0)
+                        for name, checked in entries.items() if str(name).strip()
+                    ]
+                )
+            self.db.execute(
+                """INSERT INTO kof_target_settings(user, platform, attack_distance)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(user, platform) DO UPDATE
+                   SET attack_distance=excluded.attack_distance""",
+                (str(user), str(platform), max(0, min(999999, int(attack_distance))))
+            )
+
+    def close(self):
+        self.db.close()
+
+
+class KofSettingsProfileStore:
+    """Named, reusable Tracker settings profiles."""
+    def __init__(self, path):
+        self.db = sqlite3.connect(str(path))
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS tracker_settings_profiles (
+                name TEXT PRIMARY KEY COLLATE NOCASE,
+                payload TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        self.db.commit()
+
+    def names(self):
+        return [
+            str(row[0]) for row in self.db.execute(
+                "SELECT name FROM tracker_settings_profiles ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        ]
+
+    def get(self, name):
+        row = self.db.execute(
+            "SELECT payload FROM tracker_settings_profiles WHERE name=?",
+            (str(name),)
+        ).fetchone()
+        if not row:
+            return None
+        try:
+            value = json.loads(row[0])
+        except (TypeError, ValueError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def save(self, name, payload):
+        self.db.execute(
+            """INSERT INTO tracker_settings_profiles(name, payload, updated_at)
+               VALUES (?, ?, ?)
+               ON CONFLICT(name) DO UPDATE SET
+               payload=excluded.payload, updated_at=excluded.updated_at""",
+            (str(name), json.dumps(payload, ensure_ascii=False),
+             datetime.now().isoformat(timespec="seconds"))
+        )
+        self.db.commit()
+
+    def delete(self, name):
+        self.db.execute(
+            "DELETE FROM tracker_settings_profiles WHERE name=?",
+            (str(name),)
         )
         self.db.commit()
 
@@ -3006,9 +3108,11 @@ class MainWindow(QMainWindow):
         self.kof_automation_skill_store = KofAutomationSkillStore(
             Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
         )
+        self.settings_profile_store = KofSettingsProfileStore(
+            Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
+        )
         self.kof_skillbar_platform = "MYKORETRO"
         self._target_allowlist_refreshing = False
-        self.native_packet_count = 0
         self.packet_count = 0
         self.auto_loot_enabled = False
         self.auto_loot_approach_enabled = True
@@ -3027,8 +3131,6 @@ class MainWindow(QMainWindow):
         self.active_client_id = "legacy"
         self.tracker_server = TrackerServer(self)
         self.bridge_message_count = 0
-        self.websocket_send_log_path = Path(__file__).resolve().parent / "data" / "ko_websocket_sends.jsonl"
-        self.websocket_send_record_count = 0
         self.game_socket_connected = False
         self.game_socket_url = None
         self.runtime_probe_snapshot = None
@@ -3202,6 +3304,8 @@ class MainWindow(QMainWindow):
                 }
             elif isinstance(widget, QLineEdit):
                 values[name] = {"kind": "text", "value": widget.text()}
+            elif isinstance(widget, QSpinBox):
+                values[name] = {"kind": "spin", "value": widget.value()}
         return values
 
     def _apply_client_controls(self, values):
@@ -3223,6 +3327,8 @@ class MainWindow(QMainWindow):
                     index = widget.findText(str(state.get("text", "")))
                 if index >= 0:
                     widget.setCurrentIndex(index)
+            elif state.get("kind") == "spin" and isinstance(widget, QSpinBox):
+                widget.setValue(int(state.get("value", widget.value())))
             widget.blockSignals(False)
 
     def _save_client_runtime(self, session=None):
@@ -3783,29 +3889,7 @@ class MainWindow(QMainWindow):
             events = result.get("events", [])
             errors = result.get("errors", [])
 
-            if decoded or events or errors:
-                import os
-                import json
-                from datetime import datetime
-
-                log_path = os.path.join(
-                    os.path.dirname(os.path.abspath(__file__)),
-                    "loot_packet_log.txt"
-                )
-
-                record = {
-                    "time": datetime.now().isoformat(timespec="milliseconds"),
-                    "capture_time": item.get("time", ""),
-                    "url": item.get("url", ""),
-                    "raw_direction": item.get("direction", ""),
-                    "raw_base64": item.get("payload", ""),
-                    "decoded_packets": decoded,
-                    "loot_events": events,
-                    "errors": errors,
-                }
-
-                with open(log_path, "a", encoding="utf-8") as log:
-                    log.write(json.dumps(record, ensure_ascii=False) + "\n")
+    
 
     def add_native_telemetry_record(self, record, client_id="legacy"):
         """Analyze payload in its owning game-client session; never mix character state."""
@@ -3887,63 +3971,8 @@ class MainWindow(QMainWindow):
                         session.setdefault("controls", {})["kof_job_combo"] = {
                             "kind": "combo", "data": None, "text": detected_job
                         }
-        self.native_packet_count += 1
-        self.packet_count += 1
-
-        timestamp = str(record.get("timestamp") or datetime.now().isoformat(timespec="milliseconds"))
-        preview = payload.hex(" ")
-        values = [
-            timestamp,
-            direction,
-            str(payload[0]),
-            str(len(payload)),
-            preview[:180],
-        ]
-
-        row = self.packet_table.rowCount()
-        self.packet_table.insertRow(row)
-        for column, value in enumerate(values):
-            cell = QTableWidgetItem(str(value))
-            if column == 1:
-                cell.setForeground(
-                    QColor("#68b98a") if direction == "GELEN" else QColor("#e0ae62")
-                )
-            if column == 4:
-                cell.setToolTip(preview)
-            self.packet_table.setItem(row, column, cell)
-
-        if self.packet_table.rowCount() > 1000:
-            self.packet_table.removeRow(0)
-        self.packet_table.scrollToBottom()
-        self.packet_total.setText(
-            f"Toplam yakalanan paket: {self.packet_count} "
-            f"(native: {self.native_packet_count})"
-        )
-
-        if result["decoded_packets"] or result["events"] or result["errors"]:
-            log_path = Path(__file__).resolve().parent / "data" / "ko_native_packets.jsonl"
-            try:
-                log_path.parent.mkdir(parents=True, exist_ok=True)
-                log_record = {
-                    "time": datetime.now().isoformat(timespec="milliseconds"),
-                    "capture_time": timestamp,
-                    "source": "godot_native",
-                    "direction": direction,
-                    "payload_base64": payload_b64,
-                    "decoded_packets": result["decoded_packets"],
-                    "events": result["events"],
-                    "errors": result["errors"],
-                }
-                with log_path.open("a", encoding="utf-8") as log_file:
-                    log_file.write(json.dumps(log_record, ensure_ascii=False) + "\n")
-            except Exception as exc:
-                print("[NATIVE TELEMETRY LOG] Yazma hatası:", exc)
-
-        print(
-            f"[NATIVE TELEMETRY] {direction} opcode={payload[0]} "
-            f"bytes={len(payload)} events={len(result['events'])} "
-            f"errors={len(result['errors'])}"
-        )
+        # Ham paketler diske yazılmaz ve her paket için UI tablosu/console güncellenmez.
+        # Analyzer olayları (loot, skill vb.) canlı işlenmeye devam eder.
 
     def update_native_display(self, result):
         """Render native analyzer state without invoking automation or game actions."""
@@ -4361,6 +4390,40 @@ class MainWindow(QMainWindow):
         self.bridge_status.setObjectName("Card")
         self.bridge_status.setStyleSheet("background:#1a222e;padding:12px;color:#aebbd0;")
         layout.addWidget(self.bridge_status)
+
+        profile_box = QFrame()
+        profile_box.setObjectName("Card")
+        profile_layout = QVBoxLayout(profile_box)
+        profile_layout.setContentsMargins(12, 10, 12, 10)
+        profile_layout.setSpacing(6)
+        profile_layout.addWidget(QLabel("İsimlendirilmiş ayar profilleri"))
+        profile_row = QHBoxLayout()
+        self.settings_profile_name = QLineEdit()
+        self.settings_profile_name.setPlaceholderText("Profil adı (ör. Priest)")
+        self.settings_profile_combo = QComboBox()
+        self.settings_profile_combo.setMinimumWidth(110)
+        self.settings_profile_combo.currentIndexChanged.connect(
+            self._on_settings_profile_selected
+        )
+        profile_row.addWidget(self.settings_profile_name, 2)
+        profile_row.addWidget(self.settings_profile_combo, 2)
+        profile_layout.addLayout(profile_row)
+        profile_buttons = QHBoxLayout()
+        save_profile_button = QPushButton("KAYDET")
+        save_profile_button.clicked.connect(self.save_settings_profile)
+        load_profile_button = QPushButton("YÜKLE")
+        load_profile_button.clicked.connect(self.load_settings_profile)
+        delete_profile_button = QPushButton("SİL")
+        delete_profile_button.clicked.connect(self.delete_settings_profile)
+        for button in (save_profile_button, load_profile_button, delete_profile_button):
+            profile_buttons.addWidget(button)
+        profile_layout.addLayout(profile_buttons)
+        self.settings_profile_status = QLabel("Profiller seçili oyun istemcisine uygulanır.")
+        self.settings_profile_status.setObjectName("Subtitle")
+        profile_layout.addWidget(self.settings_profile_status)
+        layout.addWidget(profile_box)
+        self.refresh_settings_profiles()
+
         # Godot istemcisinin kendi PvE eylem fonksiyonlarini kullanan otomasyon.
         combat_box = QFrame()
         combat_box.setObjectName("Card")
@@ -4963,6 +5026,146 @@ class MainWindow(QMainWindow):
 
         layout.addStretch()
         return page
+
+    def _on_settings_profile_selected(self, index):
+        if index < 0 or not hasattr(self, "settings_profile_name"):
+            return
+        name = str(self.settings_profile_combo.itemData(index) or self.settings_profile_combo.currentText())
+        self.settings_profile_name.setText(name)
+
+    def refresh_settings_profiles(self, selected_name=None):
+        if not hasattr(self, "settings_profile_combo"):
+            return
+        names = self.settings_profile_store.names()
+        self.settings_profile_combo.blockSignals(True)
+        self.settings_profile_combo.clear()
+        for name in names:
+            self.settings_profile_combo.addItem(name, name)
+        wanted = str(selected_name or "")
+        if wanted:
+            index = self.settings_profile_combo.findData(wanted)
+            if index >= 0:
+                self.settings_profile_combo.setCurrentIndex(index)
+        self.settings_profile_combo.blockSignals(False)
+        if wanted and hasattr(self, "settings_profile_name"):
+            self.settings_profile_name.setText(wanted)
+
+    def _capture_named_settings_profile(self):
+        session = self.client_sessions.get(self.active_client_id, {})
+        skill_user = self._kof_profile_key()
+        target_user = self._kof_target_profile_key()
+        return {
+            "version": 1,
+            "controls": self._capture_client_controls(),
+            "automation_settings": self._current_auto_combat_settings(),
+            "auto_loot_enabled": bool(session.get("auto_loot_enabled", self.auto_loot_enabled)),
+            "auto_loot_approach_enabled": bool(session.get("auto_loot_approach_enabled", self.auto_loot_approach_enabled)),
+            "skillbar": self.kof_skillbar_store.list(skill_user, self.kof_skillbar_platform),
+            "attack_skills": self.kof_automation_skill_store.list(skill_user, self.kof_skillbar_platform, "attack"),
+            "timed_skills": self.kof_automation_skill_store.list(skill_user, self.kof_skillbar_platform, "timed"),
+            "target_entries": self.kof_target_store.entries(target_user, self.kof_skillbar_platform),
+            "target_distance": self.kof_target_store.get_attack_distance(target_user, self.kof_skillbar_platform),
+        }
+
+    def save_settings_profile(self):
+        name = self.settings_profile_name.text().strip()
+        if not name:
+            QMessageBox.warning(self, "Profil adı gerekli", "Kaydetmek için bir profil adı yaz.")
+            return
+        existing = name.casefold() in {item.casefold() for item in self.settings_profile_store.names()}
+        if existing:
+            answer = QMessageBox.question(
+                self, "Profili güncelle",
+                f"'{name}' profili zaten var. Üzerine kaydedilsin mi?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        session = self.client_sessions.get(self.active_client_id, {})
+        if session:
+            self._save_client_runtime(session)
+        self.settings_profile_store.save(name, self._capture_named_settings_profile())
+        self.refresh_settings_profiles(name)
+        self.settings_profile_status.setText(f"'{name}' profili kaydedildi.")
+
+    def load_settings_profile(self):
+        name = str(self.settings_profile_combo.currentData() or self.settings_profile_name.text()).strip()
+        if not name:
+            QMessageBox.warning(self, "Profil seçilmedi", "Önce yüklenecek profili seç.")
+            return
+        profile = self.settings_profile_store.get(name)
+        if not isinstance(profile, dict):
+            QMessageBox.warning(self, "Profil okunamadı", "Seçilen profil bulunamadı veya bozuk.")
+            return
+        session = self.client_sessions.get(self.active_client_id)
+        if session is None:
+            QMessageBox.warning(self, "İstemci yok", "Önce uygulanacak oyun istemcisini seç.")
+            return
+
+        self._save_client_runtime(session)
+        skill_user = self._kof_profile_key()
+        target_user = self._kof_target_profile_key()
+        self.kof_skillbar_store.replace(
+            skill_user, profile.get("skillbar", []), self.kof_skillbar_platform
+        )
+        self.kof_automation_skill_store.replace(
+            skill_user, self.kof_skillbar_platform, "attack", profile.get("attack_skills", [])
+        )
+        self.kof_automation_skill_store.replace(
+            skill_user, self.kof_skillbar_platform, "timed", profile.get("timed_skills", [])
+        )
+        self.kof_target_store.replace(
+            target_user, self.kof_skillbar_platform,
+            profile.get("target_entries", {}),
+            profile.get("target_distance", 50)
+        )
+
+        session["controls"] = profile.get("controls", {})
+        session["automation_settings"] = profile.get("automation_settings", {})
+        session["auto_loot_enabled"] = bool(profile.get("auto_loot_enabled", False))
+        session["auto_loot_approach_enabled"] = bool(profile.get("auto_loot_approach_enabled", True))
+        self._load_client_runtime(session)
+        self._apply_client_controls(session.get("controls", {}))
+        self._apply_client_automation_settings(session.get("automation_settings", {}))
+
+        for widget_name, value in (
+            ("auto_loot_checkbox", session["auto_loot_enabled"]),
+            ("auto_loot_approach_checkbox", session["auto_loot_approach_enabled"]),
+        ):
+            widget = getattr(self, widget_name, None)
+            if widget is not None:
+                widget.blockSignals(True)
+                widget.setChecked(bool(value))
+                widget.blockSignals(False)
+
+        self.refresh_kof_skill_choices()
+        self.refresh_kof_skillbar()
+        self.refresh_kof_automation_skill_lists()
+        self.refresh_target_allowlist()
+        self.set_auto_loot_enabled(session["auto_loot_enabled"])
+        self.set_auto_loot_approach_enabled(session["auto_loot_approach_enabled"])
+        self.send_auto_combat_settings()
+        self.settings_profile_status.setText(
+            f"'{name}' profili yalnızca {session.get('name', self.active_client_id)} istemcisine uygulandı."
+        )
+
+    def delete_settings_profile(self):
+        name = str(self.settings_profile_combo.currentData() or "").strip()
+        if not name:
+            QMessageBox.warning(self, "Profil seçilmedi", "Silmek için bir profil seç.")
+            return
+        answer = QMessageBox.question(
+            self, "Profili sil", f"'{name}' profili silinsin mi?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        self.settings_profile_store.delete(name)
+        self.refresh_settings_profiles()
+        self.settings_profile_name.clear()
+        self.settings_profile_status.setText(f"'{name}' profili silindi.")
 
     def _kof_profile_key(self):
         character = self.native_live_analyzer.state.character or {}
@@ -5627,10 +5830,7 @@ class MainWindow(QMainWindow):
         command_id = self.tracker_server.enqueue_command("position_snapshot", {})
         self.auto_combat_status.setText(f"İlk canlı konum bekleniyor; tek seferlik konum isteği gönderildi ({command_id}).")
 
-    def send_auto_combat_settings(self, _checked=False):
-        """PvE otomasyon ayarlarini Godot istemcisine iletir."""
-        if not hasattr(self, "auto_combat_checkbox"):
-            return
+    def _current_auto_combat_settings(self):
         target_profile = self._kof_target_profile_key()
         attack_distance = (
             self.attack_distance_spin.value()
@@ -5639,7 +5839,7 @@ class MainWindow(QMainWindow):
         self.kof_target_store.set_attack_distance(
             target_profile, self.kof_skillbar_platform, attack_distance
         )
-        payload = {
+        return {
             "enabled": self.auto_combat_checkbox.isChecked(),
             "r_attack": self.r_attack_checkbox.isChecked(),
             "follow_leader": self.follow_leader_checkbox.isChecked(),
@@ -5665,6 +5865,12 @@ class MainWindow(QMainWindow):
             "area_x": self.area_anchor_x.value(),
             "area_z": self.area_anchor_z.value(),
         }
+
+    def send_auto_combat_settings(self, _checked=False):
+        """PvE otomasyon ayarlarini Godot istemcisine iletir."""
+        if not hasattr(self, "auto_combat_checkbox"):
+            return
+        payload = self._current_auto_combat_settings()
         session = self.client_sessions.setdefault(self.active_client_id, {})
         session["automation_settings"] = dict(payload)
         command_id = self.tracker_server.enqueue_command(
@@ -5830,12 +6036,6 @@ class MainWindow(QMainWindow):
 
             is_incoming = message_type == "websocket_receive_batch"
             direction = "GELEN" if is_incoming else "GIDEN"
-            log_path = (
-                self.websocket_send_log_path.parent / "ko_websocket_received.jsonl"
-                if is_incoming
-                else self.websocket_send_log_path
-            )
-
             valid_records = []
             for record in records:
                 if not isinstance(record, dict):
@@ -5863,21 +6063,6 @@ class MainWindow(QMainWindow):
 
                 self.add_packet(item)
 
-            if valid_records:
-                try:
-                    log_path.parent.mkdir(parents=True, exist_ok=True)
-                    with log_path.open("a", encoding="utf-8") as log_file:
-                        for record in valid_records:
-                            log_file.write(
-                                json.dumps(record, ensure_ascii=False) + "\\n"
-                            )
-                    print(
-                        f"[WEBSOCKET {direction}] "
-                        f"{len(valid_records)} kayıt işlendi; "
-                        f"toplam tablo paketi: {self.packet_count}"
-                    )
-                except Exception as exc:
-                    print("[WEBSOCKET LOG] Kayıt hatası:", exc)
 
         source = str(message.get("source", "browser"))
         url = str(message.get("url", ""))
@@ -6291,6 +6476,8 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, "kof_skillbar_store"):
             self.kof_skillbar_store.close()
+        if hasattr(self, "settings_profile_store"):
+            self.settings_profile_store.close()
 
         print("[KO_TRACKER] Sunucular kapatildi.")
         event.accept()
