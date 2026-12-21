@@ -34,6 +34,9 @@ var _result_retry_wait := 0.0
 var _result_retry_count := 0
 var _result_in_flight: Dictionary = {}
 
+var _game_state_pending: Dictionary = {}
+var _game_state_send_wait := 0.0
+
 var dropped_records := 0
 
 
@@ -60,6 +63,14 @@ func _ready() -> void:
 	_result_http.body_size_limit = 16 * 1024
 	add_child(_result_http)
 	_result_http.request_completed.connect(_on_result_completed)
+
+
+# Godot oyun belleğindeki güncel durum değişikliklerini Tracker'a aktarır.
+# Aynı karede gelen alanlar birleştirilir; hareket güncellemeleri en fazla 5 Hz gönderilir.
+func publish_game_state(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	_game_state_pending.merge(state, true)
 
 
 # Net tarafindan cagrilir. Orijinal oyun payload'ini degistirmez.
@@ -98,6 +109,17 @@ func observe_payload(direction: String, payload: PackedByteArray) -> void:
 func _process(delta: float) -> void:
 	# Polling, telemetri retry beklemesinden bagimsiz ilerler.
 	_tick_command_bridge(delta)
+
+	if _game_state_send_wait > 0.0:
+		_game_state_send_wait = maxf(0.0, _game_state_send_wait - delta)
+	elif not _game_state_pending.is_empty():
+		_result_queue.append({
+			"type": "game_state",
+			"source": "godot_native",
+			"state": _game_state_pending.duplicate(true)
+		})
+		_game_state_pending.clear()
+		_game_state_send_wait = 0.2
 
 	if _retry_wait > 0.0:
 		_retry_wait = maxf(0.0, _retry_wait - delta)
