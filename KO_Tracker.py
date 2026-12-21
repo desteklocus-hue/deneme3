@@ -512,7 +512,7 @@ class KofSkillBarStore:
         return [dict(row) for row in rows]
 
     def add(self, user, skill, tracker_skill_id, platform="MYKORETRO"):
-        # KOF duplicate semantics: same user + KOF Skill.Id, platform is not part of duplicate check.
+        # Exact skills.json ID is the skillbar key; duplicate check is per character.
         existing = self.db.execute(
             "SELECT * FROM kof_skillbar WHERE user=? AND skillid=? LIMIT 1",
             (str(user), int(skill["id"]))
@@ -4582,7 +4582,7 @@ class MainWindow(QMainWindow):
         kof_layout = QVBoxLayout(kof_box)
         kof_layout.setContentsMargins(16, 14, 16, 14)
         kof_layout.setSpacing(8)
-        kof_title = QLabel("KOF Beceri Yonetimi")
+        kof_title = QLabel("Oyun Beceri Yönetimi (skills.json)")
         kof_title.setObjectName("CardTitle")
         kof_layout.addWidget(kof_title)
 
@@ -4621,8 +4621,9 @@ class MainWindow(QMainWindow):
         kof_layout.addLayout(kof_actions)
 
         self.kof_skillbar_status = QLabel(
-            "KOF skillbar mantigi tek dosyaya tasindi. KOF RealId, Tracker tam skill ID'si degildir; "
-            "birden fazla aday varsa tam ID acikca secilmelidir."
+            f"Kaynak: {self.skill_database.path} | "
+            f"{len(self.skill_database.main)} beceri yüklendi. "
+            "Bar'a eklemeden önce tam oyun skill ID'sini listeden seç."
         )
         self.kof_skillbar_status.setObjectName("Subtitle")
         self.kof_skillbar_status.setWordWrap(True)
