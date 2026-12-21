@@ -5146,16 +5146,12 @@ class MainWindow(QMainWindow):
             self.multi_client_automation_timer.start()
 
     def request_kof_party_snapshot(self):
-        now = time.monotonic()
-        if (hasattr(self, "kof_party_enabled")
-                and self.kof_party_enabled.isChecked()
-                and self.kof_party_snapshot_command_id is None
-                and now >= self.kof_party_next_snapshot_at):
-            self.kof_party_snapshot_command_id = self.tracker_server.enqueue_command(
-                "party_snapshot", {}
-            )
-            self.kof_party_next_snapshot_at = now + 1.0
-            self._save_client_runtime()
+        """Son Godot canlı parti durumunu kullanır; tekrar snapshot komutu göndermez."""
+        session = self.client_sessions.get(self.active_client_id, {})
+        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
+        party = live_state.get("party") if isinstance(live_state, dict) else None
+        if isinstance(party, dict) and "members" in party:
+            self._process_kof_party_snapshot(party)
 
     def _kof_find_tracker_skill(self, job, skill_name):
         character = self.native_live_analyzer.state.character or {}
@@ -5412,17 +5408,14 @@ class MainWindow(QMainWindow):
             self.multi_client_automation_timer.start()
 
     def request_survival_snapshot(self):
+        """Son Godot canlı HP/MP/envanter durumunu kullanır; snapshot polling yok."""
         if not (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()):
             return
-        if self.survival_snapshot_command_id is not None:
-            return
-        now = time.monotonic()
-        if now < self.survival_next_snapshot_at:
-            return
-        command_id = self.tracker_server.enqueue_command("survival_snapshot")
-        self.survival_snapshot_command_id = command_id
-        self.survival_next_snapshot_at = now + 2.0
-        self._save_client_runtime()
+        session = self.client_sessions.get(self.active_client_id, {})
+        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
+        survival = live_state.get("survival") if isinstance(live_state, dict) else None
+        if isinstance(survival, dict) and survival.get("valid"):
+            self._process_survival_snapshot(survival)
 
     def _select_survival_potion(self, kind, inventory):
         if kind == "hp":
@@ -5557,10 +5550,24 @@ class MainWindow(QMainWindow):
         print(f"[RAW PACKET] Kuyruga alindi: {command_id} | bytes={len(raw_bytes)} | {preview}")
 
     def request_area_anchor_position(self):
+        session = self.client_sessions.get(self.active_client_id, {})
+        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
+        position = live_state.get("position") if isinstance(live_state, dict) else None
+        if isinstance(position, dict) and position.get("valid"):
+            self.area_anchor_x.blockSignals(True)
+            self.area_anchor_z.blockSignals(True)
+            self.area_anchor_enabled.blockSignals(True)
+            self.area_anchor_x.setValue(int(round(float(position.get("x", 0)))))
+            self.area_anchor_z.setValue(int(round(float(position.get("z", 0)))))
+            self.area_anchor_enabled.setChecked(True)
+            self.area_anchor_x.blockSignals(False)
+            self.area_anchor_z.blockSignals(False)
+            self.area_anchor_enabled.blockSignals(False)
+            self.send_auto_combat_settings()
+            self.auto_combat_status.setText("Alan merkezi canlı karakter konumundan ayarlandı.")
+            return
         command_id = self.tracker_server.enqueue_command("position_snapshot", {})
-        self.auto_combat_status.setText(
-            f"Mevcut konum isteniyor ({command_id})..."
-        )
+        self.auto_combat_status.setText(f"İlk canlı konum bekleniyor; tek seferlik konum isteği gönderildi ({command_id}).")
 
     def send_auto_combat_settings(self, _checked=False):
         """PvE otomasyon ayarlarini Godot istemcisine iletir."""
@@ -5666,6 +5673,33 @@ class MainWindow(QMainWindow):
 
         if message_type == "client_hello":
             self._register_game_client(message)
+            return
+
+        if message_type == "game_state":
+            client_id = str(message.get("client_id") or "legacy")
+            state = message.get("state", {})
+            if not isinstance(state, dict):
+                return
+            character = state.get("character", {})
+            self._register_game_client({
+                "client_id": client_id,
+                "name": character.get("name", client_id) if isinstance(character, dict) else client_id
+            })
+            session = self.client_sessions.get(client_id)
+            if session is None:
+                return
+            cached = session.setdefault("live_game_state", {})
+            if not isinstance(cached, dict):
+                cached = {}
+                session["live_game_state"] = cached
+            cached.update(state)
+            if client_id == self.active_client_id:
+                survival = state.get("survival")
+                if isinstance(survival, dict) and survival.get("valid"):
+                    self._process_survival_snapshot(survival)
+                party = state.get("party")
+                if isinstance(party, dict) and "members" in party:
+                    self._process_kof_party_snapshot(party)
             return
 
         if message_type == "native_telemetry":
