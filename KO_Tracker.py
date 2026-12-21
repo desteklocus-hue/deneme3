@@ -3364,6 +3364,7 @@ class MainWindow(QMainWindow):
             settings = {
                 "enabled": False,
                 "r_attack": False,
+                "follow_leader": False,
                 "stay_in_place": False,
                 "mode": "pve",
                 "attack_distance": 50,
@@ -3395,6 +3396,7 @@ class MainWindow(QMainWindow):
         controls = {
             "enabled": getattr(self, "auto_combat_checkbox", None),
             "r_attack": getattr(self, "r_attack_checkbox", None),
+            "follow_leader": getattr(self, "follow_leader_checkbox", None),
             "stay_in_place": getattr(self, "stay_in_place_checkbox", None),
             "timed_skills_enabled": getattr(self, "kof_timed_skills_enabled", None),
             "area_enabled": getattr(self, "area_anchor_enabled", None),
@@ -4378,6 +4380,7 @@ class MainWindow(QMainWindow):
         )
         combat_layout.addWidget(self.auto_combat_checkbox)
 
+        r_attack_row = QHBoxLayout()
         self.r_attack_checkbox = QCheckBox("R atak — normal saldırı")
         self.r_attack_checkbox.setChecked(False)
         self.r_attack_checkbox.setToolTip(
@@ -4386,7 +4389,19 @@ class MainWindow(QMainWindow):
         self.r_attack_checkbox.toggled.connect(
             self.send_auto_combat_settings
         )
-        combat_layout.addWidget(self.r_attack_checkbox)
+        r_attack_row.addWidget(self.r_attack_checkbox)
+
+        self.follow_leader_checkbox = QCheckBox("Lideri takip et")
+        self.follow_leader_checkbox.setChecked(False)
+        self.follow_leader_checkbox.setToolTip(
+            "Açıksa party lideri hareket ettiğinde karakter de onu takip eder."
+        )
+        self.follow_leader_checkbox.toggled.connect(
+            self.send_auto_combat_settings
+        )
+        r_attack_row.addWidget(self.follow_leader_checkbox)
+        r_attack_row.addStretch()
+        combat_layout.addLayout(r_attack_row)
 
         self.auto_combat_mode = QComboBox()
         self.auto_combat_mode.addItem("PvE — en yakin uygun yaratik", "pve")
@@ -5626,6 +5641,7 @@ class MainWindow(QMainWindow):
         payload = {
             "enabled": self.auto_combat_checkbox.isChecked(),
             "r_attack": self.r_attack_checkbox.isChecked(),
+            "follow_leader": self.follow_leader_checkbox.isChecked(),
             "stay_in_place": self.stay_in_place_checkbox.isChecked(),
             "mode": str(self.auto_combat_mode.currentData() or "pve"),
             "attack_distance": attack_distance,
