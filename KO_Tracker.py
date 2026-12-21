@@ -3832,43 +3832,43 @@ class MainWindow(QMainWindow):
         if self.capture_status.text() != "Bağlantı kurulamadı":
             self.capture_status.setText("Yakalama durduruldu")
 
-    def add_packet(self, item):
+    def add_packet(self, item, display=True):
         self.packet_count += 1
 
         payload = str(item.get("payload", ""))
-        preview = payload.replace("\\n", " ")[:180]
+        if display:
+            preview = payload.replace("\\n", " ")[:180]
+            values = [
+                item.get("time", ""),
+                item.get("direction", ""),
+                str(item.get("opcode", "")),
+                str(len(payload)),
+                preview
+            ]
 
-        values = [
-            item.get("time", ""),
-            item.get("direction", ""),
-            str(item.get("opcode", "")),
-            str(len(payload)),
-            preview
-        ]
+            row = self.packet_table.rowCount()
+            self.packet_table.insertRow(row)
 
-        row = self.packet_table.rowCount()
-        self.packet_table.insertRow(row)
+            for column, value in enumerate(values):
+                cell = QTableWidgetItem(str(value))
+                if column == 1:
+                    color = (
+                        QColor("#68b98a")
+                        if value == "GELEN"
+                        else QColor("#e0ae62")
+                    )
+                    cell.setForeground(color)
+                if column == 4:
+                    cell.setToolTip(payload)
+                self.packet_table.setItem(row, column, cell)
 
-        for column, value in enumerate(values):
-            cell = QTableWidgetItem(str(value))
-            if column == 1:
-                color = (
-                    QColor("#68b98a")
-                    if value == "GELEN"
-                    else QColor("#e0ae62")
-                )
-                cell.setForeground(color)
-            if column == 4:
-                cell.setToolTip(payload)
-            self.packet_table.setItem(row, column, cell)
+            if self.packet_table.rowCount() > 1000:
+                self.packet_table.removeRow(0)
 
-        if self.packet_table.rowCount() > 1000:
-            self.packet_table.removeRow(0)
-
-        self.packet_table.scrollToBottom()
-        self.packet_total.setText(
-            f"Toplam yakalanan paket: {self.packet_count}"
-        )
+            self.packet_table.scrollToBottom()
+            self.packet_total.setText(
+                f"Toplam yakalanan paket: {self.packet_count}"
+            )
 
         if self.live_analyzer is not None:
             result = self.live_analyzer.process(item)
@@ -6036,7 +6036,6 @@ class MainWindow(QMainWindow):
 
             is_incoming = message_type == "websocket_receive_batch"
             direction = "GELEN" if is_incoming else "GIDEN"
-            valid_records = []
             for record in records:
                 if not isinstance(record, dict):
                     continue
@@ -6045,7 +6044,6 @@ class MainWindow(QMainWindow):
                 if "/tcp/" not in packet_url or not payload_b64:
                     continue
 
-                valid_records.append(record)
                 item = {
                     "url": packet_url,
                     "direction": direction,
@@ -6056,12 +6054,11 @@ class MainWindow(QMainWindow):
                     "byte_length": record.get("byteLength"),
                 }
 
-                # Bridge yakalamaları da doğrudan Paket İzleme tablosuna girer.
-                # CaptureService başlatılmamışsa analiz motorunu burada hazırla.
+                # WebSocket paketi canlı analiz edilir; ham paket tablosuna basılmaz.
                 if getattr(self, "live_analyzer", None) is None:
                     self.live_analyzer = LiveAnalyzer()
 
-                self.add_packet(item)
+                self.add_packet(item, display=False)
 
 
         source = str(message.get("source", "browser"))
