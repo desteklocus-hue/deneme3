@@ -6,6 +6,9 @@ extends Node
 const BRIDGE_URL := "http://127.0.0.1:8766/bridge"
 const COMMANDS_URL := "http://127.0.0.1:8766/commands"
 
+# Tracker analyzer'in kullandigi opcode'lar. 66/68 kapsayici paketleri korur.
+const TRACKED_OPCODES := [6, 14, 34, 43, 49, 66, 68, 74, 0x23, 0x24, 0x26]
+
 const MAX_QUEUE_RECORDS := 2048
 const MAX_QUEUE_BASE64_CHARS := 2 * 1024 * 1024
 const MAX_PAYLOAD_BYTES := 64 * 1024
@@ -89,6 +92,9 @@ func observe_payload(direction: String, payload: PackedByteArray) -> void:
 	if payload.is_empty():
 		return
 	if direction != "GELEN" and direction != "GIDEN":
+		return
+	# Analyzer'in tanimadigi paketleri base64 ve HTTP kuyruguna alma.
+	if not TRACKED_OPCODES.has(int(payload[0])):
 		return
 	if payload.size() > MAX_PAYLOAD_BYTES:
 		dropped_records += 1
