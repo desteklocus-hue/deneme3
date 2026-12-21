@@ -208,6 +208,20 @@ func _on_commands_completed(
 							detail = "%s otomasyon ayarlari uygulandi." % mode.to_upper()
 						else:
 							detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
+		elif command_type == "position_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_position_snapshot"):
+				detail = "tracker_position_snapshot metodu bulunamadi."
+		else:
+				var position_result: Variant = scene.call("tracker_position_snapshot")
+				if position_result is Dictionary:
+					details = position_result
+					success = bool(position_result.get("valid", false))
+					detail = "Karakter konumu alindi." if success else str(position_result.get("reason", "Karakter oyun dunyasinda aktif degil."))
+				else:
+					detail = "Konum snapshot gecersiz sonuc dondurdu."
 		elif command_type == "target_catalog":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
