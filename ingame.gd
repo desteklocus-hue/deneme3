@@ -2550,6 +2550,7 @@ func _update_inventory() -> void :
 	if _hotkey_bar != null:
 		_hotkey_bar.refresh_counts()
 	_refresh_skill_usability()
+	_tracker_publish_live_state("survival")
 
 
 func _update_inventory_window() -> void :
@@ -2746,6 +2747,7 @@ func _update_state_bar(immediate: bool = false, exp_immediate: bool = false) -> 
 		_state_bar.update_values(hp, max_hp, mp, max_mp, exp, max_exp, 
 			immediate, exp_immediate)
 	_update_state_page()
+	_tracker_publish_live_state("survival")
 
 
 
@@ -2944,6 +2946,8 @@ func _finish_zone_loading() -> void :
 	while not _held_packets.is_empty() and not _zone_loading:
 		var held: Array = _held_packets.pop_front()
 		_on_packet(held[0], held[1])
+	if in_world and not _zone_loading:
+		_tracker_publish_live_state("all")
 
 
 
@@ -3693,6 +3697,7 @@ func _place_player(position: Vector3) -> void :
 		else terrain_height
 	_position = position
 	KoRemoteMotion.place(_self_motion, _position)
+	_tracker_publish_live_state("position")
 
 
 
@@ -13880,6 +13885,7 @@ func _recv_party_buff_end(reader: PacketReader) -> void :
 		_write("PARTI etki bitti id=%d tur=%d neden=%d" % [member, buff_type, reason])
 	_tracker_party_buff_until.erase("%d:%d" % [member, buff_type])
 	_genie_on_party_buff_end(member, buff_type, reason)
+	_tracker_publish_live_state("party")
 
 
 func _recv_party_permit(reader: PacketReader) -> void :
@@ -14013,6 +14019,7 @@ func _recv_party_hp(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_member_health(party_members.find(member), 
 			hp, max_hp, mp, max_mp)
+	_tracker_publish_live_state("party")
 
 
 const SUFFER_KEYS: = {
@@ -14040,6 +14047,7 @@ func _recv_party_status(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_members(party_members)
 	_refresh_target_suffering()
+	_tracker_publish_live_state("party")
 
 
 var _my_suffering: Array[bool] = [false, false, false]
@@ -14230,6 +14238,7 @@ func _update_party() -> void :
 	_refresh_party_name_colors()
 	_update_party_buttons()
 	_refresh_target_suffering()
+	_tracker_publish_live_state("party")
 
 
 
@@ -14319,6 +14328,7 @@ func _recv_game_start(_reader: PacketReader) -> void :
 
 	in_world = true
 	_write("Dunyaya girildi.")
+	_tracker_publish_live_state("all")
 
 	_write("Ses: %d kayit." % SoundMgr.sound_count())
 	if _fx != null:
@@ -15645,6 +15655,7 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
 		if not _party_member(target).is_empty():
 			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
+			_tracker_publish_live_state("party")
 		if source == my_id:
 			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
 
@@ -17455,6 +17466,23 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		"target_id": requested_target_id,
 		"queue_size": _tracker_skill_queue.size()
 	}
+
+
+func _tracker_publish_live_state(section: String = "all") -> void:
+	if not in_world or _zone_loading:
+		return
+	var state: Dictionary = {
+		"world": {"in_world": in_world, "dead": dead, "zone_loading": _zone_loading},
+		"character": {"id": my_id, "name": my_name, "class": my_class, "level": my_level}
+	}
+	if section == "all" or section == "survival":
+		state["survival"] = tracker_survival_snapshot()
+	if section == "all" or section == "position":
+		state["position"] = tracker_position_snapshot()
+	if section == "all" or section == "party":
+		state["party"] = tracker_party_snapshot()
+	if is_instance_valid(TrackerBridge) and TrackerBridge.has_method("publish_game_state"):
+		TrackerBridge.publish_game_state(state)
 
 
 func tracker_survival_snapshot() -> Dictionary:
