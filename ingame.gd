@@ -26281,7 +26281,8 @@ func tracker_set_automation(
 			_tracker_attack_skills.append(attack_id)
 	for raw_timed_id in timed_skills:
 		var timed_id: int = int(raw_timed_id)
-		if timed_id > 0 and GameData.skill_tables(timed_id).has(4) and not _tracker_timed_skills.has(timed_id):
+		var timed_tables: Array[int] = GameData.skill_tables(timed_id)
+		if timed_id > 0 and (timed_tables.has(4) or timed_tables.has(9)) and not _tracker_timed_skills.has(timed_id):
 			_tracker_timed_skills.append(timed_id)
 	_tracker_attack_skill_index = 0
 	_tracker_timed_skill_index = 0
