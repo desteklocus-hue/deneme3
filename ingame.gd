@@ -17596,10 +17596,16 @@ func tracker_party_snapshot() -> Dictionary:
 			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
 			if remaining > 0.0:
 				buffs[parts[1]] = remaining
-		# Kendi karakterimizin aktif buff cubugu, Tracker baslamadan once
-		# uygulanmis Swift dahil, sunucu olay haritasindan bagimsiz okunur.
-		if is_self and _buff_bar != null and _buff_bar.has_type(6):
-			buffs["6"] = maxf(float(buffs.get("6", 0.0)), 1.0)
+		# Kendi karakterimizin aktif Type 4 buff'larini dogrudan oyun
+		# istemcisinin etkin buff tablosundan oku; yalnizca Swift'e ozel kalma.
+		if is_self:
+			for raw_buff_type in _type4_skills.keys():
+				var active_buff_type: int = int(raw_buff_type)
+				if active_buff_type > 0:
+					buffs[str(active_buff_type)] = maxf(float(buffs.get(str(active_buff_type), 0.0)), 1.0)
+			# Buff tablosu kurulmadan onceki/uyumsuz Swift durumlari icin koruma.
+			if _buff_bar != null and _buff_bar.has_type(6):
+				buffs["6"] = maxf(float(buffs.get("6", 0.0)), 1.0)
 		result.append({
 			"id": id,
 			"name": str(member.get("name", "")),
@@ -26684,15 +26690,29 @@ func _tick_tracker_timed_skills() -> void:
 		var entry: Dictionary = GameData.skill(skill_id)
 		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
 			continue
-		# Zamanli beceri zaten aktifse tekrar kullanma istegi gonderme.
-		# Ayni buff_type'a sahip baska bir beceri aktifse de istemci
-		# normal beceri kontrolu bunu reddedeceginden yeni deneme yapilmaz.
-		var type4: Dictionary = GameData.skill_type(skill_id, 4)
-		if type4.is_empty():
+		# Type 4 buff'lari ve Type 9 (Lupine Eyes gibi) etkileri destekle.
+		# Type 9 aktifligi istemcinin _stealth_skills tablosundan okunur;
+		# MAGIC_DURATION_EXPIRED geldiginde bu kayit normal istemci akisinda silinir.
+		var skill_tables: Dictionary = GameData.skill_tables(skill_id)
+		var has_type4: bool = skill_tables.has(4)
+		var has_type9: bool = skill_tables.has(9)
+		if not has_type4 and not has_type9:
 			continue
-		var buff_type: int = int(type4.get("buff_type", 0))
-		if buff_type > 0 and _type4_skills.has(buff_type):
-			continue
+		if has_type4:
+			var type4: Dictionary = GameData.skill_type(skill_id, 4)
+			var buff_type: int = int(type4.get("buff_type", 0))
+			if buff_type > 0 and _type4_skills.has(buff_type):
+				continue
+		if has_type9:
+			var type9: Dictionary = GameData.skill_type(skill_id, 9)
+			var stealth_state: int = int(type9.get("state", 0))
+			var effect_active: bool = false
+			for active_effect in _stealth_skills:
+				if int(active_effect[0]) == stealth_state and stealth_state != 0:
+					effect_active = true
+					break
+			if effect_active:
+				continue
 		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
 			return
 		if _msg_send_magic_process(my_id, skill_id, false):
