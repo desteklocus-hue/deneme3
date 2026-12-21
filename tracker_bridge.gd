@@ -177,6 +177,20 @@ func _on_commands_completed(
 		if command_type == "bridge_ping":
 			success = true
 			detail = "Godot native bridge ping alindi."
+		elif command_type == "position_snapshot":
+			var scene := get_tree().current_scene
+			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+				detail = "InGame sahnesi aktif degil."
+			elif not scene.has_method("tracker_position_snapshot"):
+				detail = "tracker_position_snapshot metodu bulunamadi."
+			else:
+				var position_result: Variant = scene.call("tracker_position_snapshot")
+				if position_result is Dictionary:
+					details = position_result
+					success = bool(position_result.get("valid", false))
+					detail = "Karakter konumu alindi." if success else "Karakter oyun dunyasinda aktif degil."
+				else:
+					detail = "Konum snapshot gecersiz sonuc dondurdu."
 		elif command_type == "automation_settings":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
@@ -200,7 +214,15 @@ func _on_commands_completed(
 					else:
 						var settings_result: Variant = scene.call(
 							"tracker_set_automation", enabled, stay_in_place, mode,
-							attack_distance, target_names
+							attack_distance, target_names,
+							payload.get("attack_skills", []),
+							payload.get("timed_skills", []),
+							int(payload.get("attack_skill_interval_ms", 800)),
+						bool(payload.get("area_enabled", false)),
+						float(payload.get("area_x", 0.0)),
+						float(payload.get("area_z", 0.0)),
+						bool(payload.get("timed_skills_enabled", false)),
+						bool(payload.get("r_attack", false))
 						)
 						if settings_result is Dictionary:
 							details = settings_result
