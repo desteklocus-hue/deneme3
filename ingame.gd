@@ -26693,7 +26693,7 @@ func _tick_tracker_timed_skills() -> void:
 		# Type 4 buff'lari ve Type 9 (Lupine Eyes gibi) etkileri destekle.
 		# Type 9 aktifligi istemcinin _stealth_skills tablosundan okunur;
 		# MAGIC_DURATION_EXPIRED geldiginde bu kayit normal istemci akisinda silinir.
-		var skill_tables: Dictionary = GameData.skill_tables(skill_id)
+		var skill_tables: Array[int] = GameData.skill_tables(skill_id)
 		var has_type4: bool = skill_tables.has(4)
 		var has_type9: bool = skill_tables.has(9)
 		if not has_type4 and not has_type9:
