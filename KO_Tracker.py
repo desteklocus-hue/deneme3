@@ -4598,6 +4598,7 @@ class MainWindow(QMainWindow):
         self.kof_add_skill_button = QPushButton("BECERI CUBUGUNA EKLE")
         self.kof_add_skill_button.setObjectName("Action")
         self.kof_add_skill_button.clicked.connect(self.add_kof_skill_to_bar)
+        kof_row.addWidget(QLabel("Parti sınıfı:"))
         kof_row.addWidget(self.kof_job_combo, 1)
         kof_row.addWidget(self.kof_skill_search, 2)
         kof_row.addWidget(self.kof_skill_combo, 3)
