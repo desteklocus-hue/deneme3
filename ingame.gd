@@ -9277,6 +9277,7 @@ func _on_packet(opcode: int, reader: PacketReader) -> void :
 			if skill_points.size() > 0:
 				skill_points[0] += 1
 			_update_skill_tree()
+			_tracker_publish_live_state("party")
 		Op.WIZ_ITEM_MOVE:
 			_recv_item_move(reader)
 		Op.WIZ_ABILITY_TOTALS:
@@ -12255,6 +12256,7 @@ func _recv_level_change(reader: PacketReader) -> void :
 	_update_state_bar(false, true)
 	_update_inventory()
 	_update_skill_tree()
+	_tracker_publish_live_state("party")
 
 	if new_level > previous:
 		_write("Seviye atlandi: %d" % new_level)
