@@ -6302,8 +6302,9 @@ func _recv_dead(reader: PacketReader) -> void :
 		_merchant_finalize()
 		_siege_finalize()
 		_my_death()
-		_tracker_publish_live_state("all")
 	_character_dying(id)
+	if id == my_id:
+		_tracker_publish_live_state("all")
 
 
 
