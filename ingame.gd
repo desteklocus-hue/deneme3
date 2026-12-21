@@ -13,7 +13,7 @@ const WALK_SPEED: = 1.5
 const RUN_MULTIPLIER: = 3.0
 
 const LOOT_PICKUP_RANGE: = 20.0
-const LOOT_APPROACH_STOP_RANGE: = 5.0
+const LOOT_APPROACH_STOP_RANGE: = 17.0
 
 
 const ROTATE_PACKET_INTERVAL: = 4.0
@@ -26301,19 +26301,30 @@ func tracker_loot_action(
 			_write("LOOT_BUNDLE_MISMATCH bundle=%d requested_mob=%d" % [bundle_id, mob_id])
 			return {"accepted": false, "reason": "Bundle artik istemcideki hicbir mob/ceset kaydina ait degil."}
 		mob_id = int(loot_match.get("mob_id", mob_id))
+		var loot_record: Dictionary = loot_match.get("record", {})
+		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+		var loot_offset: Vector3 = loot_position - _position
+		loot_offset.y = 0.0
+
+		if allow_approach and not _loot_is_within_approach_range(loot_offset.x, loot_offset.z):
+			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
+				return {"accepted": false, "reason": "Sandiga yaklasma hareketi baslatilamadi."}
+			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
+
+		if not _loot_is_within_pickup_range(loot_offset.x, loot_offset.z):
+			return {"accepted": false, "reason": "Sandik 20 metre toplama menzilinin disinda."}
+
 		if not _tracker_loot_move_mode.is_empty():
 			_command_move_stop()
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
 		_open_bundle_id = 0
-		_write("LOOT_PACKET_OPEN bundle=%d mob=%d distance=%.2f approach_ignored=true" % [
+		_write("LOOT_PACKET_OPEN bundle=%d mob=%d distance=%.2f approach=%s" % [
 			bundle_id, mob_id,
-			_genie_flat_distance(_position, _ground_position(loot_match.get("record", {}).get("position", _chr_position(mob_id))))
+			_genie_flat_distance(_position, loot_position), str(allow_approach)
 		])
-		# Tracker, oyunun normal WIZ_BUNDLE_OPEN_REQ paketini kullanir.
-		# Sunucu uzak mesafeyi kabul ettigi icin yalnizca istemci menzil
-		# kontrolu atlanir; paket formati ve yanit akisi degismez.
-		send_bundle_open(mob_id, true, bundle_id)
+		# Normal istemci paketini ve 20 m menzil kontrolunu kullan.
+		send_bundle_open(mob_id, false, bundle_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
