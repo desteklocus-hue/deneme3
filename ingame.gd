@@ -839,6 +839,7 @@ var _tracker_stay_in_place: = false
 var _tracker_auto_mode: String = "pve"
 var _tracker_auto_target_id: = -1
 var _tracker_r_attack: bool = false
+var _tracker_follow_leader_enabled: bool = false
 var _tracker_skill_approaching: bool = false
 var _tracker_attack_distance: int = 50
 var _tracker_target_names: Array[String] = []
@@ -3544,6 +3545,20 @@ func _update_movement(delta: float) -> void :
 			_yaw = KoWorld.yaw_from_direction(direction)
 			_yaw_target = _yaw
 
+	# Lider takibi, yalnizca baska bir hareket komutu yoksa devreye girer.
+	if _tracker_follow_leader_enabled and direction.is_zero_approx() \
+			and forward == 0.0 and turn == 0.0 and not _target_or_pos_move \
+			and not _stand_still and not _move_held() and not _move_keys_down() \
+			and not typing and not dead:
+		var leader_state: Dictionary = _tracker_party_leader_position()
+		if bool(leader_state.get("valid", false)):
+			var leader_position: Vector3 = leader_state.get("position", _position)
+			var to_leader: Vector3 = leader_position - _position
+			to_leader.y = 0.0
+			if to_leader.length() > 2.5:
+				direction = to_leader.normalized()
+				_yaw = KoWorld.yaw_from_direction(direction)
+				_yaw_target = _yaw
 
 
 	if _test_cam_distance > 0.0 and in_world:
@@ -8016,6 +8031,22 @@ func _nameplate_color(id: int, entry: Dictionary, is_player: bool) -> Color:
 
 func _is_party_leader(entry: Dictionary) -> bool:
 	return int(entry.get("party_leader", 0)) != 0
+
+
+func _tracker_party_leader_position() -> Dictionary:
+	if party_members.size() < 2 or _my_party_leader:
+		return {"valid": false}
+	for member: Dictionary in party_members:
+		var id: int = int(member.get("id", -1))
+		if id < 0 or id == my_id:
+			continue
+		var entry: Dictionary = users.get(id, {})
+		if entry.is_empty() or not _is_party_leader(entry):
+			continue
+		if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
+			return {"valid": false}
+		return {"valid": true, "id": id, "position": _chr_position(id)}
+	return {"valid": false}
 
 
 
@@ -26219,13 +26250,15 @@ func tracker_set_automation(
 	attack_skills: Array = [], timed_skills: Array = [],
 	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
 	area_x: float = 0.0, area_z: float = 0.0,
-	timed_skills_enabled: bool = false, r_attack: bool = false
+	timed_skills_enabled: bool = false, r_attack: bool = false,
+	follow_leader: bool = false
 ) -> Dictionary:
 	if mode != "pve" and mode != "pvp":
 		mode = "pve"
 	var previous_target: int = _tracker_auto_target_id
 	_tracker_auto_enabled = enabled
 	_tracker_r_attack = r_attack
+	_tracker_follow_leader_enabled = follow_leader
 	_tracker_stay_in_place = stay_in_place
 	_tracker_auto_mode = mode
 	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
@@ -26276,7 +26309,8 @@ func tracker_set_automation(
 		"target_names": _tracker_target_names.duplicate(),
 		"attack_skills": _tracker_attack_skills.duplicate(),
 		"timed_skills": _tracker_timed_skills.duplicate(),
-		"timed_skills_enabled": _tracker_timed_enabled
+		"timed_skills_enabled": _tracker_timed_enabled,
+		"follow_leader": _tracker_follow_leader_enabled
 	}
 
 
