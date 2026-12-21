@@ -6302,6 +6302,7 @@ func _recv_dead(reader: PacketReader) -> void :
 		_merchant_finalize()
 		_siege_finalize()
 		_my_death()
+		_tracker_publish_live_state("all")
 	_character_dying(id)
 
 
@@ -20139,6 +20140,7 @@ func _recv_item_move(reader: PacketReader) -> void :
 			_update_inventory_window()
 
 	_refresh_skill_usability()
+	_tracker_publish_live_state("survival")
 
 
 
