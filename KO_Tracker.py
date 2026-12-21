@@ -5693,6 +5693,13 @@ class MainWindow(QMainWindow):
                 cached = {}
                 session["live_game_state"] = cached
             cached.update(state)
+            world = state.get("world", {})
+            if isinstance(world, dict) and bool(world.get("dead", False)):
+                session["live_game_state"] = cached
+                if client_id == self.active_client_id:
+                    self.kof_party_snapshot = []
+                    self.survival_last_snapshot = {}
+                return
             if client_id == self.active_client_id:
                 survival = state.get("survival")
                 if isinstance(survival, dict) and survival.get("valid"):
