@@ -5568,7 +5568,9 @@ class MainWindow(QMainWindow):
                         continue
                     attempt_key = f'{member_id}:{buff_type}'
                     last_attempt = self.kof_party_buff_attempts.get(attempt_key, 0.0)
-                    if now - last_attempt < 305.0:
+                    # Basarisiz/cevapsiz denemeyi kisa sure sinirla; buff suresini
+                    # sabit 305 saniye varsayma. Aktiflik canli buff snapshot'iyla belirlenir.
+                    if now - last_attempt < 5.0:
                         continue
                     selected_name = str(combo.currentData() or "auto") if combo is not None else "Strength"
                     if selected_name == "auto":
@@ -5585,7 +5587,9 @@ class MainWindow(QMainWindow):
                     swift_active = isinstance(buffs, dict) and float(buffs.get("6", 0.0)) > 0.0
                     swift_key = f"{member_id}:6"
                     last_swift = self.kof_party_buff_attempts.get(swift_key, 0.0)
-                    if not swift_active and now - last_swift >= 600.0:
+                    # Swift'in 600 saniyelik eski deneme kilidi yerine canli buff
+                    # durumu ve istemcinin gercek skill cooldown'u kullanilir.
+                    if not swift_active and now - last_swift >= 5.0:
                         if self._kof_enqueue_party_skill("Swift", member, now):
                             self.kof_party_buff_attempts[swift_key] = now
                             return
