@@ -1699,10 +1699,8 @@ class CaptureService(QThread):
         super().__init__(parent)
 
         self.root = Path(__file__).resolve().parent
-        self.log_path = self.root / "data" / "ko_game_packets.jsonl"
 
         self.stop_event = threading.Event()
-        self.file_lock = threading.Lock()
         self.socket_lock = threading.Lock()
         self.sockets = []
         self.active_targets = set()
@@ -2464,22 +2462,6 @@ class CaptureService(QThread):
                         "opcode": response_data.get("opcode"),
                         "payload": response_data.get("payloadData", "")
                     }
-
-                    with self.file_lock:
-                        self.log_path.parent.mkdir(
-                            parents=True,
-                            exist_ok=True
-                        )
-                        with self.log_path.open(
-                            "a",
-                            encoding="utf-8"
-                        ) as file:
-                            file.write(
-                                json.dumps(
-                                    item,
-                                    ensure_ascii=False
-                                ) + "\n"
-                            )
 
                     self.packet_received.emit(item)
 
