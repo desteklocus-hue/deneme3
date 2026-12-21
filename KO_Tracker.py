@@ -852,10 +852,10 @@ class AutoLootManager:
 
     SUCCESS_RESULTS = (1, 2, 5)
     PARTY_RESULTS = (3, 4)
-    ACTION_TIMEOUT = 8.0
-    OPEN_ACTION_TIMEOUT = 2.0
+    ACTION_TIMEOUT = 1.0
+    OPEN_ACTION_TIMEOUT = 1.0
     DROP_TIMEOUT = 20.0
-    DROP_OPEN_WAIT = 0.15
+    DROP_OPEN_WAIT = 0.05
     MAX_ATTEMPTS = 3
     MAX_OPEN_ATTEMPTS = 2
     MAX_ITEM_ATTEMPTS = 3
@@ -1094,7 +1094,7 @@ class AutoLootManager:
                     if item:
                         item["state"] = "available"
                     bundle["state"] = "ready"
-                bundle["retry_after"] = now + 5.0
+                bundle["retry_after"] = now + 0.5
             self._clear_pending()
             return
 
