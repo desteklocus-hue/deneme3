@@ -5113,26 +5113,24 @@ class MainWindow(QMainWindow):
         if not row or int(row.get("tracker_skill_id", 0)) <= 0:
             self.kof_skillbar_status.setText("Secili becerinin Tracker ID eslesmesi eksik.")
             return
-        target = self.native_live_analyzer.state.target or {}
-        target_id = target.get("id")
-        if target_id is None:
-            self.kof_skillbar_status.setText("Once oyunda bir hedef sec.")
-            return
+        # Hedefi Python telemetry'deki son HP olayi belirlemesin.
+        # -1, Godot'a o anda oyunda secili olan target_id degerini kullanmasini soyler.
+        target_id = -1
         payload = {
             "skill_id": int(row["tracker_skill_id"]),
-            "target_id": int(target_id)
+            "target_id": target_id
         }
         command_id = self.tracker_server.enqueue_command(
-            "stage3_use", payload, client_id=self.active_client_id
+            "skill_use", payload, client_id=self.active_client_id
         )
         skill_name = str((self.native_live_analyzer.skills.get(
             str(row["tracker_skill_id"]), {}
         ) or {}).get("name", "KOF skill"))
         self.kof_skillbar_status.setText(
             f'Normal beceri akisi kuyrukta: {skill_name} | ID {payload["skill_id"]} '
-            f'| hedef {target_id} ({command_id})'
+            f'| oyun ici secili hedef ({command_id})'
         )
-        print(f"[KOF NORMAL SKILL] Komut kuyruga alindi: {command_id} | {payload}")
+        print(f"[KOF NORMAL SKILL] Komut kuyruga alindi: {command_id} | skill={payload['skill_id']} | target=Godot-selected")
 
     def toggle_kof_party_automation(self, enabled):
         session = self.client_sessions.get(self.active_client_id)
