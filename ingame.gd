@@ -14150,6 +14150,7 @@ func _recv_party_field(reader: PacketReader, field: String, is_byte: bool) -> vo
 
 		if field == "class" and _party_window != null:
 			_party_window.update_members(party_members)
+		_tracker_publish_live_state("party")
 
 
 
@@ -21481,6 +21482,8 @@ func _recv_move(reader: PacketReader) -> void :
 		if avatar is KoCharacter and (avatar as KoCharacter).is_dying():
 			return
 		_apply_remote_move(entry, id, Vector3(x, y, z), speed, flag)
+		if not _party_member(id).is_empty():
+			_tracker_publish_live_state("party")
 		return
 
 
@@ -21495,6 +21498,8 @@ func _recv_move(reader: PacketReader) -> void :
 		return
 
 	_apply_remote_move(users[id], id, Vector3(x, y, z), speed, flag)
+	if not _party_member(id).is_empty():
+		_tracker_publish_live_state("party")
 
 
 
