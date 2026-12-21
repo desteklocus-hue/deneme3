@@ -379,6 +379,7 @@ func _on_commands_completed(
 				var mob_id := int(payload.get("mob_id", 0))
 				var item_id := int(payload.get("item_id", 0))
 				var slot := int(payload.get("slot", -1))
+				var allow_approach := bool(payload.get("allow_approach", true))
 				var scene := get_tree().current_scene
 				if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
 					detail = "InGame sahnesi aktif degil."
@@ -386,7 +387,8 @@ func _on_commands_completed(
 					detail = "tracker_loot_action metodu bulunamadi."
 				else:
 					var loot_result: Variant = scene.call(
-						"tracker_loot_action", action, bundle_id, mob_id, item_id, slot
+						"tracker_loot_action", action, bundle_id, mob_id, item_id, slot,
+						allow_approach
 					)
 					if loot_result is Dictionary:
 						details = loot_result
