@@ -3330,6 +3330,7 @@ class MainWindow(QMainWindow):
                 "● AKTİF İSTEMCİ: " + str(session.get("name", client_id))
                 + " | " + client_id[:8]
             )
+        self._update_live_game_state_display(client_id)
         character = self.native_live_analyzer.state.character or {}
         class_prefix = str(int(character.get("class", 0) or 0))
         job_by_prefix = {
@@ -3549,48 +3550,89 @@ class MainWindow(QMainWindow):
     def dashboard_page(self):
         page, layout = self.page_container(
             "Genel Bakış",
-            "Knight Online oturumunun anlık durumunu buradan takip edeceğiz."
+            "Godot istemcisinin oyun içi canlı değişkenleri."
         )
 
-        cards = QVBoxLayout()
-        cards.setSpacing(5)
-        cards.addWidget(self.make_card(
-            "BAĞLANTI", "Bekleniyor", "Henüz bağlantı kurulmadı"
-        ))
-        cards.addWidget(self.make_card(
-            "KARAKTER", "—", "Karakter bilgisi bekleniyor"
-        ))
-        cards.addWidget(self.make_card(
-            "HEDEF", "—", "Aktif hedef bulunmuyor"
-        ))
-        cards.addWidget(self.make_card(
-            "PAKET", "0", "Bu oturumda işlenen paket"
-        ))
-        layout.addLayout(cards)
+        def live_card(title, initial):
+            card = QFrame()
+            card.setObjectName("Card")
+            box = QVBoxLayout(card)
+            box.setContentsMargins(17, 15, 17, 15)
+            caption = QLabel(title)
+            caption.setObjectName("CardTitle")
+            value = QLabel(initial)
+            value.setObjectName("CardValue")
+            value.setWordWrap(True)
+            box.addWidget(caption)
+            box.addSpacing(6)
+            box.addWidget(value)
+            layout.addWidget(card)
+            return value
 
-        section = QLabel("Sistem Durumu")
-        section.setStyleSheet("font-size:17px;font-weight:bold;")
-        layout.addWidget(section)
+        self.dashboard_connection_value = live_card("BAĞLANTI", "Oyun istemcisi bekleniyor")
+        self.dashboard_character_value = live_card("KARAKTER", "—")
+        self.dashboard_vitals_value = live_card("HP / MP", "—")
+        self.dashboard_position_value = live_card("KONUM", "—")
+        self.dashboard_update_value = live_card("CANLI VERİ", "Henüz veri alınmadı")
 
-        status = QFrame()
-        status.setObjectName("Card")
-        status_layout = QVBoxLayout(status)
-        status_layout.setContentsMargins(18, 18, 18, 18)
-
-        for text in [
-            "•  Paket yakalama motoru: Hazır",
-            "•  Protokol analiz motoru: Hazır",
-            "•  Karakter takip modülü: Hazır",
-            "•  Savaş takip modülü: Hazır",
-            "•  Veri tabanı: Henüz bağlanmadı",
-        ]:
-            label = QLabel(text)
-            label.setStyleSheet("color:#aebbd0;padding:5px;")
-            status_layout.addWidget(label)
-
-        layout.addWidget(status)
         layout.addStretch()
         return page
+
+    def _update_live_game_state_display(self, client_id=None):
+        client_id = str(client_id or self.active_client_id or "legacy")
+        session = self.client_sessions.get(client_id, {})
+        state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
+        if not isinstance(state, dict):
+            state = {}
+
+        character = state.get("character", {})
+        survival = state.get("survival", {})
+        position = state.get("position", {})
+        world = state.get("world", {})
+        if not isinstance(character, dict):
+            character = {}
+        if not isinstance(survival, dict):
+            survival = {}
+        if not isinstance(position, dict):
+            position = {}
+        if not isinstance(world, dict):
+            world = {}
+
+        connected = bool(world.get("in_world", False)) and not bool(world.get("dead", False))
+        name = str(character.get("name") or session.get("name") or client_id)
+        level = character.get("level", "?")
+        hp_text = "—"
+        mp_text = "—"
+        if survival.get("valid"):
+            hp_text = f'{survival.get("hp", "?")} / {survival.get("max_hp", "?")}'
+            mp_text = f'{survival.get("mp", "?")} / {survival.get("max_mp", "?")}'
+        pos_text = "—"
+        if position.get("valid", False):
+            try:
+                pos_text = f'X: {float(position.get("x", 0.0)):.2f} | Z: {float(position.get("z", 0.0)):.2f}'
+            except (TypeError, ValueError):
+                pos_text = "Konum verisi geçersiz"
+
+        if hasattr(self, "dashboard_connection_value"):
+            self.dashboard_connection_value.setText("OYUN İÇİNDE" if connected else "Bağlı / oyun dışında")
+            self.dashboard_character_value.setText(f"{name} | Seviye {level}")
+            self.dashboard_vitals_value.setText(f"HP {hp_text}    MP {mp_text}")
+            self.dashboard_position_value.setText(pos_text)
+            received = session.get("live_game_state_received_at", "—")
+            count = int(session.get("live_game_state_count", 0) or 0)
+            self.dashboard_update_value.setText(f"Son güncelleme: {received} | Mesaj: {count}")
+
+        if client_id == self.active_client_id and hasattr(self, "hp_value"):
+            if survival.get("valid"):
+                self.hp_value.setText(hp_text)
+                self.mp_value.setText(mp_text)
+                self.hp_detail.setText("Godot oyun belleği")
+                self.mp_detail.setText("Godot oyun belleği")
+            if character:
+                self.character_info.setText(
+                    f"Karakter: {name} | Seviye: {level} | Sınıf: {character.get('class', '?')}\\n"
+                    f"Konum: {pos_text}"
+                )
 
     def packet_page(self):
         page, layout = self.page_container(
@@ -5693,6 +5735,10 @@ class MainWindow(QMainWindow):
                 cached = {}
                 session["live_game_state"] = cached
             cached.update(state)
+            session["live_game_state_count"] = int(session.get("live_game_state_count", 0) or 0) + 1
+            session["live_game_state_received_at"] = time.strftime("%H:%M:%S")
+            if client_id == self.active_client_id:
+                self._update_live_game_state_display(client_id)
             world = state.get("world", {})
             if isinstance(world, dict) and bool(world.get("dead", False)):
                 session["live_game_state"] = cached
