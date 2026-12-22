@@ -17701,7 +17701,7 @@ func tracker_use_item(item_id: int) -> Dictionary:
 	for slot_index in inventory.size():
 		if int(inventory[slot_index].get("id", 0)) != item_id:
 			continue
-		if int(inventory[slot_index].get("count", 0)) <= 0:
+		if _inventory_count(item_id) <= 0:
 			continue
 		var effect_skill_id: int = _usable_item_skill(slot_index)
 		if effect_skill_id <= 0:
