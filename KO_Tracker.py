@@ -3151,7 +3151,13 @@ class MainWindow(QMainWindow):
             "kof_party_allowed", "kof_party_hp_buff_skill", "kof_party_ac_skill",
             "kof_party_mind_skill", "kof_party_heal_threshold",
             "kof_party_group_threshold", "kof_party_group_count",
-            "kof_party_heal_skill", "survival_hp_threshold",
+            "kof_party_heal_skill", "kof_party_group_heal_enabled",
+            "kof_party_cure_enabled", "kof_party_cure_disease_enabled",
+            "kof_party_hp_buff_enabled", "kof_party_ac_enabled",
+            "kof_party_mind_enabled", "kof_party_strength_enabled",
+            "kof_party_minor_enabled", "kof_party_swift_enabled",
+            "kof_party_pull_enabled", "kof_party_lightning",
+            "kof_party_fire", "kof_party_cold", "survival_hp_threshold",
             "survival_mp_threshold", "survival_hp_type", "survival_mp_type",
         ):
             control = getattr(self, control_name, None)
@@ -3159,6 +3165,8 @@ class MainWindow(QMainWindow):
                 control.currentIndexChanged.connect(self.send_auto_combat_settings)
             elif isinstance(control, QLineEdit):
                 control.textChanged.connect(self.send_auto_combat_settings)
+            elif isinstance(control, QCheckBox):
+                control.toggled.connect(self.send_auto_combat_settings)
 
         # Sol kontrol/oturum paneli: KOF Dispatcher'in sol sütunu gibi.
         self.sidebar = QFrame()
