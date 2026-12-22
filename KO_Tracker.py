@@ -3125,6 +3125,10 @@ class MainWindow(QMainWindow):
             self.handle_bridge_command_result
         )
         self.auto_loot_collected_count = 0
+        # Yalnizca kullanicinin elle verdigi beceri komutlarinin sonuc eslestirmesi.
+        self.kof_party_pending = {}
+        self.kof_party_skill_cooldowns = {}
+        self.kof_party_resist_times = {}
 
 
         central = QWidget()
@@ -5829,8 +5833,8 @@ class MainWindow(QMainWindow):
                 self.area_anchor_x.blockSignals(True)
                 self.area_anchor_z.blockSignals(True)
                 self.area_anchor_enabled.blockSignals(True)
-                self.area_anchor_x.setValue(int(round(float(details.get("x", 0))))
-                self.area_anchor_z.setValue(int(round(float(details.get("z", 0))))
+                self.area_anchor_x.setValue(int(round(float(details.get("x", 0)))))
+                self.area_anchor_z.setValue(int(round(float(details.get("z", 0)))))
                 self.area_anchor_enabled.setChecked(True)
                 self.area_anchor_x.blockSignals(False)
                 self.area_anchor_z.blockSignals(False)
@@ -5856,26 +5860,7 @@ class MainWindow(QMainWindow):
                     "Hedef listesi alınamadı: " + str(detail)
                 )
 
-        if command_type == "tracker_use_item":
-            pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
-            if hasattr(self, "survival_status") and pending:
-                if success:
-                    self.survival_status.setText(
-                        f"{pending['kind']} iksiri {pending['item_id']} Godot beceri kuyruğuna kabul edildi; "
-                        "oyun içi kullanım sonucu ayrıca doğrulanmalı."
-                    )
-                else:
-                    self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
-
         if message.get("type") == "command_timeout":
-            if command_type == "party_snapshot":
-                self.kof_party_snapshot_command_id = None
-            if command_type == "survival_snapshot":
-                self.survival_snapshot_command_id = None
-            if command_type == "tracker_use_item":
-                timed_out_item = self.survival_pending.pop(str(message.get("command_id", "")), None)
-                if timed_out_item and hasattr(self, "survival_status"):
-                    self.survival_status.setText("İksir komutu zaman aşımına uğradı; tekrar denenecek.")
             timed_out = self.kof_party_pending.pop(str(message.get("command_id", "")), None)
             if timed_out:
                 self.kof_party_skill_cooldowns.pop(int(timed_out["skill_id"]), None)
