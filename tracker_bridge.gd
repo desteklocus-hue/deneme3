@@ -37,7 +37,6 @@ var _result_retry_wait := 0.0
 var _result_retry_count := 0
 var _result_in_flight: Dictionary = {}
 
-var _game_state_pending: Dictionary = {}
 var _client_id := ""
 
 var dropped_records := 0
@@ -78,14 +77,6 @@ func _ready() -> void:
 	})
 
 
-# Godot oyun belleğindeki güncel durum değişikliklerini Tracker'a aktarır.
-# Aynı karede gelen alanlar birleştirilir; hareket güncellemeleri en fazla 5 Hz gönderilir.
-func publish_game_state(state: Dictionary) -> void:
-	if state.is_empty():
-		return
-	_game_state_pending.merge(state, true)
-
-
 # Net tarafindan cagrilir. Orijinal oyun payload'ini degistirmez.
 func observe_payload(direction: String, payload: PackedByteArray) -> void:
 	if payload.is_empty():
@@ -123,17 +114,6 @@ func observe_payload(direction: String, payload: PackedByteArray) -> void:
 
 
 func _process(delta: float) -> void:
-	# Oyun belleğinden gelen değişiklikleri sabit 200 ms bekletmeden aktar.
-	# Aynı karedeki alanlar publish_game_state() içinde zaten birleştirilir.
-	if not _game_state_pending.is_empty():
-		_result_queue.append({
-			"type": "game_state",
-			"client_id": _client_id,
-			"source": "godot_native",
-			"state": _game_state_pending.duplicate(true)
-		})
-		_game_state_pending.clear()
-
 	# Komut polling'i ve sonuç gönderimi state aktarimindan bagimsizdir.
 	_tick_command_bridge(delta)
 
@@ -270,48 +250,20 @@ func _on_commands_completed(
 									detail = "Yerel destek otomasyon ayarlari uygulanamadi."
 						else:
 							detail = "Otomasyon ayarlari gecersiz sonuc dondurmedi."
-		elif command_type == "position_snapshot":
+		elif command_type == "area_anchor_current":
 			var scene := get_tree().current_scene
 			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
 				detail = "InGame sahnesi aktif degil."
-			elif not scene.has_method("tracker_position_snapshot"):
-				detail = "tracker_position_snapshot metodu bulunamadi."
+			elif not scene.has_method("tracker_set_area_anchor_current"):
+				detail = "tracker_set_area_anchor_current metodu bulunamadi."
 			else:
-				var position_result: Variant = scene.call("tracker_position_snapshot")
-				if position_result is Dictionary:
-					details = position_result
-					success = bool(position_result.get("valid", false))
-					detail = "Karakter konumu alindi." if success else str(position_result.get("reason", "Karakter oyun dunyasinda aktif degil."))
+				var anchor_result: Variant = scene.call("tracker_set_area_anchor_current")
+				if anchor_result is Dictionary:
+					details = anchor_result
+					success = bool(anchor_result.get("valid", false))
+					detail = "Alan merkezi istemcinin guncel konumuna ayarlandi." if success else str(anchor_result.get("reason", "Karakter konumu kullanilamiyor."))
 				else:
-					detail = "Konum snapshot gecersiz sonuc dondurdu."
-		elif command_type == "survival_snapshot":
-			var scene := get_tree().current_scene
-			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-				detail = "InGame sahnesi aktif degil."
-			elif not scene.has_method("tracker_survival_snapshot"):
-				detail = "tracker_survival_snapshot metodu bulunamadi."
-			else:
-				var survival_result: Variant = scene.call("tracker_survival_snapshot")
-				if survival_result is Dictionary:
-					details = survival_result
-					success = bool(survival_result.get("valid", false))
-					detail = "HP/MP ve envanter snapshot alindi." if success else str(survival_result.get("reason", "HP/MP snapshot gecersiz."))
-				else:
-					detail = "HP/MP snapshot gecersiz sonuc dondurdu."
-		elif command_type == "party_snapshot":
-			var scene := get_tree().current_scene
-			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-				detail = "InGame sahnesi aktif degil."
-			elif not scene.has_method("tracker_party_snapshot"):
-				detail = "tracker_party_snapshot metodu bulunamadi."
-			else:
-				var party_result: Variant = scene.call("tracker_party_snapshot")
-				if party_result is Dictionary:
-					details = party_result
-					success = not party_result.has("reason")
-					detail = "Parti snapshot alindi." if success else str(party_result.get("reason", "Parti snapshot gecersiz."))
-				else:
-					detail = "Parti snapshot gecersiz sonuc dondurdu."
+					detail = "Alan merkezi sonucu gecersiz."
 		elif command_type == "target_catalog":
 			var payload: Variant = command.get("payload", {})
 			if not payload is Dictionary:
