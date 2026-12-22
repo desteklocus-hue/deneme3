@@ -3249,33 +3249,9 @@ class MainWindow(QMainWindow):
         self.loot_panel_timer.start()
         self.update_auto_loot_panel()
         QTimer.singleShot(1500, self.send_bridge_ping)
-        self.kof_party_snapshot = []
-        self.kof_party_snapshot_command_id = None
-        self.kof_party_pending = {}
-        self.kof_party_last_action = 0.0
-        self.kof_party_resist_times = {}
-        self.kof_party_buff_attempts = {}
-        self.kof_party_skill_cooldowns = {}
-        self.kof_last_class_id = 0
-        self.kof_party_next_snapshot_at = 0.0
-        self.survival_snapshot_command_id = None
-        self.survival_next_snapshot_at = 0.0
-        self.survival_pending = {}
-        self.survival_last_action_at = 0.0
-        self.survival_last_snapshot = {}
-        self.multi_client_automation_timer = QTimer(self)
-        self.multi_client_automation_timer.setInterval(500)
-        self.multi_client_automation_timer.timeout.connect(self._multi_client_automation_tick)
-        self.multi_client_automation_timer.start()
 
-    _CLIENT_RUNTIME_FIELDS = (
-        "kof_party_snapshot", "kof_party_snapshot_command_id",
-        "kof_party_next_snapshot_at", "kof_party_pending", "kof_party_last_action",
-        "kof_party_resist_times", "kof_party_buff_attempts",
-        "kof_party_skill_cooldowns", "kof_last_class_id",
-        "survival_snapshot_command_id", "survival_next_snapshot_at",
-        "survival_pending", "survival_last_action_at", "survival_last_snapshot",
-    )
+    _CLIENT_RUNTIME_FIELDS = ()
+
     _CLIENT_CONTROL_FIELDS = (
         "kof_job_combo", "kof_party_enabled", "kof_party_allowed",
         "kof_party_heal_enabled", "kof_party_group_heal_enabled",
@@ -3353,63 +3329,14 @@ class MainWindow(QMainWindow):
 
     def _load_client_runtime(self, session):
         runtime = session.get("runtime", {})
-        defaults = {
-            "kof_party_snapshot": [],
-            "kof_party_snapshot_command_id": None,
-            "kof_party_next_snapshot_at": 0.0,
-            "kof_party_pending": {},
-            "kof_party_last_action": 0.0,
-            "kof_party_resist_times": {},
-            "kof_party_buff_attempts": {},
-            "kof_party_skill_cooldowns": {},
-            "kof_last_class_id": 0,
-            "survival_snapshot_command_id": None,
-            "survival_next_snapshot_at": 0.0,
-            "survival_pending": {},
-            "survival_last_action_at": 0.0,
-            "survival_last_snapshot": {},
-        }
-        for name, default in defaults.items():
-            setattr(self, name, runtime.get(name, default.copy() if isinstance(default, (dict, list)) else default))
+        for name in self._CLIENT_RUNTIME_FIELDS:
+            if name in runtime:
+                setattr(self, name, runtime[name])
         self._apply_client_controls(session.get("controls", {}))
         self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
         self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
         self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
         self.auto_loot_manager = session.get("loot_manager", self.auto_loot_manager)
-
-    def _multi_client_automation_tick(self):
-        if not hasattr(self, "client_sessions") or not self.client_sessions:
-            return
-        active_id = self.active_client_id
-        active_session = self.client_sessions.get(active_id)
-        if active_session:
-            self._save_client_runtime(active_session)
-        try:
-            for client_id, session in list(self.client_sessions.items()):
-                if client_id == "legacy" or not session.get("registered", False):
-                    continue
-                connection = self.tracker_server.connected_clients.get(client_id, {})
-                online = bool(connection) and (
-                    time.monotonic() - float(connection.get("last_seen", 0.0)) <= 5.0
-                )
-                session["online"] = online
-                if not online:
-                    self.tracker_server.command_queue = deque(
-                        command for command in self.tracker_server.command_queue
-                        if str(command.get("client_id", "legacy")) != client_id
-                    )
-                    continue
-                self.active_client_id = client_id
-                self.tracker_server.set_active_client(client_id)
-                self.native_live_analyzer = session["analyzer"]
-                self._load_client_runtime(session)
-                self._save_client_runtime(session)
-        finally:
-            self.active_client_id = active_id
-            self.tracker_server.set_active_client(active_id)
-            if active_session:
-                self.native_live_analyzer = active_session["analyzer"]
-                self._load_client_runtime(active_session)
 
     def _on_client_selected(self, index):
         if index < 0:
@@ -3438,7 +3365,6 @@ class MainWindow(QMainWindow):
                 "● AKTİF İSTEMCİ: " + str(session.get("name", client_id))
                 + " | " + client_id[:8]
             )
-        self._update_live_game_state_display(client_id)
         character = self.native_live_analyzer.state.character or {}
         class_prefix = str(int(character.get("class", 0) or 0))
         job_by_prefix = {
@@ -3664,10 +3590,10 @@ class MainWindow(QMainWindow):
     def dashboard_page(self):
         page, layout = self.page_container(
             "Genel Bakış",
-            "Godot istemcisinin oyun içi canlı değişkenleri."
+            "Bağlı oyun istemcileri ve yerel otomasyon durumu."
         )
 
-        def live_card(title, initial):
+        def status_card(title, initial):
             card = QFrame()
             card.setObjectName("Card")
             box = QVBoxLayout(card)
@@ -3683,70 +3609,12 @@ class MainWindow(QMainWindow):
             layout.addWidget(card)
             return value
 
-        self.dashboard_connection_value = live_card("BAĞLANTI", "Oyun istemcisi bekleniyor")
-        self.dashboard_character_value = live_card("KARAKTER", "—")
-        self.dashboard_vitals_value = live_card("HP / MP", "—")
-        self.dashboard_position_value = live_card("KONUM", "—")
-        self.dashboard_update_value = live_card("CANLI VERİ", "Henüz veri alınmadı")
+        self.dashboard_connection_value = status_card("BAĞLANTI", "Oyun istemcisi bekleniyor")
+        self.dashboard_character_value = status_card("AKTİF İSTEMCİ", "—")
+        self.dashboard_automation_value = status_card("OTOMASYON", "Kararlar oyun istemcisinde yürütülür")
 
         layout.addStretch()
         return page
-
-    def _update_live_game_state_display(self, client_id=None):
-        client_id = str(client_id or self.active_client_id or "legacy")
-        session = self.client_sessions.get(client_id, {})
-        state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
-        if not isinstance(state, dict):
-            state = {}
-
-        character = state.get("character", {})
-        survival = state.get("survival", {})
-        position = state.get("position", {})
-        world = state.get("world", {})
-        if not isinstance(character, dict):
-            character = {}
-        if not isinstance(survival, dict):
-            survival = {}
-        if not isinstance(position, dict):
-            position = {}
-        if not isinstance(world, dict):
-            world = {}
-
-        connected = bool(world.get("in_world", False)) and not bool(world.get("dead", False))
-        name = str(character.get("name") or session.get("name") or client_id)
-        level = character.get("level", "?")
-        hp_text = "—"
-        mp_text = "—"
-        if survival.get("valid"):
-            hp_text = f'{survival.get("hp", "?")} / {survival.get("max_hp", "?")}'
-            mp_text = f'{survival.get("mp", "?")} / {survival.get("max_mp", "?")}'
-        pos_text = "—"
-        if position.get("valid", False):
-            try:
-                pos_text = f'X: {float(position.get("x", 0.0)):.2f} | Z: {float(position.get("z", 0.0)):.2f}'
-            except (TypeError, ValueError):
-                pos_text = "Konum verisi geçersiz"
-
-        if hasattr(self, "dashboard_connection_value"):
-            self.dashboard_connection_value.setText("OYUN İÇİNDE" if connected else "Bağlı / oyun dışında")
-            self.dashboard_character_value.setText(f"{name} | Seviye {level}")
-            self.dashboard_vitals_value.setText(f"HP {hp_text}    MP {mp_text}")
-            self.dashboard_position_value.setText(pos_text)
-            received = session.get("live_game_state_received_at", "—")
-            count = int(session.get("live_game_state_count", 0) or 0)
-            self.dashboard_update_value.setText(f"Son güncelleme: {received} | Mesaj: {count}")
-
-        if client_id == self.active_client_id and hasattr(self, "hp_value"):
-            if survival.get("valid"):
-                self.hp_value.setText(hp_text)
-                self.mp_value.setText(mp_text)
-                self.hp_detail.setText("Godot oyun belleği")
-                self.mp_detail.setText("Godot oyun belleği")
-            if character:
-                self.character_info.setText(
-                    f"Karakter: {name} | Seviye: {level} | Sınıf: {character.get('class', '?')}\\n"
-                    f"Konum: {pos_text}"
-                )
 
     def packet_page(self):
         page, layout = self.page_container(
@@ -5421,238 +5289,6 @@ class MainWindow(QMainWindow):
         self.kof_party_status.setText("Godot istemcisinde canlı parti otomasyonu " + ("etkin." if enabled else "kapalı."))
         self.send_auto_combat_settings()
 
-    def request_kof_party_snapshot(self):
-        """Son Godot canlı parti durumunu kullanır; tekrar snapshot komutu göndermez."""
-        session = self.client_sessions.get(self.active_client_id, {})
-        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
-        party = live_state.get("party") if isinstance(live_state, dict) else None
-        if isinstance(party, dict) and "members" in party:
-            self._process_kof_party_snapshot(party)
-
-    def _kof_find_tracker_skill(self, job, skill_name):
-        character = self.native_live_analyzer.state.character or {}
-        class_id = int(character.get("class", 0) or 0)
-        if class_id <= 0:
-            return None
-        wanted = _kof_normalize_name(skill_name)
-        candidates = [
-            int(raw_id) for raw_id, entry in self.native_live_analyzer.skills.items()
-            if str(raw_id).startswith(str(class_id))
-            and _kof_normalize_name(entry.get("name", "")) == wanted
-        ]
-        return candidates[0] if len(candidates) == 1 else None
-
-    def _kof_enqueue_party_skill(self, skill_name, member, now):
-        job = self.kof_job_combo.currentText()
-        skill_id = self._kof_find_tracker_skill(job, skill_name)
-        if not skill_id or now - self.kof_party_last_action < 0.20:
-            return False
-        rows = [row for row in self.kof_skill_catalog.by_job(job)
-                if _kof_normalize_name(row.get("name")) == _kof_normalize_name(skill_name)]
-        if rows:
-            cooldown = max((int(row.get("cooldown", 0)) for row in rows), default=0)
-        else:
-            game_skill = self.native_live_analyzer.skills.get(str(skill_id), {})
-            cooldown = int(game_skill.get("cooldown", 0)) / 10.0
-        if cooldown and now - self.kof_party_skill_cooldowns.get(skill_id, 0.0) < cooldown:
-            return False
-        target_id = int(member.get("id", -1))
-        if target_id < 0:
-            return False
-        payload = {"skill_id": int(skill_id), "target_id": target_id}
-        command_id = self.tracker_server.enqueue_command("skill_use", payload)
-        self.kof_party_pending[command_id] = {
-            "skill_id": int(skill_id),
-            "kof_skill_id": int(rows[0]["id"]) if rows else None,
-            "skill_name": skill_name,
-            "target_id": target_id, "member_name": str(member.get("name", ""))
-        }
-        self.kof_party_skill_cooldowns[skill_id] = now
-        self.kof_party_last_action = now
-        self._save_client_runtime()
-        self.kof_party_status.setText(
-            f'{skill_name} istegi Godot kuyruguna eklendi: {member.get("name", target_id)}'
-        )
-        return True
-
-    def _kof_select_priest_buff(self, kind, member, skill_points):
-        points = int(skill_points[1]) if isinstance(skill_points, list) and len(skill_points) > 1 else 0
-        max_hp = int(member.get("max_hp", 0))
-        hp_sixty = int(max_hp * 0.60)
-        if kind == "hp":
-            if points >= 78:
-                candidates = ["Undying"] if hp_sixty >= 2500 else ["Superioris", "Massiveness"]
-            elif points >= 70:
-                candidates = ["Undying"] if hp_sixty >= 2000 else ["Imposingness", "Massiveness"]
-            elif points >= 57:
-                candidates = ["Undying"] if hp_sixty >= 1500 else ["Massiveness"]
-            elif points >= 54:
-                candidates = ["Undying"] if hp_sixty >= 1200 else ["Heapness"]
-            elif points >= 42:
-                candidates = ["Mightness"]
-            elif points >= 33:
-                candidates = ["Hardness"]
-            elif points >= 24:
-                candidates = ["Strong"]
-            elif points >= 15:
-                candidates = ["Brave"]
-            else:
-                candidates = ["Grace"]
-        elif kind == "ac":
-            if points >= 76:
-                candidates = ["Insensibility Guard", "Insensibility Peel"]
-            elif points >= 60:
-                candidates = ["Insensibility Peel"]
-            elif points >= 51:
-                candidates = ["Insensibility Protector"]
-            elif points >= 39:
-                candidates = ["Insensibility Barrier"]
-            elif points >= 30:
-                candidates = ["Insensibility Shield"]
-            elif points >= 21:
-                candidates = ["Insensibility Armor"]
-            elif points >= 12:
-                candidates = ["Insensibility Shell"]
-            else:
-                candidates = ["Insensibility Skin"]
-        elif kind == "mind":
-            if points >= 45:
-                candidates = ["Fresh Mind"]
-            elif points >= 36:
-                candidates = ["Calm Mind"]
-            elif points >= 27:
-                candidates = ["Bright Mind"]
-            else:
-                candidates = ["Resist All"]
-        else:
-            return ""
-        for candidate in candidates:
-            if self._kof_find_tracker_skill("Priest", candidate):
-                return candidate
-        return ""
-
-    def _process_kof_party_snapshot(self, details):
-        members = details.get("members", [])
-        if not isinstance(members, list):
-            return
-        self.kof_party_snapshot = members
-        if not self.kof_party_enabled.isChecked():
-            return
-        now = time.monotonic()
-        job = self.kof_job_combo.currentText()
-        party_count = len(members)
-        skill_points = details.get("skill_points", [])
-        heal_limit = int(self.kof_party_heal_threshold.currentText())
-        group_limit = int(self.kof_party_group_threshold.currentText())
-        group_count = int(self.kof_party_group_count.currentText())
-        for member in members:
-            if not isinstance(member, dict):
-                continue
-            member_name = str(member.get("name", ""))
-            allowed_names = {
-                value.strip().casefold()
-                for value in self.kof_party_allowed.text().split(",")
-                if value.strip()
-            }
-            if allowed_names and member_name.casefold() not in allowed_names:
-                continue
-            hp, max_hp = int(member.get("hp", 0)), int(member.get("max_hp", 0))
-            if max_hp <= 0:
-                continue
-            percent = round(hp * 100.0 / max_hp)
-            is_self = bool(member.get("is_self", False))
-            member_id = int(member.get("id", -1))
-            if job == "Priest":
-                if self.kof_party_heal_enabled.isChecked() and percent <= heal_limit:
-                    heal_name = str(self.kof_party_heal_skill.currentData() or "Complete Healing")
-                    if self._kof_enqueue_party_skill(heal_name, member, now):
-                        return
-                if (self.kof_party_group_heal_enabled.isChecked()
-                        and percent <= group_limit and party_count >= group_count):
-                    for name in ("Group Complete Healing", "Group Massive Healing"):
-                        if self._kof_enqueue_party_skill(name, member, now):
-                            return
-                if (self.kof_party_cure_enabled.isChecked()
-                        and bool(member.get("suffer_etc", False))):
-                    if self._kof_enqueue_party_skill("Cure Curse", member, now):
-                        return
-                if (self.kof_party_cure_disease_enabled.isChecked()
-                        and bool(member.get("suffer_hp", False))):
-                    if self._kof_enqueue_party_skill("Cure Disease", member, now):
-                        return
-                for enabled, combo, fallback_name, buff_type in (
-                    (self.kof_party_hp_buff_enabled.isChecked(), self.kof_party_hp_buff_skill, "Grace", 1),
-                    (self.kof_party_ac_enabled.isChecked(), self.kof_party_ac_skill, "Insensibility Skin", 2),
-                    (self.kof_party_mind_enabled.isChecked(), self.kof_party_mind_skill, "Resist All", 8),
-                    (self.kof_party_strength_enabled.isChecked(), None, "Strength", 7),
-                ):
-                    if not enabled:
-                        continue
-                    if buff_type == 7 and not is_self and int(member.get("class", 0)) not in {
-                        101, 105, 106, 201, 205, 206
-                    }:
-                        continue
-                    buffs = member.get("buffs", {})
-                    if isinstance(buffs, dict) and float(buffs.get(str(buff_type), 0.0)) > 0.0:
-                        continue
-                    # Buff yenileme icin sabit deneme kilidi yok; aktiflik canli
-                    # snapshot'tan, kullanilabilirlik gercek skill cooldown'undan gelir.
-                    selected_name = str(combo.currentData() or "auto") if combo is not None else "Strength"
-                    if selected_name == "auto":
-                        kind = "hp" if buff_type == 1 else "ac" if buff_type == 2 else "mind" if buff_type == 8 else "strength"
-                        skill_name = self._kof_select_priest_buff(kind, member, skill_points) if kind != "strength" else "Strength"
-                    else:
-                        skill_name = selected_name
-                    if skill_name and self._kof_enqueue_party_skill(skill_name, member, now):
-                        return
-            elif job == "Rogue":
-                if self.kof_party_swift_enabled.isChecked():
-                    buffs = member.get("buffs", {})
-                    swift_active = isinstance(buffs, dict) and float(buffs.get("6", 0.0)) > 0.0
-                    # Buff yoksa, yalnizca gercek beceri cooldown'u uygun oldugunda kullan.
-                    if not swift_active:
-                        if self._kof_enqueue_party_skill("Swift", member, now):
-                            return
-                if self.kof_party_minor_enabled.isChecked() and percent <= heal_limit:
-                    char = self.native_live_analyzer.state.character or {}
-                    class_id = int(char.get("class", 0) or 0)
-                    minor_id = int(str(class_id) + "705") if class_id > 0 else 0
-                    entry = self.native_live_analyzer.skills.get(str(minor_id), {})
-                    if minor_id and "minor" in _kof_normalize_name(entry.get("name", "")):
-                        if now - self.kof_party_skill_cooldowns.get(minor_id, 0.0) >= 0.03:
-                            command_id = self.tracker_server.enqueue_command(
-                                "skill_use", {"skill_id": minor_id, "target_id": member_id}
-                            )
-                            self.kof_party_pending[command_id] = {
-                                "skill_id": minor_id, "skill_name": "Minor Healing",
-                                "target_id": member_id, "member_name": str(member.get("name", ""))
-                            }
-                            self.kof_party_skill_cooldowns[minor_id] = now
-                            self.kof_party_last_action = now
-                            self._save_client_runtime()
-                            return
-            elif job == "Mage":
-                distance = member.get("distance")
-                base_found = bool(member.get("base_found", False))
-                if (not is_self and self.kof_party_pull_enabled.isChecked()
-                        and (not base_found or (distance is not None and float(distance) > 50.0))):
-                    if self._kof_enqueue_party_skill("Summon Friend", member, now):
-                        return
-                if (self.kof_party_lightning.isChecked() or self.kof_party_fire.isChecked()
-                        or self.kof_party_cold.isChecked()):
-                    if (
-                        is_self or (base_found and distance is not None and float(distance) < 30.0)
-                    ):
-                        for enabled, name in (
-                            (self.kof_party_lightning.isChecked(), "Immunity Lightning"),
-                            (self.kof_party_fire.isChecked(), "Immunity Fire"),
-                            (self.kof_party_cold.isChecked(), "Immunity Cold")
-                        ):
-                            if enabled and self._kof_enqueue_party_skill(name, member, now):
-                                return
-        self.kof_party_status.setText(f"Parti izleniyor: {party_count} uye | {job} | uygun eylem yok.")
-
-
     def toggle_survival_automation(self, _checked=False):
         enabled = self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()
         if hasattr(self, "survival_status"):
@@ -5661,102 +5297,6 @@ class MainWindow(QMainWindow):
         if session:
             self._save_client_runtime(session)
         self.send_auto_combat_settings()
-
-    def request_survival_snapshot(self):
-        """Son Godot canlı HP/MP/envanter durumunu kullanır; snapshot polling yok."""
-        if not (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()):
-            return
-        session = self.client_sessions.get(self.active_client_id, {})
-        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
-        survival = live_state.get("survival") if isinstance(live_state, dict) else None
-        if isinstance(survival, dict) and survival.get("valid"):
-            self._process_survival_snapshot(survival)
-
-    def _select_survival_potion(self, kind, inventory):
-        if kind == "hp":
-            mode = self.survival_hp_type.currentText()
-            automatic = _KOF_HP_QUEST + _KOF_HP_NORMAL
-            choices = {
-                "Quest HP Potion": _KOF_HP_QUEST,
-                "Standart": _KOF_HP_NORMAL,
-                "Water of favors": [389014000],
-                "Water of grace": [389013000],
-                "Water of love": [389012000],
-                "Water of life": [389011000],
-                "Holy water": [389010000],
-                "Water of Ibexs": _KOF_HP_IBEX,
-                "Premium Potion HP": _KOF_HP_PREMIUM,
-            }
-        else:
-            mode = self.survival_mp_type.currentText()
-            automatic = _KOF_MP_QUEST + _KOF_MP_NORMAL
-            choices = {
-                "Quest MP Potion": _KOF_MP_QUEST,
-                "Standart": _KOF_MP_NORMAL,
-                "Potion of Soul": [389020000],
-                "Potion of Wisdom": [389019000],
-                "Potion of Sagacity": [389018000],
-                "Potion of Intelligence": [389017000],
-                "Potion of Spirit": [389016000],
-                "Potion of Crisis": _KOF_MP_CRISIS,
-                "Premium Potion MP": _KOF_MP_PREMIUM,
-            }
-        priority = automatic if mode == "Otomatik" else choices.get(mode, automatic)
-        for item_id in priority:
-            if int(inventory.get(int(item_id), 0)) > 0:
-                return int(item_id)
-        return 0
-
-    def _process_survival_snapshot(self, details):
-        if not isinstance(details, dict):
-            return
-        self.survival_last_snapshot = details
-        hp, max_hp = int(details.get("hp", 0)), int(details.get("max_hp", 0))
-        mp, max_mp = int(details.get("mp", 0)), int(details.get("max_mp", 0))
-        raw_items = details.get("inventory", [])
-        inventory = {}
-        if isinstance(raw_items, list):
-            for row in raw_items:
-                if isinstance(row, dict):
-                    item_id = int(row.get("id", 0))
-                    count = int(row.get("count", 0))
-                    if item_id > 0 and count > 0:
-                        inventory[item_id] = count
-        if max_hp <= 0 or max_mp <= 0:
-            self.survival_status.setText("Karakter HP/MP verisi hazır değil; iksir kullanımı yapılmadı.")
-            return
-        hp_pct = round(hp * 100.0 / max_hp)
-        mp_pct = round(mp * 100.0 / max_mp)
-        actions = []
-        if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
-            item_id = self._select_survival_potion("hp", inventory)
-            if item_id:
-                actions.append(("HP", item_id, hp_pct))
-        if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
-            item_id = self._select_survival_potion("mp", inventory)
-            if item_id:
-                actions.append(("MP", item_id, mp_pct))
-        if not actions:
-            missing = []
-            if self.survival_hp_enabled.isChecked() and hp_pct <= int(self.survival_hp_threshold.currentText()):
-                missing.append("HP iksiri envanterde yok")
-            if self.survival_mp_enabled.isChecked() and mp_pct <= int(self.survival_mp_threshold.currentText()):
-                missing.append("MP iksiri envanterde yok")
-            self.survival_status.setText(
-                f"HP %{hp_pct} | MP %{mp_pct} | " + (", ".join(missing) if missing else "Eşik altında değil.")
-            )
-            return
-        now = time.monotonic()
-        if self.survival_pending or now - self.survival_last_action_at < 1.8:
-            return
-        kind, item_id, percent = actions[0]
-        command_id = self.tracker_server.enqueue_command("tracker_use_item", {"item_id": item_id})
-        self.survival_pending[command_id] = {"kind": kind, "item_id": item_id}
-        self._save_client_runtime()
-        self.survival_last_action_at = now
-        self.survival_status.setText(
-            f"{kind} %{percent} | İksir {item_id} seçildi; Godot normal istemci kuyruğu bekleniyor."
-        )
 
     def send_raw_packet(self):
         """Hex ham payload'i mevcut Godot komut koprusune kuyruklar."""
@@ -5805,24 +5345,12 @@ class MainWindow(QMainWindow):
         print(f"[RAW PACKET] Kuyruga alindi: {command_id} | bytes={len(raw_bytes)} | {preview}")
 
     def request_area_anchor_position(self):
-        session = self.client_sessions.get(self.active_client_id, {})
-        live_state = session.get("live_game_state", {}) if isinstance(session, dict) else {}
-        position = live_state.get("position") if isinstance(live_state, dict) else None
-        if isinstance(position, dict) and position.get("valid"):
-            self.area_anchor_x.blockSignals(True)
-            self.area_anchor_z.blockSignals(True)
-            self.area_anchor_enabled.blockSignals(True)
-            self.area_anchor_x.setValue(int(round(float(position.get("x", 0)))))
-            self.area_anchor_z.setValue(int(round(float(position.get("z", 0)))))
-            self.area_anchor_enabled.setChecked(True)
-            self.area_anchor_x.blockSignals(False)
-            self.area_anchor_z.blockSignals(False)
-            self.area_anchor_enabled.blockSignals(False)
-            self.send_auto_combat_settings()
-            self.auto_combat_status.setText("Alan merkezi canlı karakter konumundan ayarlandı.")
-            return
-        command_id = self.tracker_server.enqueue_command("position_snapshot", {})
-        self.auto_combat_status.setText(f"İlk canlı konum bekleniyor; tek seferlik konum isteği gönderildi ({command_id}).")
+        command_id = self.tracker_server.enqueue_command(
+            "area_anchor_current", {}, client_id=self.active_client_id
+        )
+        self.auto_combat_status.setText(
+            f"Alan merkezi oyun istemcisinin mevcut konumuna ayarlanıyor ({command_id})."
+        )
 
     def _current_native_support_settings(self):
         allowed_names = [
@@ -6001,40 +5529,6 @@ class MainWindow(QMainWindow):
 
         if message_type == "client_hello":
             self._register_game_client(message)
-            return
-
-        if message_type == "game_state":
-            # Native Godot game_state mesajinda client_id bulunmaz.
-            # Bu durumda veriyi secili oyun oturumuna bagla; aksi halde
-            # tarayici client_hello ile acilan oturumdan kopup legacy'ye yazilir.
-            client_id = str(message.get("client_id") or self.active_client_id or "legacy")
-            state = message.get("state", {})
-            if not isinstance(state, dict):
-                return
-            character = state.get("character", {})
-            self._register_game_client({
-                "client_id": client_id,
-                "name": character.get("name", client_id) if isinstance(character, dict) else client_id
-            })
-            session = self.client_sessions.get(client_id)
-            if session is None:
-                return
-            cached = session.setdefault("live_game_state", {})
-            if not isinstance(cached, dict):
-                cached = {}
-                session["live_game_state"] = cached
-            cached.update(state)
-            session["live_game_state_count"] = int(session.get("live_game_state_count", 0) or 0) + 1
-            session["live_game_state_received_at"] = time.strftime("%H:%M:%S")
-            if client_id == self.active_client_id:
-                self._update_live_game_state_display(client_id)
-            world = state.get("world", {})
-            if isinstance(world, dict) and bool(world.get("dead", False)):
-                session["live_game_state"] = cached
-                if client_id == self.active_client_id:
-                    self.kof_party_snapshot = []
-                    self.survival_last_snapshot = {}
-                return
             return
 
         if message_type == "native_telemetry":
@@ -6329,22 +5823,22 @@ class MainWindow(QMainWindow):
                         "Otomasyon ayari hatasi: " + str(detail)
                     )
 
-        if command_type == "position_snapshot" and is_active_client:
+        if command_type == "area_anchor_current" and is_active_client:
             details = message.get("details") or {}
             if success and bool(details.get("valid", False)):
                 self.area_anchor_x.blockSignals(True)
                 self.area_anchor_z.blockSignals(True)
                 self.area_anchor_enabled.blockSignals(True)
-                self.area_anchor_x.setValue(int(round(float(details.get("x", 0)))))
-                self.area_anchor_z.setValue(int(round(float(details.get("z", 0)))))
+                self.area_anchor_x.setValue(int(round(float(details.get("x", 0))))
+                self.area_anchor_z.setValue(int(round(float(details.get("z", 0))))
                 self.area_anchor_enabled.setChecked(True)
                 self.area_anchor_x.blockSignals(False)
                 self.area_anchor_z.blockSignals(False)
                 self.area_anchor_enabled.blockSignals(False)
                 self.send_auto_combat_settings()
-                self.auto_combat_status.setText("Alan merkezi mevcut karakter konumuna ayarlandı.")
+                self.auto_combat_status.setText("Alan merkezi oyun istemcisinin mevcut konumuna ayarlandı.")
             else:
-                self.auto_combat_status.setText("Konum alınamadı: karakter dünyada değil veya istemci hazır değil.")
+                self.auto_combat_status.setText("Alan merkezi ayarlanamadı: " + str(detail))
 
         if command_type == "target_catalog" and is_active_client:
             details = message.get("details") or {}
@@ -6362,13 +5856,6 @@ class MainWindow(QMainWindow):
                     "Hedef listesi alınamadı: " + str(detail)
                 )
 
-        if command_type == "survival_snapshot":
-            self.survival_snapshot_command_id = None
-            if success:
-                self._process_survival_snapshot(message.get("details") or {})
-            elif hasattr(self, "survival_status"):
-                self.survival_status.setText("HP/MP snapshot alınamadı: " + str(detail))
-
         if command_type == "tracker_use_item":
             pending = self.survival_pending.pop(str(message.get("command_id", "")), None)
             if hasattr(self, "survival_status") and pending:
@@ -6379,13 +5866,6 @@ class MainWindow(QMainWindow):
                     )
                 else:
                     self.survival_status.setText("İksir kullanımı reddedildi: " + str(detail))
-
-        if command_type == "party_snapshot":
-            self.kof_party_snapshot_command_id = None
-            if success:
-                self._process_kof_party_snapshot(message.get("details") or {})
-            elif hasattr(self, "kof_party_status"):
-                self.kof_party_status.setText("Parti verisi alinamadi: " + str(detail))
 
         if message.get("type") == "command_timeout":
             if command_type == "party_snapshot":
