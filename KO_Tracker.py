@@ -3369,6 +3369,11 @@ class MainWindow(QMainWindow):
                 "● AKTİF İSTEMCİ: " + str(session.get("name", client_id))
                 + " | " + client_id[:8]
             )
+        if hasattr(self, "dashboard_connection_value"):
+            connection = self.tracker_server.connected_clients.get(client_id, {})
+            self.dashboard_connection_value.setText("BAĞLI" if connection else "BAĞLANTI BEKLENİYOR")
+            self.dashboard_character_value.setText(str(session.get("name", client_id)))
+            self.dashboard_automation_value.setText("Kararlar Godot istemcisinin güncel oyun değişkenlerinden verilir.")
         character = self.native_live_analyzer.state.character or {}
         class_prefix = str(int(character.get("class", 0) or 0))
         job_by_prefix = {
@@ -4805,7 +4810,7 @@ class MainWindow(QMainWindow):
         survival_layout.addLayout(survival_controls)
         self.survival_hp_enabled.toggled.connect(self.toggle_survival_automation)
         self.survival_mp_enabled.toggled.connect(self.toggle_survival_automation)
-        self.survival_status = QLabel("Kapalı. KOF varsayılanları: HP %75, MP %25; kontrol aralığı 2 saniye.")
+        self.survival_status = QLabel("Kapalı. HP/MP eşik kararları oyun istemcisinde canlı veriden yürütülür.")
         self.survival_status.setObjectName("Subtitle")
         self.survival_status.setWordWrap(True)
         survival_layout.addWidget(self.survival_status)
