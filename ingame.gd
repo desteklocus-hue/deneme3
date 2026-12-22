@@ -2551,9 +2551,6 @@ func _update_inventory() -> void :
 	if _hotkey_bar != null:
 		_hotkey_bar.refresh_counts()
 	_refresh_skill_usability()
-	_tracker_publish_live_state("survival")
-
-
 func _update_inventory_window() -> void :
 	if _inventory_window != null:
 		_inventory_window.update_items(equipped, inventory, gold)
@@ -2748,14 +2745,6 @@ func _update_state_bar(immediate: bool = false, exp_immediate: bool = false) -> 
 		_state_bar.update_values(hp, max_hp, mp, max_mp, exp, max_exp, 
 			immediate, exp_immediate)
 	_update_state_page()
-	_tracker_publish_live_state("survival")
-
-
-
-
-
-
-
 func _build_hud() -> void :
 	_ui = KoUiManager.create(self)
 	_messages = KoMessageBoxManager.create(_ui)
@@ -2948,13 +2937,6 @@ func _finish_zone_loading() -> void :
 		var held: Array = _held_packets.pop_front()
 		_on_packet(held[0], held[1])
 	if in_world and not _zone_loading:
-		_tracker_publish_live_state("all")
-
-
-
-
-
-
 func _on_pack_progress(pack: String, received: int, total: int) -> void :
 	var percent: = 0 if total <= 0 else clampi(received * 100 / total, 0, 100)
 	_show_loading("Loading Character Data... %d %%" % percent if pack == "npcs" else "", 
@@ -3712,19 +3694,6 @@ func _place_player(position: Vector3) -> void :
 		else terrain_height
 	_position = position
 	KoRemoteMotion.place(_self_motion, _position)
-	_tracker_publish_live_state("position")
-
-
-
-
-
-
-
-
-
-
-
-
 func _init_player_position(position: Vector3) -> void :
 	if _player == null:
 		_place_player(position)
@@ -3784,7 +3753,6 @@ func _step(direction: Vector3, distance: float) -> bool:
 	_position.x = next.x
 	_position.z = next.z
 	KoRemoteMotion.force_height(_self_motion, y_next)
-	_tracker_publish_live_state("position")
 	return true
 
 
@@ -6320,15 +6288,6 @@ func _recv_dead(reader: PacketReader) -> void :
 		_my_death()
 	_character_dying(id)
 	if id == my_id:
-		_tracker_publish_live_state("all")
-
-
-
-
-
-
-
-
 func _my_death() -> void :
 	if KoTransformRules.ends_on_death(transform_kind):
 		_transform_clear(my_id)
@@ -9310,7 +9269,6 @@ func _on_packet(opcode: int, reader: PacketReader) -> void :
 			if skill_points.size() > 0:
 				skill_points[0] += 1
 			_update_skill_tree()
-			_tracker_publish_live_state("party")
 		Op.WIZ_ITEM_MOVE:
 			_recv_item_move(reader)
 		Op.WIZ_ABILITY_TOTALS:
@@ -12289,8 +12247,6 @@ func _recv_level_change(reader: PacketReader) -> void :
 	_update_state_bar(false, true)
 	_update_inventory()
 	_update_skill_tree()
-	_tracker_publish_live_state("party")
-
 	if new_level > previous:
 		_write("Seviye atlandi: %d" % new_level)
 		_play_levelup_fx(my_id, Session.nation)
@@ -13921,9 +13877,6 @@ func _recv_party_buff_end(reader: PacketReader) -> void :
 		_write("PARTI etki bitti id=%d tur=%d neden=%d" % [member, buff_type, reason])
 	_tracker_party_buff_until.erase("%d:%d" % [member, buff_type])
 	_genie_on_party_buff_end(member, buff_type, reason)
-	_tracker_publish_live_state("party")
-
-
 func _recv_party_permit(reader: PacketReader) -> void :
 	var id: = reader.i16()
 	if id == KoPartyRules.INVITE_WITHDRAWN:
@@ -14055,9 +14008,6 @@ func _recv_party_hp(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_member_health(party_members.find(member), 
 			hp, max_hp, mp, max_mp)
-	_tracker_publish_live_state("party")
-
-
 const SUFFER_KEYS: = {
 	KoStatusRules.STATUS_DAMAGE_OVER_TIME: "suffer_hp", 
 	KoStatusRules.STATUS_CURSED: "suffer_etc", 
@@ -14083,9 +14033,6 @@ func _recv_party_status(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_members(party_members)
 	_refresh_target_suffering()
-	_tracker_publish_live_state("party")
-
-
 var _my_suffering: Array[bool] = [false, false, false]
 
 
@@ -14183,11 +14130,6 @@ func _recv_party_field(reader: PacketReader, field: String, is_byte: bool) -> vo
 
 		if field == "class" and _party_window != null:
 			_party_window.update_members(party_members)
-		_tracker_publish_live_state("party")
-
-
-
-
 func _party_member(id: int, first_only: bool = false) -> Dictionary:
 	for index in party_members.size():
 		if first_only and index >= Op.MAX_PARTY_SIZE:
@@ -14275,14 +14217,6 @@ func _update_party() -> void :
 	_refresh_party_name_colors()
 	_update_party_buttons()
 	_refresh_target_suffering()
-	_tracker_publish_live_state("party")
-
-
-
-
-
-
-
 func _on_party_member_clicked(index: int) -> void :
 	var id: = int(party_members[index].get("id", -1))\
 	if index < party_members.size() else -1
@@ -14365,8 +14299,6 @@ func _recv_game_start(_reader: PacketReader) -> void :
 
 	in_world = true
 	_write("Dunyaya girildi.")
-	_tracker_publish_live_state("all")
-
 	_write("Ses: %d kayit." % SoundMgr.sound_count())
 	if _fx != null:
 		_write("Efekt: %d paket yuklendi." % _fx.bundle_count())
@@ -15692,7 +15624,6 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
 		if not _party_member(target).is_empty():
 			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
-			_tracker_publish_live_state("party")
 		if source == my_id:
 			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
 
@@ -17731,12 +17662,6 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 		"target_id": requested_target_id,
 		"queue_size": _tracker_skill_queue.size()
 	}
-
-
-# Durum snapshot aktarimi kaldirildi. Bu cagrilar eski istemci olaylarinda kalmis olabilir;
-# otomasyon kararları artik dogrudan bu InGame dugumunun canli alanlarindan verilir.
-func _tracker_publish_live_state(_section: String = "all") -> void:
-	pass
 
 
 func tracker_set_area_anchor_current() -> Dictionary:
@@ -20330,12 +20255,6 @@ func _recv_item_move(reader: PacketReader) -> void :
 			_update_inventory_window()
 
 	_refresh_skill_usability()
-	_tracker_publish_live_state("survival")
-
-
-
-
-
 func _recv_ability_totals(reader: PacketReader) -> void :
 	attack = reader.i16()
 	defense = reader.i16()
@@ -21550,16 +21469,6 @@ func _user_in(reader: PacketReader, with_fx: bool) -> void :
 	if record["merchant_open"]:
 		_set_merchant(id, record)
 	if not _party_member(id).is_empty():
-		_tracker_publish_live_state("party")
-
-
-
-
-
-
-
-
-
 func _make_room_for_user_in(id: int) -> bool:
 
 
@@ -21590,10 +21499,6 @@ func _user_out(id: int) -> void :
 	users.erase(id)
 	_drop_orphan_avatar(id)
 	if not _party_member(id).is_empty():
-		_tracker_publish_live_state("party")
-
-
-
 func _recv_npc_in_out(reader: PacketReader) -> void :
 	if reader.u8() == Op.NPC_IN:
 		_npc_in(reader)
@@ -21674,7 +21579,6 @@ func _recv_move(reader: PacketReader) -> void :
 			return
 		_apply_remote_move(entry, id, Vector3(x, y, z), speed, flag)
 		if not _party_member(id).is_empty():
-			_tracker_publish_live_state("party")
 		return
 
 
@@ -21690,10 +21594,6 @@ func _recv_move(reader: PacketReader) -> void :
 
 	_apply_remote_move(users[id], id, Vector3(x, y, z), speed, flag)
 	if not _party_member(id).is_empty():
-		_tracker_publish_live_state("party")
-
-
-
 func _alive_record(id: int) -> Dictionary:
 	var entry: Dictionary = users.get(id, npcs.get(id, {}))
 	if entry.is_empty():
