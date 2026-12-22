@@ -3381,10 +3381,6 @@ class MainWindow(QMainWindow):
                 self.tracker_server.set_active_client(client_id)
                 self.native_live_analyzer = session["analyzer"]
                 self._load_client_runtime(session)
-                if self.kof_party_enabled.isChecked():
-                    self.request_kof_party_snapshot()
-                if self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked():
-                    self.request_survival_snapshot()
                 self._save_client_runtime(session)
         finally:
             self.active_client_id = active_id
@@ -5397,14 +5393,8 @@ class MainWindow(QMainWindow):
         session = self.client_sessions.get(self.active_client_id)
         if session:
             self._save_client_runtime(session)
-        if enabled:
-            self.request_kof_party_snapshot()
-            self.kof_party_status.setText("Etkin. Her oyun istemcisi kendi parti verisini izleyecek.")
-        else:
-            self.kof_party_snapshot_command_id = None
-            self.kof_party_status.setText("Kapali.")
-        if hasattr(self, "multi_client_automation_timer"):
-            self.multi_client_automation_timer.start()
+        self.kof_party_status.setText("Godot istemcisinde canlı parti otomasyonu " + ("etkin." if enabled else "kapalı."))
+        self.send_auto_combat_settings()
 
     def request_kof_party_snapshot(self):
         """Son Godot canlı parti durumunu kullanır; tekrar snapshot komutu göndermez."""
@@ -5639,22 +5629,13 @@ class MainWindow(QMainWindow):
 
 
     def toggle_survival_automation(self, _checked=False):
-        enabled = (
-            hasattr(self, "survival_hp_enabled")
-            and (self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked())
-        )
-        if enabled:
-            self.request_survival_snapshot()
-        else:
-            self.survival_snapshot_command_id = None
-            self.survival_pending.clear()
-            if hasattr(self, "survival_status"):
-                self.survival_status.setText("Kapalı. HP/MP otomasyonu devre dışı; Minor bağımsız çalışır.")
+        enabled = self.survival_hp_enabled.isChecked() or self.survival_mp_enabled.isChecked()
+        if hasattr(self, "survival_status"):
+            self.survival_status.setText("Godot istemcisinde canlı HP/MP otomasyonu " + ("etkin." if enabled else "kapalı."))
         session = self.client_sessions.get(self.active_client_id)
         if session:
             self._save_client_runtime(session)
-        if hasattr(self, "multi_client_automation_timer"):
-            self.multi_client_automation_timer.start()
+        self.send_auto_combat_settings()
 
     def request_survival_snapshot(self):
         """Son Godot canlı HP/MP/envanter durumunu kullanır; snapshot polling yok."""
@@ -5818,6 +5799,72 @@ class MainWindow(QMainWindow):
         command_id = self.tracker_server.enqueue_command("position_snapshot", {})
         self.auto_combat_status.setText(f"İlk canlı konum bekleniyor; tek seferlik konum isteği gönderildi ({command_id}).")
 
+    def _current_native_support_settings(self):
+        allowed_names = [
+            value.strip() for value in self.kof_party_allowed.text().split(",")
+            if value.strip()
+        ]
+        party = {
+            "enabled": self.kof_party_enabled.isChecked(),
+            "allowed_names": allowed_names,
+            "heal_enabled": self.kof_party_heal_enabled.isChecked(),
+            "group_heal_enabled": self.kof_party_group_heal_enabled.isChecked(),
+            "cure_enabled": self.kof_party_cure_enabled.isChecked(),
+            "cure_disease_enabled": self.kof_party_cure_disease_enabled.isChecked(),
+            "hp_buff_enabled": self.kof_party_hp_buff_enabled.isChecked(),
+            "ac_enabled": self.kof_party_ac_enabled.isChecked(),
+            "mind_enabled": self.kof_party_mind_enabled.isChecked(),
+            "strength_enabled": self.kof_party_strength_enabled.isChecked(),
+            "minor_enabled": self.kof_party_minor_enabled.isChecked(),
+            "swift_enabled": self.kof_party_swift_enabled.isChecked(),
+            "pull_enabled": self.kof_party_pull_enabled.isChecked(),
+            "lightning_enabled": self.kof_party_lightning.isChecked(),
+            "fire_enabled": self.kof_party_fire.isChecked(),
+            "cold_enabled": self.kof_party_cold.isChecked(),
+            "hp_buff_skill": str(self.kof_party_hp_buff_skill.currentData() or "auto"),
+            "ac_skill": str(self.kof_party_ac_skill.currentData() or "auto"),
+            "mind_skill": str(self.kof_party_mind_skill.currentData() or "auto"),
+            "heal_skill": str(self.kof_party_heal_skill.currentData() or "Complete Healing"),
+            "heal_threshold": int(self.kof_party_heal_threshold.currentText()),
+            "group_threshold": int(self.kof_party_group_threshold.currentText()),
+            "group_count": int(self.kof_party_group_count.currentText()),
+        }
+        hp_mode = self.survival_hp_type.currentText()
+        mp_mode = self.survival_mp_type.currentText()
+        hp_choices = {
+            "Otomatik": _KOF_HP_QUEST + _KOF_HP_NORMAL,
+            "Quest HP Potion": _KOF_HP_QUEST,
+            "Standart": _KOF_HP_NORMAL,
+            "Water of favors": [389014000],
+            "Water of grace": [389013000],
+            "Water of love": [389012000],
+            "Water of life": [389011000],
+            "Holy water": [389010000],
+            "Water of Ibexs": _KOF_HP_IBEX,
+            "Premium Potion HP": _KOF_HP_PREMIUM,
+        }
+        mp_choices = {
+            "Otomatik": _KOF_MP_QUEST + _KOF_MP_NORMAL,
+            "Quest MP Potion": _KOF_MP_QUEST,
+            "Standart": _KOF_MP_NORMAL,
+            "Potion of Soul": [389020000],
+            "Potion of Wisdom": [389019000],
+            "Potion of Sagacity": [389018000],
+            "Potion of Intelligence": [389017000],
+            "Potion of Spirit": [389016000],
+            "Potion of Crisis": _KOF_MP_CRISIS,
+            "Premium Potion MP": _KOF_MP_PREMIUM,
+        }
+        survival = {
+            "hp_enabled": self.survival_hp_enabled.isChecked(),
+            "mp_enabled": self.survival_mp_enabled.isChecked(),
+            "hp_threshold": int(self.survival_hp_threshold.currentText()),
+            "mp_threshold": int(self.survival_mp_threshold.currentText()),
+            "hp_items": list(hp_choices.get(hp_mode, hp_choices["Otomatik"])),
+            "mp_items": list(mp_choices.get(mp_mode, mp_choices["Otomatik"])),
+        }
+        return party, survival
+
     def _current_auto_combat_settings(self):
         target_profile = self._kof_target_profile_key()
         attack_distance = (
@@ -5827,7 +5874,10 @@ class MainWindow(QMainWindow):
         self.kof_target_store.set_attack_distance(
             target_profile, self.kof_skillbar_platform, attack_distance
         )
+        party_settings, survival_settings = self._current_native_support_settings()
         return {
+            "party_settings": party_settings,
+            "survival_settings": survival_settings,
             "enabled": self.auto_combat_checkbox.isChecked(),
             "r_attack": self.r_attack_checkbox.isChecked(),
             "follow_leader": self.follow_leader_checkbox.isChecked(),
@@ -5960,13 +6010,6 @@ class MainWindow(QMainWindow):
                     self.kof_party_snapshot = []
                     self.survival_last_snapshot = {}
                 return
-            if client_id == self.active_client_id:
-                survival = state.get("survival")
-                if isinstance(survival, dict) and survival.get("valid"):
-                    self._process_survival_snapshot(survival)
-                party = state.get("party")
-                if isinstance(party, dict) and "members" in party:
-                    self._process_kof_party_snapshot(party)
             return
 
         if message_type == "native_telemetry":
