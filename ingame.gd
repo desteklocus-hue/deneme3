@@ -17436,8 +17436,174 @@ var _tracker_attack_skill_index: int = 0
 var _tracker_timed_skill_index: int = 0
 var _tracker_next_timed_skill_at: float = 0.0
 var _tracker_party_buff_until: Dictionary = {}
+var _tracker_party_settings: Dictionary = {}
+var _tracker_survival_settings: Dictionary = {}
+var _tracker_support_pending: Dictionary = {}
+var _tracker_survival_pending_item: int = 0
+var _tracker_survival_pending_count: int = 0
+var _tracker_survival_pending_until: float = 0.0
 const TRACKER_SKILL_QUEUE_LIMIT: int = 8
 const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
+
+
+func tracker_set_support_automation(party_settings: Dictionary, survival_settings: Dictionary) -> Dictionary:
+	_tracker_party_settings = party_settings.duplicate(true)
+	_tracker_survival_settings = survival_settings.duplicate(true)
+	_tracker_support_pending.clear()
+	_tracker_survival_pending_item = 0
+	_tracker_survival_pending_count = 0
+	_tracker_survival_pending_until = 0.0
+	return {"party_enabled": bool(_tracker_party_settings.get("enabled", false)), "survival_enabled": bool(_tracker_survival_settings.get("hp_enabled", false)) or bool(_tracker_survival_settings.get("mp_enabled", false))}
+
+
+func _tracker_find_support_skill(skill_name: String) -> int:
+	var wanted := skill_name.strip_edges().to_lower().replace(" ", "").replace("_", "")
+	var class_prefix := str(my_class)
+	var rows: Variant = GameData.skills.get("main", {})
+	if not rows is Dictionary or wanted.is_empty():
+		return 0
+	var found := 0
+	for raw_id in rows:
+		if not str(raw_id).begins_with(class_prefix):
+			continue
+		var entry: Variant = rows[raw_id]
+		if not entry is Dictionary:
+			continue
+		var candidate := str(entry.get("name", "")).strip_edges().to_lower().replace(" ", "").replace("_", "")
+		if candidate != wanted:
+			continue
+		if found > 0 and found != int(raw_id):
+			return 0
+		found = int(raw_id)
+	return found
+
+
+func _tracker_try_support_skill(skill_name: String, member_id: int) -> bool:
+	var skill_id := _tracker_find_support_skill(skill_name)
+	if skill_id <= 0 or member_id < 0:
+		return false
+	var entry: Dictionary = GameData.skill(skill_id)
+	if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0 or _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
+		return false
+	var key := "%d:%d" % [skill_id, member_id]
+	if float(_tracker_support_pending.get(key, 0.0)) > _now():
+		return false
+	if _msg_send_magic_process(member_id, skill_id, true):
+		_tracker_support_pending[key] = _now() + 1.0
+		return true
+	return false
+
+
+func _tracker_party_buff_active(member_id: int, buff_type: int) -> bool:
+	if member_id == my_id:
+		if _type4_skills.has(buff_type) or (_buff_bar != null and _buff_bar.has_type(buff_type)):
+			return true
+	return float(_tracker_party_buff_until.get("%d:%d" % [member_id, buff_type], 0.0)) > _now()
+
+
+func _tracker_tick_party_automation() -> void:
+	if not in_world or dead or _zone_loading or not bool(_tracker_party_settings.get("enabled", false)):
+		return
+	var class_id := int(my_class)
+	var job := "Other"
+	if class_id in [104, 111, 112, 204, 211, 212]:
+		job = "Priest"
+	elif class_id in [102, 107, 108, 202, 207, 208]:
+		job = "Rogue"
+	elif class_id in [103, 109, 110, 203, 209, 210]:
+		job = "Mage"
+	else:
+		return
+	var allowed: Array = _tracker_party_settings.get("allowed_names", [])
+	var heal_limit := int(_tracker_party_settings.get("heal_threshold", 70))
+	for member: Dictionary in party_members:
+		var id := int(member.get("id", -1))
+		if id < 0 or (not allowed.is_empty() and not allowed.has(str(member.get("name", "")))):
+			continue
+		var max_member_hp := int(member.get("max_hp", 0))
+		if max_member_hp <= 0:
+			continue
+		var hp_percent := int(round(float(member.get("hp", 0)) * 100.0 / float(max_member_hp)))
+		if job == "Priest":
+			if bool(_tracker_party_settings.get("heal_enabled", false)) and hp_percent <= heal_limit:
+				if _tracker_try_support_skill(str(_tracker_party_settings.get("heal_skill", "Complete Healing")), id):
+					return
+			if bool(_tracker_party_settings.get("cure_enabled", false)) and bool(member.get("suffer_etc", false)):
+				if _tracker_try_support_skill("Cure Curse", id):
+					return
+			if bool(_tracker_party_settings.get("cure_disease_enabled", false)) and bool(member.get("suffer_hp", false)):
+				if _tracker_try_support_skill("Cure Disease", id):
+					return
+			for spec in [
+				{"setting": "hp_buff_enabled", "selected": "hp_buff_skill", "type": 1},
+				{"setting": "ac_enabled", "selected": "ac_skill", "type": 2},
+				{"setting": "mind_enabled", "selected": "mind_skill", "type": 8},
+				{"setting": "strength_enabled", "selected": "", "type": 7}
+			]:
+				if not bool(_tracker_party_settings.get(str(spec.setting), false)) or _tracker_party_buff_active(id, int(spec.type)):
+					continue
+				var name := "Strength" if str(spec.selected).is_empty() else str(_tracker_party_settings.get(str(spec.selected), "auto"))
+				if name == "auto":
+					name = "Grace" if int(spec.type) == 1 else ("Insensibility Skin" if int(spec.type) == 2 else "Resist All")
+				if not name.is_empty() and _tracker_try_support_skill(name, id):
+					return
+		elif job == "Rogue":
+			if bool(_tracker_party_settings.get("swift_enabled", false)) and not _tracker_party_buff_active(id, 6):
+				if _tracker_try_support_skill("Swift", id):
+					return
+			if bool(_tracker_party_settings.get("minor_enabled", false)) and hp_percent <= heal_limit:
+				var minor_id := int(str(class_id) + "705")
+				var minor: Dictionary = GameData.skill(minor_id)
+				if not minor.is_empty() and _tracker_try_support_skill(str(minor.get("name", "Minor Healing")), id):
+					return
+		elif job == "Mage":
+			var base_found := id == my_id or (users.has(id) and users[id].has("position") and not _is_avatar_dead(id) and not _unseen(id))
+			var distance := _genie_flat_distance(_chr_position(id), _position) if base_found and id != my_id else 0.0
+			if id != my_id and bool(_tracker_party_settings.get("pull_enabled", false)) and (not base_found or distance > 50.0):
+				if _tracker_try_support_skill("Summon Friend", id):
+					return
+			if id == my_id or (base_found and distance < 30.0):
+				for setting in [{"key":"lightning_enabled","name":"Immunity Lightning"},{"key":"fire_enabled","name":"Immunity Fire"},{"key":"cold_enabled","name":"Immunity Cold"}]:
+					if bool(_tracker_party_settings.get(str(setting.key), false)) and _tracker_try_support_skill(str(setting.name), id):
+						return
+
+
+func _tracker_select_survival_item(kind: String) -> int:
+	var ids: Variant = _tracker_survival_settings.get("hp_items" if kind == "hp" else "mp_items", [])
+	if not ids is Array:
+		return 0
+	for raw_id in ids:
+		var item_id := int(raw_id)
+		if item_id > 0 and _inventory_count(item_id) > 0:
+			return item_id
+	return 0
+
+
+func _tracker_tick_survival_automation() -> void:
+	if not in_world or dead or _zone_loading or max_hp <= 0 or max_mp <= 0:
+		return
+	var hp_on := bool(_tracker_survival_settings.get("hp_enabled", false))
+	var mp_on := bool(_tracker_survival_settings.get("mp_enabled", false))
+	if not hp_on and not mp_on:
+		return
+	if _tracker_survival_pending_item > 0:
+		if _inventory_count(_tracker_survival_pending_item) < _tracker_survival_pending_count or _now() >= _tracker_survival_pending_until:
+			_tracker_survival_pending_item = 0
+		else:
+			return
+	var item_id := 0
+	if hp_on and float(hp) * 100.0 / float(max_hp) <= float(_tracker_survival_settings.get("hp_threshold", 75)):
+		item_id = _tracker_select_survival_item("hp")
+	if item_id <= 0 and mp_on and float(mp) * 100.0 / float(max_mp) <= float(_tracker_survival_settings.get("mp_threshold", 25)):
+		item_id = _tracker_select_survival_item("mp")
+	if item_id <= 0:
+		return
+	var before := _inventory_count(item_id)
+	var result := tracker_use_item(item_id)
+	if bool(result.get("accepted", false)):
+		_tracker_survival_pending_item = item_id
+		_tracker_survival_pending_count = before
+		_tracker_survival_pending_until = _now() + 2.0
 
 
 func tracker_send_stage3(skill_id: int, requested_target_id: int) -> Dictionary:
@@ -26515,6 +26681,8 @@ func _tick_tracker_loot_movement() -> void:
 func _tick_tracker_automation() -> void:
 	if not in_world or dead or _zone_loading:
 		return
+	_tracker_tick_party_automation()
+	_tracker_tick_survival_automation()
 	if _tracker_timed_enabled:
 		_tick_tracker_timed_skills()
 	if not _tracker_auto_enabled:
