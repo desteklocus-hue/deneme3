@@ -17501,6 +17501,60 @@ func _tracker_party_buff_active(member_id: int, buff_type: int) -> bool:
 	return float(_tracker_party_buff_until.get("%d:%d" % [member_id, buff_type], 0.0)) > _now()
 
 
+func _tracker_select_priest_buff(kind: String, member: Dictionary, points: int) -> String:
+	var hp_sixty := int(int(member.get("max_hp", 0)) * 0.60)
+	var candidates: Array[String] = []
+	if kind == "hp":
+		if points >= 78:
+			candidates = ["Undying"] if hp_sixty >= 2500 else ["Superioris", "Massiveness"]
+		elif points >= 70:
+			candidates = ["Undying"] if hp_sixty >= 2000 else ["Imposingness", "Massiveness"]
+		elif points >= 57:
+			candidates = ["Undying"] if hp_sixty >= 1500 else ["Massiveness"]
+		elif points >= 54:
+			candidates = ["Undying"] if hp_sixty >= 1200 else ["Heapness"]
+		elif points >= 42:
+			candidates = ["Mightness"]
+		elif points >= 33:
+			candidates = ["Hardness"]
+		elif points >= 24:
+			candidates = ["Strong"]
+		elif points >= 15:
+			candidates = ["Brave"]
+		else:
+			candidates = ["Grace"]
+	elif kind == "ac":
+		if points >= 76:
+			candidates = ["Insensibility Guard", "Insensibility Peel"]
+		elif points >= 60:
+			candidates = ["Insensibility Peel"]
+		elif points >= 51:
+			candidates = ["Insensibility Protector"]
+		elif points >= 39:
+			candidates = ["Insensibility Barrier"]
+		elif points >= 30:
+			candidates = ["Insensibility Shield"]
+		elif points >= 21:
+			candidates = ["Insensibility Armor"]
+		elif points >= 12:
+			candidates = ["Insensibility Shell"]
+		else:
+			candidates = ["Insensibility Skin"]
+	elif kind == "mind":
+		if points >= 45:
+			candidates = ["Fresh Mind"]
+		elif points >= 36:
+			candidates = ["Calm Mind"]
+		elif points >= 27:
+			candidates = ["Bright Mind"]
+		else:
+			candidates = ["Resist All"]
+	for candidate in candidates:
+		if _tracker_find_support_skill(candidate) > 0:
+			return candidate
+	return ""
+
+
 func _tracker_tick_party_automation() -> void:
 	if not in_world or dead or _zone_loading or not bool(_tracker_party_settings.get("enabled", false)):
 		return
@@ -17516,6 +17570,9 @@ func _tracker_tick_party_automation() -> void:
 		return
 	var allowed: Array = _tracker_party_settings.get("allowed_names", [])
 	var heal_limit := int(_tracker_party_settings.get("heal_threshold", 70))
+	var group_limit := int(_tracker_party_settings.get("group_threshold", 60))
+	var group_count := int(_tracker_party_settings.get("group_count", 3))
+	var skill_points_value := int(skill_points[1]) if skill_points.size() > 1 else 0
 	for member: Dictionary in party_members:
 		var id := int(member.get("id", -1))
 		if id < 0 or (not allowed.is_empty() and not allowed.has(str(member.get("name", "")))):
@@ -17527,6 +17584,9 @@ func _tracker_tick_party_automation() -> void:
 		if job == "Priest":
 			if bool(_tracker_party_settings.get("heal_enabled", false)) and hp_percent <= heal_limit:
 				if _tracker_try_support_skill(str(_tracker_party_settings.get("heal_skill", "Complete Healing")), id):
+					return
+			if bool(_tracker_party_settings.get("group_heal_enabled", false)) and hp_percent <= group_limit and party_members.size() >= group_count:
+				if _tracker_try_support_skill("Group Complete Healing", id) or _tracker_try_support_skill("Group Massive Healing", id):
 					return
 			if bool(_tracker_party_settings.get("cure_enabled", false)) and bool(member.get("suffer_etc", false)):
 				if _tracker_try_support_skill("Cure Curse", id):
@@ -17542,9 +17602,12 @@ func _tracker_tick_party_automation() -> void:
 			]:
 				if not bool(_tracker_party_settings.get(str(spec.setting), false)) or _tracker_party_buff_active(id, int(spec.type)):
 					continue
+				if int(spec.type) == 7 and id != my_id and int(member.get("class", 0)) not in [101, 105, 106, 201, 205, 206]:
+					continue
 				var name := "Strength" if str(spec.selected).is_empty() else str(_tracker_party_settings.get(str(spec.selected), "auto"))
 				if name == "auto":
-					name = "Grace" if int(spec.type) == 1 else ("Insensibility Skin" if int(spec.type) == 2 else "Resist All")
+					var kind := "hp" if int(spec.type) == 1 else ("ac" if int(spec.type) == 2 else "mind")
+					name = _tracker_select_priest_buff(kind, member, skill_points_value)
 				if not name.is_empty() and _tracker_try_support_skill(name, id):
 					return
 		elif job == "Rogue":
