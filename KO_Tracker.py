@@ -949,382 +949,6 @@ class TargetTracker:
         return damage
 
 # --- core/auto_loot.py ---
-class AutoLootManager:
-    """Sandik, esya, aktif islem ve zaman asimi takibi."""
-
-    SUCCESS_RESULTS = (1, 2, 5)
-    PARTY_RESULTS = (3, 4)
-    ACTION_TIMEOUT = 1.0
-    OPEN_ACTION_TIMEOUT = 2.0
-    DROP_TIMEOUT = 20.0
-    DROP_OPEN_WAIT = 0.05
-    MAX_ATTEMPTS = 3
-    MAX_OPEN_ATTEMPTS = 2
-    MAX_ITEM_ATTEMPTS = 3
-
-    def __init__(self):
-        self.enabled = False
-        self.bundles = {}
-        self.queue = deque()
-        self.events_seen = 0
-        self.active_bundle_id = None
-        self.pending_action = None
-        self.pending_since = 0.0
-        self.action_attempts = 0
-        self.return_requested = False
-        self.has_loot_activity = False
-        self.allow_approach = True
-
-    def set_enabled(self, enabled):
-        self.enabled = bool(enabled)
-        self.return_requested = False
-        self.has_loot_activity = False
-        if not self.enabled:
-            self.queue.clear()
-            self.active_bundle_id = None
-            self.pending_action = None
-            self.pending_since = 0.0
-
-    def process_events(self, events):
-        if not self.enabled:
-            return
-
-        for event in events:
-            if not isinstance(event, dict):
-                continue
-
-            self.events_seen += 1
-            kind = event.get("type")
-
-            if kind == "loot_drop":
-                self._drop(event)
-            elif kind == "bundle_open_request":
-                self._opening(event)
-            elif kind == "bundle_contents":
-                self._contents(event)
-            elif kind == "item_get_request":
-                self._item_request(event)
-            elif kind == "item_get_result":
-                self._item_result(event)
-
-        self._expire_pending()
-        self._expire_drops()
-        self._sync_queue()
-        self._select_active()
-
-    def _drop(self, event):
-        bundle_id = int(event.get("bundle_id", 0))
-        if not bundle_id:
-            return
-
-        if self.pending_action and self.pending_action.get("type") == "return_home":
-            self._clear_pending()
-        self.return_requested = False
-        self.has_loot_activity = True
-        if bundle_id not in self.bundles:
-            self.bundles[bundle_id] = {
-                "bundle_id": bundle_id,
-                "mob_id": event.get("mob_id"),
-                "state": "dropped",
-                "items": {},
-                "created_at": unix_time(),
-                "attempts": 0,
-                "open_attempts": 0,
-            }
-            self.queue.append(bundle_id)
-
-    def _opening(self, event):
-        bundle_id = int(event.get("bundle_id", 0))
-        bundle = self.bundles.get(bundle_id)
-        if bundle:
-            bundle["state"] = "opening"
-            # Sunucu cevabi gelene kadar islem beklemede kalmali.
-
-    def _contents(self, event):
-        bundle_id = int(event.get("bundle_id", 0))
-        bundle = self.bundles.get(bundle_id)
-        if not bundle:
-            return
-
-        if self.pending_action and self.pending_action.get("bundle_id") == bundle_id:
-            self._clear_pending()
-
-        if int(event.get("result", 0)) not in (0, 1):
-            if bundle.get("open_attempts", 0) >= self.MAX_OPEN_ATTEMPTS:
-                bundle["state"] = "failed"
-            else:
-                bundle["state"] = "dropped"
-                bundle["retry_after"] = unix_time() + 0.15
-            return
-
-        items = {}
-        for index, slot in enumerate(event.get("slots", [])):
-            if not isinstance(slot, dict):
-                continue
-
-            item_id = int(slot.get("item_id", 0))
-            slot_id = int(slot.get("slot", index))
-            amount = int(slot.get("amount", 0))
-
-            if item_id:
-                items[slot_id] = {
-                    "item_id": item_id,
-                    "slot": slot_id,
-                    "amount": amount,
-                    "state": "available",
-                    "attempts": 0,
-                    "data": slot,
-                }
-
-        bundle["items"] = items
-        bundle["state"] = "empty" if not items else "ready"
-
-    def _item_request(self, event):
-        bundle_id = int(event.get("bundle_id", 0))
-        item_id = int(event.get("item_id", 0))
-        bundle = self.bundles.get(bundle_id)
-        if not bundle:
-            return
-
-        pending_slot = None
-        if self.pending_action:
-            if (self.pending_action.get("type") == "get_item"
-                    and self.pending_action.get("bundle_id") == bundle_id
-                    and self.pending_action.get("item_id") == item_id):
-                pending_slot = self.pending_action.get("slot")
-
-        if pending_slot is not None:
-            item = bundle["items"].get(int(pending_slot))
-            if item and item["item_id"] == item_id:
-                item["state"] = "requested"
-                return
-
-        for item in bundle["items"].values():
-            if item["item_id"] == item_id and item["state"] == "available":
-                item["state"] = "requested"
-                break
-    def _item_result(self, event):
-        item_id = int(event.get("item_id", 0))
-        result = int(event.get("result", 0))
-
-        bundle_id = int(event.get("bundle_id", 0))
-        slot_id = event.get("slot")
-
-        pending = self.pending_action
-        if pending and pending.get("type") == "get_item":
-            pending_item_id = int(pending.get("item_id", 0))
-
-            if not bundle_id and pending_item_id == item_id:
-                bundle_id = int(pending.get("bundle_id", 0))
-
-            if slot_id is None and pending_item_id == item_id:
-                slot_id = pending.get("slot")
-
-        bundle = self.bundles.get(bundle_id)
-        if not bundle:
-            return
-
-        items = bundle["items"]
-        item = items.get(int(slot_id)) if slot_id is not None else None
-
-        if item is None and item_id:
-            item = next(
-                (entry for entry in items.values()
-                 if entry["item_id"] == item_id),
-                None,
-            )
-
-        if item is None:
-            return
-
-        if pending and pending.get("bundle_id") == bundle_id:
-            if pending.get("slot") == item["slot"]:
-                self._clear_pending()
-
-        if result in self.SUCCESS_RESULTS or result in self.PARTY_RESULTS:
-            items.pop(item["slot"], None)
-        elif result in (0, 7):
-            # Sunucu envanter/alim reddi verdi; diger esyalara ve sandiklara devam et.
-            item["state"] = "blocked"
-        else:
-            item["attempts"] = item.get("attempts", 0) + 1
-            item["state"] = (
-                "blocked" if item["attempts"] >= self.MAX_ITEM_ATTEMPTS
-                else "available"
-            )
-
-        bundle["state"] = "completed" if not items else "ready"
-    def _expire_drops(self, now=None):
-        # Sandiklar yalnizca yaslari nedeniyle kuyruktan silinmez.
-        return
-
-    def _clear_pending(self):
-        self.pending_action = None
-        self.pending_since = 0.0
-        self.action_attempts = 0
-
-    def _expire_pending(self, now=None):
-        if not self.pending_action:
-            return
-
-        now = unix_time() if now is None else now
-        timeout = (
-            self.OPEN_ACTION_TIMEOUT
-            if self.pending_action.get("type") == "open_bundle"
-            else self.ACTION_TIMEOUT
-        )
-        if now - self.pending_since < timeout:
-            return
-
-        bundle_id = self.pending_action.get("bundle_id")
-        bundle = self.bundles.get(bundle_id)
-
-        if (self.pending_action.get("type") == "open_bundle"
-                and bundle
-                and bundle.get("open_attempts", 0) >= self.MAX_OPEN_ATTEMPTS):
-            bundle["state"] = "failed"
-            self._clear_pending()
-            return
-
-        if self.action_attempts >= self.MAX_ATTEMPTS:
-            if bundle:
-                if self.pending_action.get("type") == "open_bundle":
-                    bundle["state"] = "failed"
-                elif self.pending_action.get("type") == "get_item":
-                    slot_id = self.pending_action.get("slot")
-                    item = bundle["items"].get(slot_id)
-                    if item:
-                        item["state"] = "available"
-                    bundle["state"] = "ready"
-                bundle["retry_after"] = now + 0.5
-            self._clear_pending()
-            return
-
-        if bundle:
-            if self.pending_action.get("type") == "open_bundle":
-                bundle["state"] = "dropped"
-            else:
-                item = bundle["items"].get(self.pending_action.get("slot"))
-                if item:
-                    item["state"] = "available"
-                bundle["state"] = "ready"
-
-        self.pending_action = None
-        self.pending_since = 0.0
-
-    def _sync_queue(self):
-        terminal = {"completed", "empty", "failed"}
-        self.queue = deque(
-            bundle_id for bundle_id in self.queue
-            if self.bundles.get(bundle_id, {}).get("state") not in terminal
-        )
-
-    def _select_active(self, now=None):
-        now = unix_time() if now is None else now
-        eligible = next(
-            (
-                bundle_id for bundle_id in self.queue
-                if now >= float(self.bundles.get(bundle_id, {}).get("retry_after", 0.0))
-            ),
-            None,
-        )
-        if eligible is not None:
-            self.active_bundle_id = eligible
-        elif self.active_bundle_id not in self.queue:
-            self.active_bundle_id = self.queue[0] if self.queue else None
-
-    def next_action(self, now=None):
-        """Sonraki islemi tarif eder; oyun istemcisine komut gondermez."""
-        if not self.enabled:
-            return None
-
-        now = unix_time() if now is None else now
-        self._expire_pending(now)
-        self._expire_drops(now)
-        self._sync_queue()
-        self._select_active()
-
-        if self.pending_action:
-            return None
-
-        if self.active_bundle_id is None:
-            # Paket tabanli loot karakteri hareket ettirmez; eve donus komutu yok.
-            return None
-
-        bundle = self.bundles[self.active_bundle_id]
-        if now < float(bundle.get("retry_after", 0.0)):
-            return None
-
-        if bundle["state"] == "dropped":
-            # KOF AutoLootEvent: ganimet dustukten hemen sonra degil,
-            # kisa bir guvenlik beklemesinden sonra acma istegi ver.
-            if now - bundle.get("created_at", now) < self.DROP_OPEN_WAIT:
-                return None
-            mob_id = int(bundle.get("mob_id") or 0)
-            if mob_id <= 0:
-                return None
-            action = {
-                "type": "open_bundle",
-                "bundle_id": self.active_bundle_id,
-                "mob_id": mob_id,
-            }
-            bundle["open_attempts"] = bundle.get("open_attempts", 0) + 1
-        elif bundle["state"] == "ready":
-            item = next(
-                (entry for entry in bundle["items"].values()
-                 if entry["state"] == "available"),
-                None,
-            )
-            if item is None:
-                if bundle["items"] and all(
-                    entry.get("state") == "blocked"
-                    for entry in bundle["items"].values()
-                ):
-                    bundle["state"] = "completed"
-                    self._sync_queue()
-                    self._select_active()
-                    return self.next_action(now)
-                return None
-
-            action = {
-                "type": "get_item",
-                "bundle_id": self.active_bundle_id,
-                "item_id": item["item_id"],
-                "slot": item["slot"],
-            }
-            item["state"] = "planned"
-        else:
-            return None
-
-        self.pending_action = action
-        self.pending_since = now
-        self.action_attempts += 1
-        bundle["attempts"] += 1
-        return dict(action)
-
-    def snapshot(self):
-        return {
-            "enabled": self.enabled,
-            "queued": len(self.queue),
-            "queue_order": list(self.queue),
-            "active_bundle_id": self.active_bundle_id,
-            "pending_action": self.pending_action,
-            "action_attempts": self.action_attempts,
-            "bundles": len(self.bundles),
-            "events_seen": self.events_seen,
-            "states": {
-                bundle_id: {
-                    "state": bundle["state"],
-                    "item_count": len(bundle["items"]),
-                }
-                for bundle_id, bundle in self.bundles.items()
-            },
-        }
-
-# --- analyzer/live.py ---
-PRIVATE_KEY = 1311768467284833366
-
-
 def decode_ko_text(raw):
     """Decode the game's single-byte KoText character table."""
     high_control = (
@@ -3100,13 +2724,11 @@ class MainWindow(QMainWindow):
         self.packet_count = 0
         self.auto_loot_enabled = False
         self.auto_loot_approach_enabled = True
-        self.auto_loot_manager = AutoLootManager()
         self.client_sessions = {
             "legacy": {
                 "client_id": "legacy",
                 "name": "Eski köprü / varsayılan",
                 "analyzer": self.native_live_analyzer,
-                "loot_manager": self.auto_loot_manager,
                 "auto_loot_enabled": False,
                 "auto_loot_approach_enabled": True,
                 "auto_loot_collected_count": 0,
@@ -3340,7 +2962,6 @@ class MainWindow(QMainWindow):
         self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
         self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
         self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
-        self.auto_loot_manager = session.get("loot_manager", self.auto_loot_manager)
 
     def _on_client_selected(self, index):
         if index < 0:
@@ -3360,7 +2981,6 @@ class MainWindow(QMainWindow):
         self.tracker_server.set_active_client(client_id)
         self.native_live_analyzer = session["analyzer"]
         self._load_client_runtime(session)
-        self.auto_loot_manager = session["loot_manager"]
         self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
         self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
         self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
@@ -3484,7 +3104,6 @@ class MainWindow(QMainWindow):
                 "client_id": client_id,
                 "name": str(message.get("name") or client_id),
                 "analyzer": LiveAnalyzer(),
-                "loot_manager": AutoLootManager(),
                 "auto_loot_enabled": False,
                 "auto_loot_approach_enabled": True,
                 "auto_loot_collected_count": 0,
@@ -3816,7 +3435,6 @@ class MainWindow(QMainWindow):
                 )
         if str(client_id) == self.active_client_id:
             self.native_live_analyzer = analyzer
-            self.auto_loot_manager = session["loot_manager"]
             self.auto_loot_enabled = bool(session.get("auto_loot_enabled", False))
             self.auto_loot_approach_enabled = bool(session.get("auto_loot_approach_enabled", True))
             self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
@@ -5845,10 +5463,6 @@ class MainWindow(QMainWindow):
                 {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled},
                 client_id=self.active_client_id
             )
-
-    def dispatch_auto_loot_action(self, client_id=None):
-        """Loot kararları artık Godot istemcisinde yürütülür."""
-        return
 
     def closeEvent(self, event):
         print("[KO_TRACKER] Kapatma islemi baslatildi.")
