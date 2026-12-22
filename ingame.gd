@@ -17600,6 +17600,8 @@ func _tracker_tick_survival_automation() -> void:
 	var mp_on := bool(_tracker_survival_settings.get("mp_enabled", false))
 	if not hp_on and not mp_on:
 		return
+	if _is_skill_locked() or _non_action_casting or _potion_group_time > 0.0:
+		return
 	if _tracker_survival_pending_item > 0:
 		if _inventory_count(_tracker_survival_pending_item) < _tracker_survival_pending_count or _now() >= _tracker_survival_pending_until:
 			_tracker_survival_pending_item = 0
