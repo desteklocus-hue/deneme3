@@ -26555,8 +26555,8 @@ func _tick_tracker_loot_automation() -> void:
 	while not _tracker_loot_queue.is_empty() and str(_tracker_loot_queue[0].get("state", "")) in ["failed", "empty", "completed"]:
 		_tracker_loot_finish_active()
 	if _tracker_loot_queue.is_empty():
-		if _tracker_loot_had_activity and _tracker_loot_home_valid and _tracker_loot_allow_approach:
-			if _genie_flat_distance(_position, _tracker_loot_home_position) > 0.75:
+		if _tracker_loot_had_activity and _tracker_loot_home_valid:
+			if _tracker_loot_allow_approach and _genie_flat_distance(_position, _tracker_loot_home_position) > 0.75:
 				_tracker_loot_move_mode = "return"
 				if not _target_or_pos_move:
 					_set_move_target_pos(_tracker_loot_home_position)
