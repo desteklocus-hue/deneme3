@@ -20907,15 +20907,12 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		var corpse_entry: Dictionary = _corpses[id]["record"]
 		corpse_entry["bundle"] = bundle
 		found_record = true
-	if not found_record:
-		return
-
-	var entry: Dictionary = _record_of(id)
+	var entry: Dictionary = _record_of(id) if found_record else {}
 	if _tracker_loot_move_mode == "return":
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
-	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", ""), bundle])
+	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", "kayit bekleniyor"), bundle])
 	_tracker_loot_register_drop(bundle, id)
 
 
@@ -26577,9 +26574,21 @@ func _tick_tracker_loot_automation() -> void:
 		return
 	var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
 	if loot_match.is_empty():
-		current["state"] = "failed"
-		_tracker_loot_finish_active()
-		return
+		# Drop olayı entity kaydından önce geldiyse kısa süre canlı kaydın oluşmasını bekle.
+		if mob_id > 0 and npcs.has(mob_id):
+			var delayed_npc: Dictionary = npcs[mob_id]
+			delayed_npc["bundle"] = bundle_id
+			loot_match = _tracker_loot_find_bundle(bundle_id, mob_id)
+		if loot_match.is_empty() and mob_id > 0 and _corpses.has(mob_id):
+			var delayed_corpse: Dictionary = _corpses[mob_id]["record"]
+			delayed_corpse["bundle"] = bundle_id
+			loot_match = _tracker_loot_find_bundle(bundle_id, mob_id)
+		if loot_match.is_empty():
+			if _now() - float(current.get("created_at", _now())) < 2.0:
+				return
+			current["state"] = "failed"
+			_tracker_loot_finish_active()
+			return
 	mob_id = int(loot_match.get("mob_id", mob_id))
 	current["mob_id"] = mob_id
 	var loot_record: Dictionary = loot_match.get("record", {})
