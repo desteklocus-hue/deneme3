@@ -3822,7 +3822,7 @@ class MainWindow(QMainWindow):
             self.auto_loot_collected_count = int(session.get("auto_loot_collected_count", 0))
             self.update_native_display(result)
         else:
-            loot_manager = session["loot_manager"]
+            pass
         if result.get("character"):
             character = result.get("character") or {}
             class_id = int(character.get("class", 0) or 0)
@@ -3892,9 +3892,7 @@ class MainWindow(QMainWindow):
                 f"Vuruş sayısı: {summary['hit_count']} (native)"
             )
 
-        # Native Godot paketlerinden çıkan loot olayları da ortak
-        # AutoLootManager'a verilir. Eylem yalnızca tracker_bridge üzerinden
-        # Godot istemcisinin mevcut loot fonksiyonlarına devredilir.
+        # Paket olayları yalnızca analiz/günlük görünümü içindir; loot kararları Godot'tadır.
         events = result.get("events", [])
 
         for event in events:
@@ -4098,43 +4096,15 @@ class MainWindow(QMainWindow):
         if not labels:
             return
 
-        snapshot = self.auto_loot_manager.snapshot()
-        active_id = snapshot.get("active_bundle_id")
-        pending = snapshot.get("pending_action") or {}
-
-        if pending.get("type") == "open_bundle":
-            pending_text = f"Sandık açma: {pending.get('bundle_id')}"
-        elif pending.get("type") == "get_item":
-            pending_text = (
-                f"Eşya alma: {pending.get('item_id')} "
-                f"(Slot: {pending.get('slot')})"
-            )
-        else:
-            pending_text = "Yok"
-
-        completed = sum(
-            1 for state in snapshot.get("states", {}).values()
-            if state.get("state") == "completed"
-        )
-
-        state_counts = {}
-        for state in snapshot.get("states", {}).values():
-            name = state.get("state", "unknown")
-            state_counts[name] = state_counts.get(name, 0) + 1
-
-        states_text = " | ".join(
-            f"{name}: {count}" for name, count in sorted(state_counts.items())
-        ) or "Yok"
-
         values = {
-            "Yöneticiye gelen olay": str(snapshot.get("events_seen", 0)),
-            "Kutu durumları": states_text,
-            "Otomatik Loot": "Açık" if snapshot.get("enabled") else "Kapalı",
-            "Aktif sandık": str(active_id) if active_id is not None else "-",
-            "Kuyruktaki sandık": str(snapshot.get("queued", 0)),
-            "Bekleyen işlem": pending_text,
+            "Yöneticiye gelen olay": "Godot istemcisi",
+            "Kutu durumları": "Godot içinde yönetiliyor",
+            "Otomatik Loot": "Açık" if self.auto_loot_enabled else "Kapalı",
+            "Aktif sandık": "Godot istemcisinde",
+            "Kuyruktaki sandık": "Godot istemcisinde",
+            "Bekleyen işlem": "Godot istemcisinde",
             "Toplanan eşya": str(self.auto_loot_collected_count),
-            "Tamamlanan sandık": str(completed),
+            "Tamamlanan sandık": "Godot istemcisinde",
         }
 
         for key, value in values.items():
@@ -5875,7 +5845,6 @@ class MainWindow(QMainWindow):
                 {"action": "set_approach", "allow_approach": self.auto_loot_approach_enabled},
                 client_id=self.active_client_id
             )
-            self.dispatch_auto_loot_action()
 
     def dispatch_auto_loot_action(self, client_id=None):
         """Loot kararları artık Godot istemcisinde yürütülür."""
