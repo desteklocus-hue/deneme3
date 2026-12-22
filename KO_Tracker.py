@@ -3155,7 +3155,7 @@ class MainWindow(QMainWindow):
             "kof_party_allowed", "kof_party_hp_buff_skill", "kof_party_ac_skill",
             "kof_party_mind_skill", "kof_party_heal_threshold",
             "kof_party_group_threshold", "kof_party_group_count",
-            "kof_party_heal_skill", "kof_party_group_heal_enabled",
+            "kof_party_heal_skill", "kof_party_heal_enabled", "kof_party_group_heal_enabled",
             "kof_party_cure_enabled", "kof_party_cure_disease_enabled",
             "kof_party_hp_buff_enabled", "kof_party_ac_enabled",
             "kof_party_mind_enabled", "kof_party_strength_enabled",
