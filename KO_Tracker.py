@@ -2720,6 +2720,7 @@ class MainWindow(QMainWindow):
             Path(__file__).resolve().parent / "data" / "ko_tracker.sqlite3"
         )
         self.kof_skillbar_platform = "MYKORETRO"
+        self.kof_last_class_id = 0
         self._target_allowlist_refreshing = False
         self.packet_count = 0
         self.auto_loot_enabled = False
