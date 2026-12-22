@@ -297,6 +297,7 @@ func _on_commands_completed(
 							else:
 								var support_result: Variant = scene.call("tracker_set_support_automation", party_settings, survival_settings)
 								if support_result is Dictionary:
+									_pending_automation_settings.clear()
 									details = settings_result
 									details["support"] = support_result
 									success = true
