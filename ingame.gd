@@ -6288,7 +6288,6 @@ func _recv_dead(reader: PacketReader) -> void :
 		_siege_finalize()
 		_my_death()
 	_character_dying(id)
-	if id == my_id:
 func _my_death() -> void :
 	if KoTransformRules.ends_on_death(transform_kind):
 		_transform_clear(my_id)
