@@ -15552,16 +15552,22 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 	_note_slow_mark(skill_id, target, data)
 
-
-
+	var entry: = GameData.skill(skill_id)
+	if entry.is_empty():
+		if source != my_id and _avatar_of(source) == null and target == my_id:
+			_effecting_unseen_caster(skill_id, data)
+		return
+	var tables: = GameData.skill_tables(skill_id)
+	if tables.has(4) and KoSkillRules.type4_landed(
+			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
+		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
+		if landed_buff_type > 0 and not _party_member(target).is_empty():
+			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
 
 	if source != my_id and _avatar_of(source) == null:
 		if target == my_id:
 			_effecting_unseen_caster(skill_id, data)
-		return
-
-	var entry: = GameData.skill(skill_id)
-	if entry.is_empty():
 		return
 
 
@@ -15618,14 +15624,10 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 
 
-	if tables.has(4) and KoSkillRules.type4_landed(
-			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
-		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
-		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
-		if not _party_member(target).is_empty():
-			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
-		if source == my_id:
-			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED, landed_duration)
+ 	if tables.has(4) and KoSkillRules.type4_landed(
+			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]) and source == my_id:
+		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED,
+			float(data[KoSkillRules.TYPE4_DATA_DURATION]))
 
 
 
