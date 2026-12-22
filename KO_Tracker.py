@@ -3823,8 +3823,6 @@ class MainWindow(QMainWindow):
             self.update_native_display(result)
         else:
             loot_manager = session["loot_manager"]
-            loot_manager.process_events(result.get("events", []))
-            self.dispatch_auto_loot_action(str(client_id))
         if result.get("character"):
             character = result.get("character") or {}
             class_id = int(character.get("class", 0) or 0)
@@ -3898,8 +3896,6 @@ class MainWindow(QMainWindow):
         # AutoLootManager'a verilir. Eylem yalnızca tracker_bridge üzerinden
         # Godot istemcisinin mevcut loot fonksiyonlarına devredilir.
         events = result.get("events", [])
-        self.auto_loot_manager.process_events(events)
-        self.dispatch_auto_loot_action()
 
         for event in events:
             if not isinstance(event, dict):
@@ -4073,8 +4069,6 @@ class MainWindow(QMainWindow):
             )
 
         events = result.get("events", [])
-        self.auto_loot_manager.process_events(events)
-        self.dispatch_auto_loot_action()
 
         for event in events:
             if not isinstance(event, dict):
@@ -5734,57 +5728,7 @@ class MainWindow(QMainWindow):
             f"{'OK' if success else 'HATA'} | {detail}"
         )
 
-        if command_type == "loot_action":
-            loot_details = message.get("details") or {}
-            session = self.client_sessions.get(client_id)
-            manager = session.get("loot_manager") if session else None
-            pending = manager.pending_action if manager is not None else None
-
-            if manager is not None and pending and not success:
-                bundle_id = int(pending.get("bundle_id", 0))
-                bundle = manager.bundles.get(bundle_id)
-                error_text = str(detail).casefold()
-
-                # Godot istemcisi bundle kaydini veya acik loot penceresini
-                # artik dogrulayamiyorsa eski kuyruk girdisini aninda dusur.
-                stale_bundle_errors = (
-                    "bundle artik istemcideki hicbir mob/ceset kaydina ait degil",
-                    "aktif loot penceresinin bundle id'si eslesmiyor",
-                    "slot esya id'si eslesmiyor",
-                    "gecersiz loot slotu",
-                    "istemci bundle acma istegini baslatmadi",
-                )
-                if any(error in error_text for error in stale_bundle_errors):
-                    if bundle is not None:
-                        bundle["state"] = "failed"
-                    manager._clear_pending()
-                    manager._sync_queue()
-                    manager.active_bundle_id = None
-                    manager._select_active()
-                    self.dispatch_auto_loot_action(client_id)
-                elif pending.get("type") == "open_bundle":
-                    # Menzil/ani istemci durumu hatasi: kutuyu kaybetmeden
-                    # kisa aralikla tekrar dene; diger kutulari bekletme.
-                    manager._clear_pending()
-                    if bundle is not None:
-                        bundle["state"] = "dropped"
-                        bundle["retry_after"] = unix_time() + 0.35
-                    manager.active_bundle_id = None
-                    manager._select_active()
-                    self.dispatch_auto_loot_action(client_id)
-
-            elif success and bool(loot_details.get("out_of_range", False)) and manager is not None:
-                pending = manager.pending_action
-                if pending and pending.get("type") == "open_bundle":
-                    bundle_id = int(pending.get("bundle_id", 0))
-                    manager._clear_pending()
-                    bundle = manager.bundles.get(bundle_id)
-                    if bundle:
-                        bundle["state"] = "dropped"
-                        bundle["retry_after"] = unix_time() + 0.35
-                    manager.active_bundle_id = None
-                    manager._select_active()
-                    self.dispatch_auto_loot_action(client_id)
+        # Loot durum makinesi Godot'ta çalışır; burada yalnızca komut sonucu gösterilir.
 
         if command_type == "automation_settings" and is_active_client:
             details = message.get("details") or {}
@@ -5909,11 +5853,13 @@ class MainWindow(QMainWindow):
         session["auto_loot_enabled"] = self.auto_loot_enabled
         session["auto_loot_approach_enabled"] = self.auto_loot_approach_enabled
         session["auto_loot_collected_count"] = self.auto_loot_collected_count
-        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
-        self.auto_loot_manager.set_enabled(self.auto_loot_enabled)
         self.tracker_server.enqueue_command(
             "loot_action",
-            {"action": "start" if self.auto_loot_enabled else "stop", "bundle_id": 0},
+            {
+                "action": "start" if self.auto_loot_enabled else "stop",
+                "bundle_id": 0,
+                "allow_approach": self.auto_loot_approach_enabled,
+            },
             client_id=self.active_client_id
         )
         self.update_auto_loot_panel()
@@ -5923,11 +5869,6 @@ class MainWindow(QMainWindow):
         session = self.client_sessions.setdefault(self.active_client_id, {})
         session["auto_loot_approach_enabled"] = self.auto_loot_approach_enabled
         session["auto_loot_enabled"] = self.auto_loot_enabled
-        self.auto_loot_manager.allow_approach = self.auto_loot_approach_enabled
-        pending = self.auto_loot_manager.pending_action
-        if not self.auto_loot_approach_enabled and pending and pending.get("type") == "return_home":
-            self.auto_loot_manager._clear_pending()
-            self.auto_loot_manager.return_requested = False
         if self.auto_loot_enabled:
             self.tracker_server.enqueue_command(
                 "loot_action",
@@ -5937,56 +5878,8 @@ class MainWindow(QMainWindow):
             self.dispatch_auto_loot_action()
 
     def dispatch_auto_loot_action(self, client_id=None):
-        """Siradaki loot eylemini yalnizca sahibi olan oyun istemcisine kuyruklar."""
-        target_client_id = str(client_id or self.active_client_id or "legacy")
-        session = self.client_sessions.get(target_client_id)
-        if session is None:
-            return
-        manager = session["loot_manager"]
-        if not bool(session.get("auto_loot_enabled", False)):
-            return
-        allow_approach = bool(session.get("auto_loot_approach_enabled", True))
-        manager.allow_approach = allow_approach
-
-        action = manager.next_action()
-        if action is None:
-            if target_client_id == self.active_client_id and hasattr(self, "auto_loot_status"):
-                pending = manager.pending_action
-                if pending:
-                    status = (
-                        f"İşlem bekleniyor: {pending.get('type')} | "
-                        f"Sandık: {pending.get('bundle_id')}"
-                    )
-                else:
-                    status = "Otomatik loot açık; uygun sandık/eşya bekleniyor."
-                self.auto_loot_status.setText(status)
-            return
-
-        payload = {
-            "action": action["type"],
-            "bundle_id": int(action.get("bundle_id", 0)),
-        }
-        if action["type"] == "open_bundle":
-            payload["mob_id"] = int(action["mob_id"])
-            payload["allow_approach"] = allow_approach
-        elif action["type"] == "get_item":
-            payload["item_id"] = int(action["item_id"])
-            payload["slot"] = int(action["slot"])
-        elif action["type"] != "return_home":
-            return
-
-        command_id = self.tracker_server.enqueue_command(
-            "loot_action", payload, client_id=target_client_id
-        )
-        print(
-            f"[AUTO LOOT] Komut kuyruğa alındı: {command_id} | "
-            f"{payload}"
-        )
-        if target_client_id == self.active_client_id and hasattr(self, "auto_loot_status"):
-            self.auto_loot_status.setText(
-                f"Komut kuyruğa alındı: {payload['action']} | "
-                f"Sandık: {payload['bundle_id']}"
-            )
+        """Loot kararları artık Godot istemcisinde yürütülür."""
+        return
 
     def closeEvent(self, event):
         print("[KO_TRACKER] Kapatma islemi baslatildi.")
