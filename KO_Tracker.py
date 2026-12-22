@@ -3146,6 +3146,20 @@ class MainWindow(QMainWindow):
         for page_index, factory in enumerate(page_factories):
             self.page_widgets[page_index] = factory()
 
+        # Parti/survival secenekleri degistiginde yalnizca ayar payload'i gonderilir.
+        for control_name in (
+            "kof_party_allowed", "kof_party_hp_buff_skill", "kof_party_ac_skill",
+            "kof_party_mind_skill", "kof_party_heal_threshold",
+            "kof_party_group_threshold", "kof_party_group_count",
+            "kof_party_heal_skill", "survival_hp_threshold",
+            "survival_mp_threshold", "survival_hp_type", "survival_mp_type",
+        ):
+            control = getattr(self, control_name, None)
+            if isinstance(control, QComboBox):
+                control.currentIndexChanged.connect(self.send_auto_combat_settings)
+            elif isinstance(control, QLineEdit):
+                control.textChanged.connect(self.send_auto_combat_settings)
+
         # Sol kontrol/oturum paneli: KOF Dispatcher'in sol sütunu gibi.
         self.sidebar = QFrame()
         self.sidebar.setObjectName("KofSidebar")
@@ -3465,6 +3479,9 @@ class MainWindow(QMainWindow):
             }
             session["automation_settings"] = dict(settings)
         settings.setdefault("follow_leader", False)
+        party_settings, survival_settings = self._current_native_support_settings()
+        settings["party_settings"] = party_settings
+        settings["survival_settings"] = survival_settings
         self._apply_client_automation_settings(settings)
         self.tracker_server.enqueue_command(
             "automation_settings", settings, client_id=client_id
