@@ -3864,30 +3864,17 @@ class MainWindow(QMainWindow):
         character = result.get("character")
         target = result.get("target")
 
-        if character and hasattr(self, "hp_value"):
-            hp = character.get("hp", "?")
-            max_hp = character.get("max_hp", "?")
-            mp = character.get("mp", "?")
-            max_mp = character.get("max_mp", "?")
+        if character and hasattr(self, "exp_value"):
             exp = character.get("exp", "?")
             max_exp = character.get("max_exp", "?")
-
-            self.hp_value.setText(f"{hp} / {max_hp}")
-            self.mp_value.setText(f"{mp} / {max_mp}")
             self.exp_value.setText(str(exp))
-            self.hp_detail.setText("Can puanı (native)")
-            self.mp_detail.setText("Mana puanı (native)")
             self.exp_detail.setText(f"Maksimum: {max_exp}")
-
             name = character.get("name", "Bilinmiyor")
             level = character.get("level", "?")
             gold = character.get("gold", "?")
-            x = character.get("x", "?")
-            y = character.get("y", "?")
-            z = character.get("z", "?")
+            class_id = character.get("class", "?")
             self.character_info.setText(
-                f"Karakter: {name} | Seviye: {level} | Gold: {gold}\n"
-                f"Konum: X: {x} | Y: {y} | Z: {z}"
+                f"Karakter: {name} | Seviye: {level} | Sınıf: {class_id} | Gold: {gold}"
             )
 
         if target and hasattr(self, "target_value"):
@@ -3941,7 +3928,7 @@ class MainWindow(QMainWindow):
     def character_page(self):
         page, layout = self.page_container(
             "Karakter ve Savaş",
-            "Canlı yakalanan oyun paketlerinden çözümlenen karakter ve hedef bilgileri."
+            "Hedef ve savaş analizi. Otomasyon için kullanılan HP/MP ve konum burada tutulmaz."
         )
 
         cards = QHBoxLayout()
@@ -3969,8 +3956,6 @@ class MainWindow(QMainWindow):
             cards.addWidget(card)
             return value, detail
 
-        self.hp_value, self.hp_detail = live_card("KARAKTER HP")
-        self.mp_value, self.mp_detail = live_card("KARAKTER MP")
         self.exp_value, self.exp_detail = live_card("EXP")
         self.target_value, self.target_detail = live_card("HEDEF HP")
 
@@ -4049,38 +4034,23 @@ class MainWindow(QMainWindow):
         return page
 
     def update_character_display(self, result):
-        if not hasattr(self, "hp_value"):
+        if not hasattr(self, "exp_value"):
             return
 
         character = result.get("character")
         target = result.get("target")
 
         if character:
-            hp = character.get("hp", "?")
-            max_hp = character.get("max_hp", "?")
-            mp = character.get("mp", "?")
-            max_mp = character.get("max_mp", "?")
             exp = character.get("exp", "?")
             max_exp = character.get("max_exp", "?")
-
-            self.hp_value.setText(f"{hp} / {max_hp}")
-            self.mp_value.setText(f"{mp} / {max_mp}")
             self.exp_value.setText(str(exp))
-
-            self.hp_detail.setText("Can puanı")
-            self.mp_detail.setText("Mana puanı")
             self.exp_detail.setText(f"Maksimum: {max_exp}")
-
             name = character.get("name", "Bilinmiyor")
             level = character.get("level", "?")
             gold = character.get("gold", "?")
-            x = character.get("x", "?")
-            y = character.get("y", "?")
-            z = character.get("z", "?")
-
+            class_id = character.get("class", "?")
             self.character_info.setText(
-                f"Karakter: {name} | Seviye: {level} | Gold: {gold}\n"
-                f"Konum: X: {x} | Y: {y} | Z: {z}"
+                f"Karakter: {name} | Seviye: {level} | Sınıf: {class_id} | Gold: {gold}"
             )
 
         if target:
