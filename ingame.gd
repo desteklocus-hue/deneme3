@@ -17424,6 +17424,18 @@ func _tracker_try_support_skill(skill_name: String, member_id: int) -> bool:
 	return false
 
 
+func _tracker_try_support_buff(skill_name: String, member_id: int) -> bool:
+	var skill_id := _tracker_find_support_skill(skill_name)
+	if skill_id <= 0:
+		return false
+	var tables: Array[int] = GameData.skill_tables(skill_id)
+	if tables.has(4):
+		var buff_type := int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+		if buff_type > 0 and _tracker_party_buff_active(member_id, buff_type):
+			return false
+	return _tracker_try_support_skill(skill_name, member_id)
+
+
 func _tracker_party_buff_active(member_id: int, buff_type: int) -> bool:
 	if member_id == my_id:
 		if _type4_skills.has(buff_type) or (_buff_bar != null and _buff_bar.has_type(buff_type)):
@@ -17505,8 +17517,17 @@ func _tracker_tick_party_automation() -> void:
 	var skill_points_value := int(skill_points[1]) if skill_points.size() > 1 else 0
 	for member: Dictionary in party_members:
 		var id := int(member.get("id", -1))
-		if id < 0 or (not allowed.is_empty() and not allowed.has(str(member.get("name", "")))):
+		if id < 0:
 			continue
+		if not allowed.is_empty():
+			var allowed_member := false
+			var normalized_member_name := str(member.get("name", "")).strip_edges().to_lower()
+			for allowed_name in allowed:
+				if str(allowed_name).strip_edges().to_lower() == normalized_member_name:
+					allowed_member = true
+					break
+			if not allowed_member:
+				continue
 		var max_member_hp := int(member.get("max_hp", 0))
 		if max_member_hp <= 0:
 			continue
@@ -17557,7 +17578,7 @@ func _tracker_tick_party_automation() -> void:
 					return
 			if id == my_id or (base_found and distance < 30.0):
 				for setting in [{"key":"lightning_enabled","name":"Immunity Lightning"},{"key":"fire_enabled","name":"Immunity Fire"},{"key":"cold_enabled","name":"Immunity Cold"}]:
-					if bool(_tracker_party_settings.get(str(setting.key), false)) and _tracker_try_support_skill(str(setting.name), id):
+					if bool(_tracker_party_settings.get(str(setting.key), false)) and _tracker_try_support_buff(str(setting.name), id):
 						return
 
 
