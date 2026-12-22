@@ -17434,7 +17434,6 @@ var _tracker_timed_skills: Array[int] = []
 var _tracker_timed_enabled: bool = false
 var _tracker_attack_skill_index: int = 0
 var _tracker_timed_skill_index: int = 0
-var _tracker_next_timed_skill_at: float = 0.0
 var _tracker_party_buff_until: Dictionary = {}
 var _tracker_party_settings: Dictionary = {}
 var _tracker_survival_settings: Dictionary = {}
@@ -17769,63 +17768,6 @@ func tracker_use_item(item_id: int) -> Dictionary:
 			"reason": "Esya kullanimi istemcinin normal beceri/iksir yoluna verildi." if accepted else "Istemci esya kullanma istegini reddetti."
 		}
 	return {"accepted": false, "reason": "Esya envanterde bulunamadi."}
-
-
-func tracker_position_snapshot() -> Dictionary:
-	if not in_world or dead or _zone_loading:
-		return {"x": _position.x, "z": _position.z, "valid": false}
-	return {"x": _position.x, "z": _position.z, "valid": true}
-
-
-func tracker_party_snapshot() -> Dictionary:
-	if not in_world or dead or _zone_loading:
-		return {"members": [], "reason": "Oyun dunyasi/karakter aktif degil."}
-	var result: Array[Dictionary] = []
-	var now: float = _now()
-	for member: Dictionary in party_members:
-		var id: int = int(member.get("id", -1))
-		if id < 0:
-			continue
-		var is_self: bool = id == my_id
-		var base_found: bool = is_self or (
-			users.has(id) and users[id].has("position")
-			and not _is_avatar_dead(id) and not _unseen(id)
-		)
-		var distance: Variant = 0.0 if is_self else (
-			_genie_flat_distance(_chr_position(id), _position) if base_found else null
-		)
-		var buffs: Dictionary = {}
-		for raw_key in _tracker_party_buff_until.keys():
-			var parts: PackedStringArray = str(raw_key).split(":")
-			if parts.size() != 2 or int(parts[0]) != id:
-				continue
-			var remaining: float = float(_tracker_party_buff_until[raw_key]) - now
-			if remaining > 0.0:
-				buffs[parts[1]] = remaining
-		# Kendi karakterimizin aktif Type 4 buff'larini dogrudan oyun
-		# istemcisinin etkin buff tablosundan oku; yalnizca Swift'e ozel kalma.
-		if is_self:
-			for raw_buff_type in _type4_skills.keys():
-				var active_buff_type: int = int(raw_buff_type)
-				if active_buff_type > 0:
-					buffs[str(active_buff_type)] = maxf(float(buffs.get(str(active_buff_type), 0.0)), 1.0)
-			# Buff tablosu kurulmadan onceki/uyumsuz Swift durumlari icin koruma.
-			if _buff_bar != null and _buff_bar.has_type(6):
-				buffs["6"] = maxf(float(buffs.get("6", 0.0)), 1.0)
-		result.append({
-			"id": id,
-			"name": str(member.get("name", "")),
-			"hp": int(member.get("hp", 0)),
-			"max_hp": int(member.get("max_hp", 0)),
-			"class": int(member.get("class", 0)),
-			"is_self": is_self,
-			"suffer_etc": bool(member.get("suffer_etc", false)),
-			"suffer_hp": bool(member.get("suffer_hp", false)),
-			"distance": distance,
-			"base_found": base_found,
-			"buffs": buffs
-		})
-	return {"members": result, "skill_points": skill_points.duplicate()}
 
 
 func _tick_tracker_skill_queue(delta: float) -> void:
