@@ -36,6 +36,7 @@ var _result_busy := false
 var _result_retry_wait := 0.0
 var _result_retry_count := 0
 var _result_in_flight: Dictionary = {}
+var _pending_automation_settings: Dictionary = {}
 
 var _client_id := ""
 
@@ -114,8 +115,9 @@ func observe_payload(direction: String, payload: PackedByteArray) -> void:
 
 
 func _process(delta: float) -> void:
-	# Komut polling'i ve sonuç gönderimi state aktarimindan bagimsizdir.
+	# Komut polling'i ve sonuç gönderimi snapshot/state aktarimindan bagimsizdir.
 	_tick_command_bridge(delta)
+	_try_apply_pending_automation_settings()
 
 	if _retry_wait > 0.0:
 		_retry_wait = maxf(0.0, _retry_wait - delta)
@@ -123,6 +125,56 @@ func _process(delta: float) -> void:
 	if _busy or _queue.is_empty():
 		return
 	_send_batch()
+
+
+func _try_apply_pending_automation_settings() -> void:
+	if _pending_automation_settings.is_empty():
+		return
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
+		return
+	if not scene.has_method("tracker_set_automation") or not scene.has_method("tracker_set_support_automation"):
+		return
+	var payload := _pending_automation_settings
+	var mode := str(payload.get("mode", "pve"))
+	if mode != "pve" and mode != "pvp":
+		mode = "pve"
+	var target_names: Variant = payload.get("target_names", [])
+	var attack_skills: Variant = payload.get("attack_skills", [])
+	var timed_skills: Variant = payload.get("timed_skills", [])
+	var party_settings: Variant = payload.get("party_settings", {})
+	var survival_settings: Variant = payload.get("survival_settings", {})
+	if not target_names is Array or not attack_skills is Array or not timed_skills is Array:
+		_pending_automation_settings.clear()
+		push_warning("KO_Tracker bekleyen otomasyon ayarlari gecersiz hedef/beceri listesi.")
+		return
+	if not party_settings is Dictionary or not survival_settings is Dictionary:
+		_pending_automation_settings.clear()
+		push_warning("KO_Tracker bekleyen destek ayarlari gecersiz.")
+		return
+	var combat_result: Variant = scene.call(
+		"tracker_set_automation",
+		bool(payload.get("enabled", false)),
+		bool(payload.get("stay_in_place", false)),
+		mode,
+		clampi(int(payload.get("attack_distance", 50)), 0, 999999),
+		target_names,
+		attack_skills,
+		timed_skills,
+		clampi(int(payload.get("attack_skill_interval_ms", 800)), 100, 5000),
+		bool(payload.get("area_enabled", false)),
+		float(payload.get("area_x", 0.0)),
+		float(payload.get("area_z", 0.0)),
+		bool(payload.get("timed_skills_enabled", false)),
+		bool(payload.get("r_attack", false)),
+		bool(payload.get("follow_leader", false))
+	)
+	if not combat_result is Dictionary:
+		return
+	var support_result: Variant = scene.call("tracker_set_support_automation", party_settings, survival_settings)
+	if not support_result is Dictionary:
+		return
+	_pending_automation_settings.clear()
 
 
 func _bridge_headers() -> PackedStringArray:
@@ -221,7 +273,10 @@ func _on_commands_completed(
 				else:
 					var scene := get_tree().current_scene
 					if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
-						detail = "InGame sahnesi aktif degil."
+						_pending_automation_settings = payload.duplicate(true)
+						success = true
+						details = {"pending_until_ingame": true}
+						detail = "Otomasyon ayarlari kaydedildi; InGame sahnesi acilinca uygulanacak."
 					elif not scene.has_method("tracker_set_automation"):
 						detail = "tracker_set_automation metodu bulunamadi."
 					else:
