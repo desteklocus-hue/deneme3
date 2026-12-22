@@ -17734,41 +17734,18 @@ func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
 	}
 
 
-func _tracker_publish_live_state(section: String = "all") -> void:
-	if not in_world or _zone_loading:
-		return
-	var state: Dictionary = {
-		"world": {"in_world": in_world, "dead": dead, "zone_loading": _zone_loading},
-		"character": {"id": my_id, "name": my_name, "class": my_class, "level": my_level}
-	}
-	if section == "all" or section == "survival":
-		state["survival"] = tracker_survival_snapshot()
-	if section == "all" or section == "position":
-		state["position"] = tracker_position_snapshot()
-	if section == "all" or section == "party":
-		state["party"] = tracker_party_snapshot()
-	if is_instance_valid(TrackerBridge) and TrackerBridge.has_method("publish_game_state"):
-		TrackerBridge.publish_game_state(state)
+# Durum snapshot aktarimi kaldirildi. Bu cagrilar eski istemci olaylarinda kalmis olabilir;
+# otomasyon kararları artik dogrudan bu InGame dugumunun canli alanlarindan verilir.
+func _tracker_publish_live_state(_section: String = "all") -> void:
+	pass
 
 
-func tracker_survival_snapshot() -> Dictionary:
+func tracker_set_area_anchor_current() -> Dictionary:
 	if not in_world or dead or _zone_loading:
 		return {"valid": false, "reason": "Oyun dunyasi/karakter aktif degil."}
-	var items: Array[Dictionary] = []
-	for slot_index in inventory.size():
-		var slot: Dictionary = inventory[slot_index]
-		var item_id: int = int(slot.get("id", 0))
-		var count: int = int(slot.get("count", 0))
-		if item_id > 0 and count > 0:
-			items.append({"id": item_id, "count": count, "slot": slot_index})
-	return {
-		"valid": true,
-		"hp": hp,
-		"max_hp": max_hp,
-		"mp": mp,
-		"max_mp": max_mp,
-		"inventory": items
-	}
+	_tracker_area_anchor = _position
+	_tracker_area_enabled = true
+	return {"valid": true, "x": _position.x, "z": _position.z}
 
 
 func tracker_use_item(item_id: int) -> Dictionary:
@@ -26912,9 +26889,8 @@ func _tracker_try_selected_attack_skill(id: int) -> bool:
 
 
 func _tick_tracker_timed_skills() -> void:
-	if not _tracker_timed_enabled or _tracker_timed_skills.is_empty() or _now() < _tracker_next_timed_skill_at:
+	if not _tracker_timed_enabled or _tracker_timed_skills.is_empty():
 		return
-	_tracker_next_timed_skill_at = _now() + 1.0
 	var count: int = _tracker_timed_skills.size()
 	for offset in count:
 		var index: int = (_tracker_timed_skill_index + offset) % count
