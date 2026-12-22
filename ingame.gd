@@ -2936,7 +2936,7 @@ func _finish_zone_loading() -> void :
 	while not _held_packets.is_empty() and not _zone_loading:
 		var held: Array = _held_packets.pop_front()
 		_on_packet(held[0], held[1])
-	if in_world and not _zone_loading:
+
 func _on_pack_progress(pack: String, received: int, total: int) -> void :
 	var percent: = 0 if total <= 0 else clampi(received * 100 / total, 0, 100)
 	_show_loading("Loading Character Data... %d %%" % percent if pack == "npcs" else "", 
