@@ -16,7 +16,7 @@ const MAX_PAYLOAD_BYTES := 64 * 1024
 const MAX_BATCH_RECORDS := 32
 const MAX_BATCH_BASE64_CHARS := 128 * 1024
 const MAX_RETRIES := 2
-const COMMAND_POLL_INTERVAL := 1.0
+const COMMAND_POLL_INTERVAL := 0.1
 
 var _http: HTTPRequest
 var _commands_http: HTTPRequest
@@ -38,7 +38,6 @@ var _result_retry_count := 0
 var _result_in_flight: Dictionary = {}
 
 var _game_state_pending: Dictionary = {}
-var _game_state_send_wait := 0.0
 var _client_id := ""
 
 var dropped_records := 0
@@ -124,12 +123,9 @@ func observe_payload(direction: String, payload: PackedByteArray) -> void:
 
 
 func _process(delta: float) -> void:
-	# Polling, telemetri retry beklemesinden bagimsiz ilerler.
-	_tick_command_bridge(delta)
-
-	if _game_state_send_wait > 0.0:
-		_game_state_send_wait = maxf(0.0, _game_state_send_wait - delta)
-	elif not _game_state_pending.is_empty():
+	# Oyun belleğinden gelen değişiklikleri sabit 200 ms bekletmeden aktar.
+	# Aynı karedeki alanlar publish_game_state() içinde zaten birleştirilir.
+	if not _game_state_pending.is_empty():
 		_result_queue.append({
 			"type": "game_state",
 			"client_id": _client_id,
@@ -137,7 +133,9 @@ func _process(delta: float) -> void:
 			"state": _game_state_pending.duplicate(true)
 		})
 		_game_state_pending.clear()
-		_game_state_send_wait = 0.2
+
+	# Komut polling'i ve sonuç gönderimi state aktarimindan bagimsizdir.
+	_tick_command_bridge(delta)
 
 	if _retry_wait > 0.0:
 		_retry_wait = maxf(0.0, _retry_wait - delta)
