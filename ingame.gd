@@ -26593,8 +26593,8 @@ func _tick_tracker_loot_automation() -> void:
 	offset.y = 0.0
 	if _tracker_loot_allow_approach and not _loot_is_within_approach_range(offset.x, offset.z):
 		if _tracker_loot_move_mode != "bundle" or _tracker_loot_move_bundle_id != bundle_id:
-			_tracker_loot_move_to_bundle(bundle_id, mob_id)
-		return
+			if _tracker_loot_move_to_bundle(bundle_id, mob_id):
+				return
 	if not _loot_is_within_pickup_range(offset.x, offset.z):
 		return
 	if not _tracker_loot_move_mode.is_empty():
@@ -26763,7 +26763,7 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 		# Karakter zaten istemcinin 20 m toplama menzilindeyse sandigi dogrudan ac.
 		_tracker_loot_move_mode = ""
 		_write("LOOT_MOVE_SKIP reason=below_minimum_travel bundle=%d mob=%d travel=%.3f" % [bundle_id, mob_id, remaining_move.length()])
-		return true
+		return false
 	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) target=(%.2f,%.2f) fraction=%.4f" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z, target.x, target.z, inside_fraction])
 	_tracker_loot_move_mode = "bundle"
 	_tracker_loot_move_bundle_id = bundle_id
