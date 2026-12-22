@@ -15587,7 +15587,6 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 		_stop_cast_fx(entry, source)
 
 	var avatar: = _avatar_of(source) if source != my_id else _player
-	var tables: = GameData.skill_tables(skill_id)
 
 
 
@@ -15624,8 +15623,8 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 
 
- 	if tables.has(4) and KoSkillRules.type4_landed(
-			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]) and source == my_id:
+	if source == my_id and tables.has(4) and KoSkillRules.type4_landed(
+			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
 		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED,
 			float(data[KoSkillRules.TYPE4_DATA_DURATION]))
 
