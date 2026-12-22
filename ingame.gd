@@ -17571,7 +17571,7 @@ func _tracker_tick_party_automation() -> void:
 				if not minor.is_empty() and _tracker_try_support_skill(str(minor.get("name", "Minor Healing")), id):
 					return
 		elif job == "Mage":
-			var base_found := id == my_id or (users.has(id) and users[id].has("position") and not _is_avatar_dead(id) and not _unseen(id))
+			var base_found: bool = id == my_id or (users.has(id) and users[id].has("position") and not _is_avatar_dead(id) and not _unseen(id))
 			var distance := _genie_flat_distance(_chr_position(id), _position) if base_found and id != my_id else 0.0
 			if id != my_id and bool(_tracker_party_settings.get("pull_enabled", false)) and (not base_found or distance > 50.0):
 				if _tracker_try_support_skill("Summon Friend", id):
