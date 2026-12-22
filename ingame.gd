@@ -26467,6 +26467,8 @@ func _tracker_loot_on_open_result(bundle_id: int, opened: bool) -> void:
 func _tracker_loot_finish_active() -> void:
 	if _tracker_loot_queue.is_empty():
 		return
+	if _tracker_loot_move_mode == "bundle":
+		_command_move_stop()
 	var finished: Dictionary = _tracker_loot_queue.pop_front()
 	_write("LOOT_QUEUE_FINISH bundle=%d remaining=%d" % [int(finished.get("bundle_id", 0)), _tracker_loot_queue.size()])
 	_tracker_loot_pending_open = 0
