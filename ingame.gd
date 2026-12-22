@@ -21490,7 +21490,6 @@ func _user_in(reader: PacketReader, with_fx: bool) -> void :
 
 	if record["merchant_open"]:
 		_set_merchant(id, record)
-	if not _party_member(id).is_empty():
 func _make_room_for_user_in(id: int) -> bool:
 
 
@@ -21520,7 +21519,6 @@ func _user_out(id: int) -> void :
 		return
 	users.erase(id)
 	_drop_orphan_avatar(id)
-	if not _party_member(id).is_empty():
 func _recv_npc_in_out(reader: PacketReader) -> void :
 	if reader.u8() == Op.NPC_IN:
 		_npc_in(reader)
@@ -21600,7 +21598,6 @@ func _recv_move(reader: PacketReader) -> void :
 		if avatar is KoCharacter and (avatar as KoCharacter).is_dying():
 			return
 		_apply_remote_move(entry, id, Vector3(x, y, z), speed, flag)
-		if not _party_member(id).is_empty():
 		return
 
 
@@ -21615,7 +21612,6 @@ func _recv_move(reader: PacketReader) -> void :
 		return
 
 	_apply_remote_move(users[id], id, Vector3(x, y, z), speed, flag)
-	if not _party_member(id).is_empty():
 func _alive_record(id: int) -> Dictionary:
 	var entry: Dictionary = users.get(id, npcs.get(id, {}))
 	if entry.is_empty():
