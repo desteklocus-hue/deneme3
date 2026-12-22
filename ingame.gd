@@ -26436,6 +26436,76 @@ func _tracker_loot_find_queue_index(bundle_id: int) -> int:
 	return -1
 
 
+func _tracker_loot_select_next_bundle() -> int:
+	# Her kutu bagimsiz bir is kaydidir. Gecerli konumu olan en yakin kutu secilir.
+	# Acilmis kutunun icerik toplama islemi bitmeden baska kutuya gecilmez.
+	var best_index := -1
+	var best_distance := INF
+	var active_move_index := -1
+
+	for index in range(_tracker_loot_queue.size() - 1, -1, -1):
+		var entry: Dictionary = _tracker_loot_queue[index]
+		var state := str(entry.get("state", ""))
+		var bundle_id := int(entry.get("bundle_id", 0))
+		var mob_id := int(entry.get("mob_id", 0))
+
+		if state in ["failed", "empty", "completed"]:
+			_tracker_loot_queue.remove_at(index)
+			_write("LOOT_QUEUE_SKIP bundle=%d reason=%s remaining=%d" % [
+				bundle_id, state, _tracker_loot_queue.size()
+			])
+			continue
+
+		if state == "contents":
+			best_index = index
+			best_distance = -1.0
+			break
+
+		var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
+		if loot_match.is_empty():
+			if _now() - float(entry.get("created_at", _now())) >= 2.0:
+				entry["state"] = "failed"
+				_write("LOOT_QUEUE_SKIP bundle=%d reason=bundle_position_missing" % bundle_id)
+			continue
+			# Yeni dusen kutunun entity kaydi henuz olusmamis olabilir.
+			# Bu kutu diger konumu bilinen kutularin onune gecemez.
+			continue
+
+		mob_id = int(loot_match.get("mob_id", mob_id))
+		entry["mob_id"] = mob_id
+		var loot_record: Dictionary = loot_match.get("record", {})
+		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+		var offset: Vector3 = loot_position - _position
+		offset.y = 0.0
+		var distance := offset.length()
+
+		if _tracker_loot_move_mode == "bundle" and _tracker_loot_move_bundle_id == bundle_id:
+			active_move_index = index
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+
+	# Devam eden yaklasmayi yeni kutular yuzunden her karede degistirme.
+	if active_move_index >= 0:
+		best_index = active_move_index
+		var active_entry: Dictionary = _tracker_loot_queue[active_move_index]
+		var active_id := int(active_entry.get("bundle_id", 0))
+		_write("LOOT_QUEUE_SELECT bundle=%d reason=continue_approach" % active_id)
+	elif best_index >= 0:
+		var selected: Dictionary = _tracker_loot_queue[best_index]
+		_write("LOOT_QUEUE_SELECT bundle=%d distance=%.2f index=%d" % [
+			int(selected.get("bundle_id", 0)), best_distance, best_index
+		])
+
+	if best_index < 0:
+		return -1
+	if best_index > 0:
+		var first: Dictionary = _tracker_loot_queue[0]
+		_tracker_loot_queue[0] = _tracker_loot_queue[best_index]
+		_tracker_loot_queue[best_index] = first
+	return 0
+
+
 func _tracker_loot_on_open_result(bundle_id: int, opened: bool) -> void:
 	if bundle_id <= 0 or _tracker_loot_pending_open != bundle_id:
 		return
@@ -26548,8 +26618,7 @@ func _tick_tracker_loot_automation() -> void:
 		if timeout_failed:
 			_tracker_loot_finish_active()
 		return
-	while not _tracker_loot_queue.is_empty() and str(_tracker_loot_queue[0].get("state", "")) in ["failed", "empty", "completed"]:
-		_tracker_loot_finish_active()
+	var selected_queue_index := _tracker_loot_select_next_bundle()
 	if _tracker_loot_queue.is_empty():
 		if _tracker_loot_had_activity and _tracker_loot_home_valid:
 			if _tracker_loot_allow_approach and _genie_flat_distance(_position, _tracker_loot_home_position) > 0.75:
@@ -26559,6 +26628,8 @@ func _tick_tracker_loot_automation() -> void:
 			else:
 				_tracker_loot_had_activity = false
 				_tracker_loot_home_valid = false
+		return
+	if selected_queue_index < 0:
 		return
 	var current: Dictionary = _tracker_loot_queue[0]
 	var bundle_id := int(current.get("bundle_id", 0))
