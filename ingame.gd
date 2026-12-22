@@ -13,7 +13,7 @@ const WALK_SPEED: = 1.5
 const RUN_MULTIPLIER: = 3.0
 
 const LOOT_PICKUP_RANGE: = 20.0
-const LOOT_APPROACH_STOP_RANGE: = 17.0
+const LOOT_APPROACH_STOP_RANGE: = 5.0
 
 
 const ROTATE_PACKET_INTERVAL: = 4.0
@@ -3091,6 +3091,7 @@ func _process(delta: float) -> void :
 	if KoPerfMonitor.on: _perf.mark("olay modulu")
 	_update_movement(delta)
 	_tick_tracker_loot_movement()
+	_tick_tracker_loot_automation()
 	if KoPerfMonitor.on: _perf.mark("hareket")
 	_tick_object_collision(delta)
 	if KoPerfMonitor.on: _perf.mark("nesne carpismasi")
@@ -20915,6 +20916,7 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", ""), bundle])
+	_tracker_loot_register_drop(bundle, id)
 
 
 	if _loot_test:
@@ -21051,6 +21053,7 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	if result != KoLootBoxRules.OPEN_OPENED:
+		_tracker_loot_on_open_result(box, false)
 		_open_bundle_id = 0
 		_dropped_item_window.close()
 		var text_id: = KoLootBoxRules.open_result_text(result)
@@ -21059,7 +21062,7 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	_dropped_item_window.open(_open_bundle_id, contents)
-
+	_tracker_loot_on_open_result(box, true)
 
 
 	if _loot_test:
@@ -26392,13 +26395,213 @@ func tracker_set_automation(
 	}
 
 
+var _tracker_loot_enabled := false
+var _tracker_loot_allow_approach := true
+var _tracker_loot_queue: Array[Dictionary] = []
+var _tracker_loot_pending_open := 0
+var _tracker_loot_pending_open_since := 0.0
+var _tracker_loot_pending_item := -1
+var _tracker_loot_pending_item_since := 0.0
+var _tracker_loot_item_attempts: Dictionary = {}
+var _tracker_loot_zone_id := -1
 var _tracker_loot_home_position: Vector3 = Vector3.ZERO
 var _tracker_loot_home_valid := false
+var _tracker_loot_had_activity := false
 var _tracker_loot_move_mode := ""
 var _tracker_loot_move_bundle_id := 0
 var _tracker_loot_move_mob_id := 0
 var _tracker_loot_returning := false
 var _tracker_loot_debug_next := 0.0
+
+
+# Loot kuyruğu ve tüm kararlar oyun istemcisinin canlı kayıtlarından yürütülür.
+func _tracker_loot_register_drop(bundle_id: int, mob_id: int) -> void:
+	if not _tracker_loot_enabled or bundle_id <= 0:
+		return
+	for queued in _tracker_loot_queue:
+		if int(queued.get("bundle_id", 0)) == bundle_id:
+			return
+	if not _tracker_loot_home_valid:
+		_tracker_loot_home_position = _position
+		_tracker_loot_home_valid = true
+		_tracker_loot_zone_id = Session.zone_id
+	_tracker_loot_had_activity = true
+	if _tracker_loot_move_mode == "return":
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+	_tracker_loot_queue.append({
+		"bundle_id": bundle_id, "mob_id": mob_id, "state": "dropped",
+		"created_at": _now(), "open_attempts": 0, "item_attempts": {}
+	})
+	_write("LOOT_QUEUE_ADD bundle=%d mob=%d queue=%d" % [bundle_id, mob_id, _tracker_loot_queue.size()])
+
+
+func _tracker_loot_find_queue_index(bundle_id: int) -> int:
+	for index in _tracker_loot_queue.size():
+		if int(_tracker_loot_queue[index].get("bundle_id", 0)) == bundle_id:
+			return index
+	return -1
+
+
+func _tracker_loot_on_open_result(bundle_id: int, opened: bool) -> void:
+	if bundle_id <= 0 or _tracker_loot_pending_open != bundle_id:
+		return
+	var index := _tracker_loot_find_queue_index(bundle_id)
+	_tracker_loot_pending_open = 0
+	_tracker_loot_pending_open_since = 0.0
+	if index < 0:
+		return
+	if opened:
+		_tracker_loot_queue[index]["state"] = "contents"
+		_tracker_loot_pending_item = -1
+		_tracker_loot_item_attempts.clear()
+		_write("LOOT_OPENED bundle=%d" % bundle_id)
+	else:
+		if int(_tracker_loot_queue[index].get("open_attempts", 0)) >= 2:
+			_tracker_loot_queue[index]["state"] = "failed"
+			_write("LOOT_OPEN_FAILED bundle=%d attempts=2" % bundle_id)
+		else:
+			_tracker_loot_queue[index]["state"] = "dropped"
+
+
+func _tracker_loot_finish_active() -> void:
+	if _tracker_loot_queue.is_empty():
+		return
+	var finished: Dictionary = _tracker_loot_queue.pop_front()
+	_write("LOOT_QUEUE_FINISH bundle=%d remaining=%d" % [int(finished.get("bundle_id", 0)), _tracker_loot_queue.size()])
+	_tracker_loot_pending_open = 0
+	_tracker_loot_pending_item = -1
+	_tracker_loot_item_attempts.clear()
+	_tracker_loot_move_mode = ""
+
+
+func _tracker_loot_tick_item(bundle_id: int) -> void:
+	if _dropped_item_window == null or int(_dropped_item_window.bundle_id) != bundle_id:
+		_tracker_loot_finish_active()
+		return
+	if _tracker_loot_pending_item >= 0:
+		var pending_slot := _tracker_loot_pending_item
+		if pending_slot >= _dropped_item_window.items.size():
+			_tracker_loot_pending_item = -1
+		else:
+			var pending_item := int(_dropped_item_window.items[pending_slot].get("id", 0))
+			if pending_item == 0:
+				_tracker_loot_pending_item = -1
+			elif _now() - _tracker_loot_pending_item_since < 1.5:
+				return
+			else:
+				var attempts := int(_tracker_loot_item_attempts.get(pending_slot, 1))
+				if attempts >= 3:
+					_tracker_loot_item_attempts[pending_slot] = 3
+					_tracker_loot_pending_item = -1
+				else:
+					_tracker_loot_item_attempts[pending_slot] = attempts + 1
+					_tracker_loot_pending_item = -1
+	if not _dropped_item_window.answered or not _dropped_item_window.may_request():
+		return
+	for slot in _dropped_item_window.items.size():
+		var item_id := int(_dropped_item_window.items[slot].get("id", 0))
+		if item_id <= 0 or int(_tracker_loot_item_attempts.get(slot, 0)) >= 3:
+			continue
+		_tracker_loot_pending_item = slot
+		_tracker_loot_pending_item_since = _now()
+		_tracker_loot_item_attempts[slot] = int(_tracker_loot_item_attempts.get(slot, 0)) + 1
+		_dropped_item_window.request(slot)
+		return
+	_tracker_loot_finish_active()
+
+
+func _tick_tracker_loot_automation() -> void:
+	if not _tracker_loot_enabled:
+		return
+	if not in_world or dead or _zone_loading or Session.zone_id != _tracker_loot_zone_id:
+		if not _tracker_loot_move_mode.is_empty():
+			_command_move_stop()
+		_tracker_loot_enabled = false
+		_tracker_loot_queue.clear()
+		_tracker_loot_pending_open = 0
+		_tracker_loot_pending_item = -1
+		_tracker_loot_move_mode = ""
+		_tracker_loot_home_valid = false
+		_write("LOOT_STOP reason=death_or_zone_change")
+		return
+	if _move_keys_down() or _now() < _genie_manual_until:
+		if not _tracker_loot_move_mode.is_empty():
+			_command_move_stop()
+		_tracker_loot_enabled = false
+		_tracker_loot_queue.clear()
+		_tracker_loot_pending_open = 0
+		_tracker_loot_pending_item = -1
+		_tracker_loot_move_mode = ""
+		_tracker_loot_home_valid = false
+		_write("LOOT_STOP reason=manual_movement")
+		return
+	if _tracker_loot_pending_open > 0:
+		if _now() - _tracker_loot_pending_open_since < 2.0:
+			return
+		var timed_index := _tracker_loot_find_queue_index(_tracker_loot_pending_open)
+		if timed_index >= 0:
+			if int(_tracker_loot_queue[timed_index].get("open_attempts", 0)) >= 2:
+				_tracker_loot_queue[timed_index]["state"] = "failed"
+				_write("LOOT_OPEN_TIMEOUT_FAILED bundle=%d" % _tracker_loot_pending_open)
+			else:
+				_tracker_loot_queue[timed_index]["state"] = "dropped"
+		_tracker_loot_pending_open = 0
+		_tracker_loot_pending_open_since = 0.0
+		_tracker_loot_finish_active()
+		return
+	while not _tracker_loot_queue.is_empty() and str(_tracker_loot_queue[0].get("state", "")) in ["failed", "empty", "completed"]:
+		_tracker_loot_finish_active()
+	if _tracker_loot_queue.is_empty():
+		if _tracker_loot_had_activity and _tracker_loot_home_valid and _tracker_loot_allow_approach:
+			if _genie_flat_distance(_position, _tracker_loot_home_position) > 0.75:
+				_tracker_loot_move_mode = "return"
+				if not _target_or_pos_move:
+					_set_move_target_pos(_tracker_loot_home_position)
+			else:
+				_tracker_loot_had_activity = false
+				_tracker_loot_home_valid = false
+		return
+	var current: Dictionary = _tracker_loot_queue[0]
+	var bundle_id := int(current.get("bundle_id", 0))
+	var mob_id := int(current.get("mob_id", 0))
+	if str(current.get("state", "")) == "contents":
+		_tracker_loot_tick_item(bundle_id)
+		return
+	if _now() - float(current.get("created_at", _now())) < 0.05:
+		return
+	var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
+		current["state"] = "failed"
+		_tracker_loot_finish_active()
+		return
+	mob_id = int(loot_match.get("mob_id", mob_id))
+	current["mob_id"] = mob_id
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+	var offset: Vector3 = loot_position - _position
+	offset.y = 0.0
+	if _tracker_loot_allow_approach and not _loot_is_within_approach_range(offset.x, offset.z):
+		if _tracker_loot_move_mode != "bundle" or _tracker_loot_move_bundle_id != bundle_id:
+			_tracker_loot_move_to_bundle(bundle_id, mob_id)
+		return
+	if not _loot_is_within_pickup_range(offset.x, offset.z):
+		return
+	if not _tracker_loot_move_mode.is_empty():
+		_command_move_stop()
+	_tracker_loot_move_mode = ""
+	current["open_attempts"] = int(current.get("open_attempts", 0)) + 1
+	_open_bundle_id = 0
+	send_bundle_open(mob_id, false, bundle_id)
+	if _open_bundle_id == bundle_id:
+		_tracker_loot_pending_open = bundle_id
+		_tracker_loot_pending_open_since = _now()
+		_write("LOOT_OPEN_REQUEST bundle=%d attempt=%d" % [bundle_id, int(current["open_attempts"])])
+	else:
+		if int(current["open_attempts"]) >= 2:
+			current["state"] = "failed"
+		else:
+			current["state"] = "dropped"
 
 
 # KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
@@ -26410,13 +26613,24 @@ func tracker_loot_action(
 		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
 
 	if action == "start":
+		_tracker_loot_enabled = true
+		_tracker_loot_allow_approach = allow_approach
 		_tracker_loot_home_position = _position
 		_tracker_loot_home_valid = true
+		_tracker_loot_zone_id = Session.zone_id
+		_tracker_loot_had_activity = false
+		_tracker_loot_queue.clear()
+		_tracker_loot_pending_open = 0
+		_tracker_loot_pending_item = -1
 		_tracker_loot_move_mode = ""
 		_tracker_loot_returning = false
 		return {"accepted": true, "action": action, "home_x": _position.x, "home_z": _position.z}
 
 	if action == "stop":
+		_tracker_loot_enabled = false
+		_tracker_loot_queue.clear()
+		_tracker_loot_pending_open = 0
+		_tracker_loot_pending_item = -1
 		if not _tracker_loot_move_mode.is_empty():
 			_command_move_stop()
 		_tracker_loot_move_mode = ""
@@ -26425,6 +26639,7 @@ func tracker_loot_action(
 		return {"accepted": true, "action": action}
 
 	if action == "set_approach":
+		_tracker_loot_allow_approach = allow_approach
 		if not allow_approach and not _tracker_loot_move_mode.is_empty():
 			_command_move_stop()
 			_tracker_loot_move_mode = ""
