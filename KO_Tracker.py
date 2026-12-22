@@ -955,7 +955,7 @@ class AutoLootManager:
     SUCCESS_RESULTS = (1, 2, 5)
     PARTY_RESULTS = (3, 4)
     ACTION_TIMEOUT = 1.0
-    OPEN_ACTION_TIMEOUT = 8.0
+    OPEN_ACTION_TIMEOUT = 2.0
     DROP_TIMEOUT = 20.0
     DROP_OPEN_WAIT = 0.05
     MAX_ATTEMPTS = 3
@@ -6197,7 +6197,42 @@ class MainWindow(QMainWindow):
             loot_details = message.get("details") or {}
             session = self.client_sessions.get(client_id)
             manager = session.get("loot_manager") if session else None
-            if success and bool(loot_details.get("out_of_range", False)) and manager is not None:
+            pending = manager.pending_action if manager is not None else None
+
+            if manager is not None and pending and not success:
+                bundle_id = int(pending.get("bundle_id", 0))
+                bundle = manager.bundles.get(bundle_id)
+                error_text = str(detail).casefold()
+
+                # Godot istemcisi bundle kaydini veya acik loot penceresini
+                # artik dogrulayamiyorsa eski kuyruk girdisini aninda dusur.
+                stale_bundle_errors = (
+                    "bundle artik istemcideki hicbir mob/ceset kaydina ait degil",
+                    "aktif loot penceresinin bundle id'si eslesmiyor",
+                    "slot esya id'si eslesmiyor",
+                    "gecersiz loot slotu",
+                    "istemci bundle acma istegini baslatmadi",
+                )
+                if any(error in error_text for error in stale_bundle_errors):
+                    if bundle is not None:
+                        bundle["state"] = "failed"
+                    manager._clear_pending()
+                    manager._sync_queue()
+                    manager.active_bundle_id = None
+                    manager._select_active()
+                    self.dispatch_auto_loot_action(client_id)
+                elif pending.get("type") == "open_bundle":
+                    # Menzil/ani istemci durumu hatasi: kutuyu kaybetmeden
+                    # kisa aralikla tekrar dene; diger kutulari bekletme.
+                    manager._clear_pending()
+                    if bundle is not None:
+                        bundle["state"] = "dropped"
+                        bundle["retry_after"] = unix_time() + 0.35
+                    manager.active_bundle_id = None
+                    manager._select_active()
+                    self.dispatch_auto_loot_action(client_id)
+
+            elif success and bool(loot_details.get("out_of_range", False)) and manager is not None:
                 pending = manager.pending_action
                 if pending and pending.get("type") == "open_bundle":
                     bundle_id = int(pending.get("bundle_id", 0))
@@ -6205,7 +6240,7 @@ class MainWindow(QMainWindow):
                     bundle = manager.bundles.get(bundle_id)
                     if bundle:
                         bundle["state"] = "dropped"
-                        bundle["retry_after"] = unix_time() + 2.0
+                        bundle["retry_after"] = unix_time() + 0.35
                     manager.active_bundle_id = None
                     manager._select_active()
                     self.dispatch_auto_loot_action(client_id)
