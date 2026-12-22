@@ -26587,21 +26587,41 @@ func _tick_tracker_loot_automation() -> void:
 			return
 	mob_id = int(loot_match.get("mob_id", mob_id))
 	current["mob_id"] = mob_id
+	# Her acma kararindan hemen once kutunun CANLI kaydindan konumunu al.
+	# Yaklasma aciksa 17 m sinirina ulasmadan acma istegi gonderme.
 	var loot_record: Dictionary = loot_match.get("record", {})
 	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
 	var offset: Vector3 = loot_position - _position
 	offset.y = 0.0
+	var loot_distance := offset.length()
+
 	if _tracker_loot_allow_approach and not _loot_is_within_approach_range(offset.x, offset.z):
+		current["state"] = "approaching"
 		if _tracker_loot_move_mode != "bundle" or _tracker_loot_move_bundle_id != bundle_id:
-			if _tracker_loot_move_to_bundle(bundle_id, mob_id):
-				return
+			_tracker_loot_move_mode = "bundle"
+			_tracker_loot_move_bundle_id = bundle_id
+			_tracker_loot_move_mob_id = mob_id
+		if _tracker_loot_move_to_bundle(bundle_id, mob_id):
+			return
+		# 0.5 m altindaki hareketler istemcide baslatilamiyor.
+		# Bu durumda yalnizca 20 m acma menzili icindeysek devam et.
+		if not _loot_is_within_pickup_range(offset.x, offset.z):
+			return
+	elif _tracker_loot_move_mode == "bundle":
+		_command_move_stop()
+		_tracker_loot_move_mode = ""
+
 	if not _loot_is_within_pickup_range(offset.x, offset.z):
 		return
 	if not _tracker_loot_move_mode.is_empty():
 		_command_move_stop()
 	_tracker_loot_move_mode = ""
+	current["state"] = "opening"
 	current["open_attempts"] = int(current.get("open_attempts", 0)) + 1
 	_open_bundle_id = 0
+	_write("LOOT_OPEN_SEND bundle=%d mob=%d distance=%.2f attempt=%d" % [
+		bundle_id, mob_id, loot_distance, int(current["open_attempts"])
+	])
 	send_bundle_open(mob_id, false, bundle_id)
 	if _open_bundle_id == bundle_id:
 		_tracker_loot_pending_open = bundle_id
@@ -26687,9 +26707,11 @@ func tracker_loot_action(
 		loot_offset.y = 0.0
 
 		if allow_approach and not _loot_is_within_approach_range(loot_offset.x, loot_offset.z):
-			if not _tracker_loot_move_to_bundle(bundle_id, mob_id):
+			if _tracker_loot_move_to_bundle(bundle_id, mob_id):
+				return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
+			# Hareketin baslatilamayacagi 0.5 m altindaki farkta 20 m menzilini kullan.
+			if not _loot_is_within_pickup_range(loot_offset.x, loot_offset.z):
 				return {"accepted": false, "reason": "Sandiga yaklasma hareketi baslatilamadi."}
-			return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
 
 		if not _loot_is_within_pickup_range(loot_offset.x, loot_offset.z):
 			return {"accepted": false, "reason": "Sandik 20 metre toplama menzilinin disinda."}
@@ -26726,6 +26748,7 @@ func tracker_loot_action(
 
 
 func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
+	# Konum her cagrida canli NPC/ceset kaydindan yeniden okunur.
 	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
 	if loot_match.is_empty():
 		_write("LOOT_MOVE_ABORT reason=bundle_record_missing bundle=%d mob=%d" % [bundle_id, mob_id])
@@ -26736,13 +26759,13 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	var offset: Vector3 = mob_position - _position
 	offset.y = 0.0
 	if offset.length_squared() < 0.0001:
-		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f)" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z])
+		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d" % [bundle_id, mob_id])
 		return false
 	if not _loot_is_within_approach_range(0.0, 0.0):
 		_write("LOOT_MOVE_ABORT reason=loot_range_rule_rejects_zero bundle=%d mob=%d" % [bundle_id, mob_id])
 		return false
 
-	# Menzil fonksiyonunun gercek sinirini istemci kuralindan bul.
+	# Kutunun guncel konumuna gore 17 m yaklasma noktasini hesapla.
 	var low := 0.0
 	var high := 1.0
 	for _index in 24:
@@ -26759,17 +26782,26 @@ func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
 	var remaining_move: Vector3 = target - _position
 	remaining_move.y = 0.0
 	if remaining_move.length() < 0.5:
-		# Hedef 0.5 m icindeyse hareket yonu fonksiyonu sifir vektor dondurur.
-		# Karakter zaten istemcinin 20 m toplama menzilindeyse sandigi dogrudan ac.
 		_tracker_loot_move_mode = ""
 		_write("LOOT_MOVE_SKIP reason=below_minimum_travel bundle=%d mob=%d travel=%.3f" % [bundle_id, mob_id, remaining_move.length()])
 		return false
-	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) target=(%.2f,%.2f) fraction=%.4f" % [bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z, target.x, target.z, inside_fraction])
+
 	_tracker_loot_move_mode = "bundle"
 	_tracker_loot_move_bundle_id = bundle_id
 	_tracker_loot_move_mob_id = mob_id
+	# Hareket surerken hedef 0.75 m'den az degismisse hareketi sifirlama.
+	# Kutu yer degistirdiyse yeni canli konuma gore hedefi guncelle.
+	if _target_or_pos_move and _move_target_pos.distance_to(target) <= 0.75:
+		return true
+
+	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) distance=%.2f target=(%.2f,%.2f)" % [
+		bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z,
+		offset.length(), target.x, target.z
+	])
 	_set_move_target_pos(target)
-	_write("LOOT_MOVE_TARGET_SET mode=%s target_move=%s move_start_check=%s move_target=(%.2f,%.2f)" % [_tracker_loot_move_mode, str(_target_or_pos_move), str(_move_start_check), _move_target_pos.x, _move_target_pos.z])
+	_write("LOOT_MOVE_TARGET_SET mode=%s target_move=%s move_start_check=%s move_target=(%.2f,%.2f)" % [
+		_tracker_loot_move_mode, str(_target_or_pos_move), str(_move_start_check), _move_target_pos.x, _move_target_pos.z
+	])
 	return _target_or_pos_move
 
 
@@ -26789,6 +26821,8 @@ func _tick_tracker_loot_movement() -> void:
 	var bundle_id := _tracker_loot_move_bundle_id
 	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
 	if loot_match.is_empty():
+		if _target_or_pos_move:
+			_command_move_stop()
 		_tracker_loot_move_mode = ""
 		return
 	mob_id = int(loot_match.get("mob_id", mob_id))
@@ -26797,10 +26831,13 @@ func _tick_tracker_loot_movement() -> void:
 	var loot_record: Dictionary = loot_match.get("record", {})
 	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
 	var offset: Vector3 = loot_position - _position
+	offset.y = 0.0
 	if _loot_is_within_approach_range(offset.x, offset.z):
 		_command_move_stop()
 		_tracker_loot_move_mode = ""
-	elif not _target_or_pos_move:
+		_write("LOOT_APPROACH_REACHED bundle=%d mob=%d distance=%.2f" % [bundle_id, mob_id, offset.length()])
+	else:
+		# Hedef kutunun guncel konumunu izler; ayni hedefte gereksiz reset yapmaz.
 		_tracker_loot_move_to_bundle(bundle_id, mob_id)
 
 
