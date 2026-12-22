@@ -253,11 +253,23 @@ func _on_commands_completed(
 							follow_leader
 						)
 						if settings_result is Dictionary:
-							details = settings_result
-							success = true
-							detail = "%s otomasyon ayarlari uygulandi." % mode.to_upper()
+							var party_settings: Variant = payload.get("party_settings", {})
+							var survival_settings: Variant = payload.get("survival_settings", {})
+							if not party_settings is Dictionary or not survival_settings is Dictionary:
+								detail = "Parti veya survival otomasyon ayarlari gecersiz."
+							elif not scene.has_method("tracker_set_support_automation"):
+								detail = "tracker_set_support_automation metodu bulunamadi."
+							else:
+								var support_result: Variant = scene.call("tracker_set_support_automation", party_settings, survival_settings)
+								if support_result is Dictionary:
+									details = settings_result
+									details["support"] = support_result
+									success = true
+									detail = "%s ve yerel destek otomasyon ayarlari uygulandi." % mode.to_upper()
+								else:
+									detail = "Yerel destek otomasyon ayarlari uygulanamadi."
 						else:
-							detail = "Otomasyon ayarlari gecersiz sonuc dondurdu."
+							detail = "Otomasyon ayarlari gecersiz sonuc dondurmedi."
 		elif command_type == "position_snapshot":
 			var scene := get_tree().current_scene
 			if scene == null or scene.scene_file_path != "res://scenes/ingame/ingame.tscn":
