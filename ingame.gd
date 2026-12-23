@@ -26745,6 +26745,8 @@ func tracker_loot_action(
 		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
 
 	if action == "start":
+		if not _loot_test:
+			return {"accepted": false, "reason": "Oyun istemcisi --loot modu ile baslatilmali."}
 		_tracker_loot_enabled = true
 		_tracker_loot_allow_approach = allow_approach
 		_tracker_loot_home_position = _position
