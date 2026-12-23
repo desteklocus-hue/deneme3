@@ -26654,9 +26654,10 @@ func _tick_tracker_loot_automation() -> void:
 				_write("LOOT_OPEN_TIMEOUT_FAILED bundle=%d" % _tracker_loot_pending_open)
 			else:
 				_tracker_loot_queue[timed_index]["state"] = "dropped"
+		var timed_bundle_id := _tracker_loot_pending_open
 		_tracker_loot_pending_open = 0
 		_tracker_loot_pending_open_since = 0.0
-		if _open_bundle_id == _tracker_loot_pending_open:
+		if _open_bundle_id == timed_bundle_id:
 			_open_bundle_id = 0
 		if timeout_failed:
 			_tracker_loot_finish_active()
