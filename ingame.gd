@@ -1034,6 +1034,11 @@ func _ready() -> void :
 
 
 	var early: = OS.get_cmdline_user_args()
+	if early.has("--low"):
+		Settings.view_distance = 256
+		Settings.use_shadow = false
+		_chr_lod_cull = 64.0
+		_minimap_mark_interval = maxf(_minimap_mark_interval, 1.0)
 	var scale_index: = early.find("--uiscale")
 	if scale_index >= 0 and scale_index + 1 < early.size():
 		Settings.ui_scale = float(early[scale_index + 1])
