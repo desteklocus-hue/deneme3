@@ -26571,7 +26571,10 @@ func _tracker_loot_finish_active() -> void:
 	if _tracker_loot_move_mode == "bundle":
 		_command_move_stop()
 	var finished: Dictionary = _tracker_loot_queue.pop_front()
-	_write("LOOT_QUEUE_FINISH bundle=%d remaining=%d" % [int(finished.get("bundle_id", 0)), _tracker_loot_queue.size()])
+	var finished_bundle_id := int(finished.get("bundle_id", 0))
+	if _open_bundle_id == finished_bundle_id:
+		_open_bundle_id = 0
+	_write("LOOT_QUEUE_FINISH bundle=%d remaining=%d" % [finished_bundle_id, _tracker_loot_queue.size()])
 	_tracker_loot_pending_open = 0
 	_tracker_loot_pending_item = -1
 	_tracker_loot_item_attempts.clear()
@@ -26653,6 +26656,8 @@ func _tick_tracker_loot_automation() -> void:
 				_tracker_loot_queue[timed_index]["state"] = "dropped"
 		_tracker_loot_pending_open = 0
 		_tracker_loot_pending_open_since = 0.0
+		if _open_bundle_id == _tracker_loot_pending_open:
+			_open_bundle_id = 0
 		if timeout_failed:
 			_tracker_loot_finish_active()
 		return
