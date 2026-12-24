@@ -19215,7 +19215,6 @@ func _build_auto_loot_ui(screen: Vector2) -> void :
 		return
 	_auto_loot_window.settings_changed.connect( func() -> void :
 		print("[AUTO_LOOT_TRACE] UI_CHANGE ui_on=", _auto_loot_window.on, " server_on=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
-		_auto_loot_refuse_without_premium()
 		_auto_loot_save_in = KoLootFilterRules.SAVE_DELAY)
 
 	_auto_loot_window.visibility_changed.connect( func() -> void :
