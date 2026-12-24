@@ -25107,6 +25107,7 @@ var _genie_bar: KoGenieBar
 var genie_settings: Dictionary = KoGenieRules.default_settings()
 
 var genie_running: = false
+var _genie_local_control: = false
 var genie_seconds: = 0
 var _genie_seconds_at: = 0.0
 var _genie_save_in: = -1.0
@@ -25225,21 +25226,19 @@ func send_genie_start() -> void :
 	if not _genie_entitled():
 		_system_message(GameData.text(IDS_GENIE_NOT_ENTITLED), NOTICE_COLOR)
 		return
-
-	if _premium_feature_refused():
+	if genie_running:
 		return
 	if _genie_save_in >= 0.0:
 		_genie_save_in = -1.0
 		send_genie_settings()
-	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op.SKILL_DATA_GENIE_START)
-	send_premium_feature(writer)
+
+	_genie_local_control = true
+	_genie_apply_state(true, 0, KoGenieRules.START_OK, KoGenieRules.STOP_NONE)
 
 
 func send_genie_stop() -> void :
-	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op.SKILL_DATA_GENIE_STOP)
-	Net.send(writer)
+	_genie_local_control = true
+	_genie_apply_state(false, 0, KoGenieRules.START_OK, KoGenieRules.STOP_PLAYER)
 
 
 func send_genie_town(reason: int) -> void :
@@ -25283,7 +25282,12 @@ func _recv_genie_state(reader: PacketReader) -> void :
 	var seconds: = reader.i32()
 	var refusal: = reader.u8()
 	var reason: = reader.u8()
+	if _genie_local_control:
+		return
+	_genie_apply_state(running, seconds, refusal, reason)
 
+
+func _genie_apply_state(running: bool, seconds: int, refusal: int, reason: int) -> void :
 	if _debug_skill:
 		print("GENIE durum: calisiyor ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason)
 	var was_running: = genie_running
