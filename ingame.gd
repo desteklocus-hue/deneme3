@@ -18646,12 +18646,9 @@ func _recv_skill_data(reader: PacketReader) -> void :
 					print("[AUTO_LOOT_TRACE] CLI_ENABLE_REQUEST on=true")
 					send_auto_loot_set(true)
 			if keep_local_on:
-				# Keep the user's local auto-loot switch enabled when the server refuses it.
-				# This tests client-side state only; pickup may still require server authorization.
+				# Preserve an already enabled local UI choice; the server still controls pickup.
 				auto_loot = true
 				print("[AUTO_LOOT_TRACE] LOCAL_STATE_OVERRIDE enabled=true")
-			elif cli_enable_request:
-				auto_loot = true
 			else:
 				auto_loot = server_on
 			_set_auto_loot_right(bool(state["free"]), int(state["seconds"]))
