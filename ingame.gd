@@ -3095,6 +3095,9 @@ func _process(delta: float) -> void :
 
 	_tick_event_modules(delta)
 	if KoPerfMonitor.on: _perf.mark("olay modulu")
+	_tick_tracker_loot_movement()
+	_tick_tracker_loot_automation()
+	_tick_loot_test()
 	_update_movement(delta)
 	if KoPerfMonitor.on: _perf.mark("hareket")
 	_tick_object_collision(delta)
@@ -20930,6 +20933,7 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		found_record = true
 	var entry: Dictionary = _record_of(id) if found_record else {}
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", "kayit bekleniyor"), bundle])
+	_tracker_loot_register_drop(bundle, id)
 
 
 
@@ -21062,6 +21066,7 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	if result != KoLootBoxRules.OPEN_OPENED:
+		_tracker_loot_on_open_result(box, false)
 		_open_bundle_id = 0
 		_dropped_item_window.close()
 		var text_id: = KoLootBoxRules.open_result_text(result)
@@ -21070,8 +21075,60 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	_dropped_item_window.open(_open_bundle_id, contents)
+	_tracker_loot_on_open_result(box, true)
+	if _loot_test:
+		get_tree().create_timer(KoLootBoxRules.CLIENT_TAKE_WAIT_SECONDS).timeout.connect(_loot_test_take)
 
 
+func _tick_loot_test() -> void:
+	# --loot, istemcinin kendi bundle kayitlarini ve normal acma/toplama fonksiyonlarini kullanir.
+	if not _loot_test or not _tracker_loot_enabled or _tracker_loot_queue.is_empty():
+		return
+	if _tracker_loot_pending_open > 0 or _open_bundle_id > 0:
+		return
+	var current: Dictionary = _tracker_loot_queue[0]
+	if str(current.get("state", "")) != "loot_test_ready":
+		return
+	var bundle_id := int(current.get("bundle_id", 0))
+	var mob_id := int(current.get("mob_id", 0))
+	var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
+	if loot_match.is_empty():
+		return
+	mob_id = int(loot_match.get("mob_id", mob_id))
+	var loot_record: Dictionary = loot_match.get("record", {})
+	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
+	var offset: Vector3 = loot_position - _position
+	offset.y = 0.0
+	if not _loot_is_within_pickup_range(offset.x, offset.z):
+		current["state"] = "approaching"
+		return
+	current["mob_id"] = mob_id
+	current["state"] = "opening"
+	current["open_attempts"] = int(current.get("open_attempts", 0)) + 1
+	_open_bundle_id = 0
+	_write("LOOT_TEST_OPEN bundle=%d mob=%d distance=%.2f attempt=%d" % [
+		bundle_id, mob_id, offset.length(), int(current["open_attempts"])
+	])
+	send_bundle_open(mob_id, false, bundle_id)
+	if _open_bundle_id == bundle_id:
+		_tracker_loot_pending_open = bundle_id
+		_tracker_loot_pending_open_since = _now()
+	elif int(current.get("open_attempts", 0)) >= 2:
+		current["state"] = "failed"
+	else:
+		current["state"] = "approaching"
+
+
+func _loot_test_take() -> void:
+	if _dropped_item_window == null:
+		return
+	while _dropped_item_window.answered and not _dropped_item_window.may_request():
+		await get_tree().process_frame
+	for index in _dropped_item_window.items.size():
+		var item_id: int = int(_dropped_item_window.items[index].get("id", 0))
+		if item_id > 0:
+			_write("Ganimet aliniyor: %s" % GameData.item_trade_name(item_id))
+			_dropped_item_window.request(index)
 
 
 func send_item_get(item_id: int) -> void :
