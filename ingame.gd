@@ -1101,7 +1101,7 @@ func _ready() -> void :
 			Net.lag_stall_period_ms = int(lag[2]) if lag.size() > 3 else 0
 			Net.lag_stall_ms = int(lag[3]) if lag.size() > 3 else 0
 		elif args[index] == "--loot":
-			_loot_test = Platform.allows_automation_flags()
+			_loot_test = true
 		elif args[index] == "--friend" and index + 1 < args.size():
 			_pending_friend = args[index + 1]
 		elif args[index] == "--weather" and index + 2 < args.size():
