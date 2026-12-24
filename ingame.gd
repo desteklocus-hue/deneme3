@@ -3095,9 +3095,6 @@ func _process(delta: float) -> void :
 
 	_tick_event_modules(delta)
 	if KoPerfMonitor.on: _perf.mark("olay modulu")
-	_tick_tracker_loot_movement()
-	_tick_tracker_loot_automation()
-	_tick_loot_test()
 	_update_movement(delta)
 	if KoPerfMonitor.on: _perf.mark("hareket")
 	_tick_object_collision(delta)
@@ -20933,7 +20930,8 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		found_record = true
 	var entry: Dictionary = _record_of(id) if found_record else {}
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", "kayit bekleniyor"), bundle])
-	_tracker_loot_register_drop(bundle, id)
+	if _loot_test:
+		send_bundle_open(id)
 
 
 
@@ -21009,14 +21007,8 @@ func _loot_is_within_approach_range(dx: float, dz: float) -> bool:
 	return dx * dx + dz * dz <= LOOT_APPROACH_STOP_RANGE * LOOT_APPROACH_STOP_RANGE
 
 
-func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracker_bundle_id: int = 0) -> void :
+func send_bundle_open(id: int) -> void :
 	var entry: Dictionary = _record_of(id)
-	if tracker_bundle_id > 0:
-		var loot_match: Dictionary = _tracker_loot_find_bundle(tracker_bundle_id, id)
-		if loot_match.is_empty():
-			return
-		id = int(loot_match.get("mob_id", id))
-		entry = loot_match.get("record", {})
 	var bundle: int = int(entry.get("bundle", 0))
 	if bundle <= 0:
 		return
@@ -21024,9 +21016,8 @@ func send_bundle_open(id: int, tracker_ignore_client_range: bool = false, tracke
 
 
 
-	var loot_position: Vector3 = _ground_position(entry.get("position", _chr_position(id))) if tracker_bundle_id > 0 else _chr_position(id)
-	var offset: = loot_position - _position
-	if not tracker_ignore_client_range and not _loot_is_within_pickup_range(offset.x, offset.z):
+	var offset: = _chr_position(id) - _position
+	if not _loot_is_within_pickup_range(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
 
@@ -21066,7 +21057,6 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	if result != KoLootBoxRules.OPEN_OPENED:
-		_tracker_loot_on_open_result(box, false)
 		_open_bundle_id = 0
 		_dropped_item_window.close()
 		var text_id: = KoLootBoxRules.open_result_text(result)
@@ -21075,48 +21065,8 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	_dropped_item_window.open(_open_bundle_id, contents)
-	_tracker_loot_on_open_result(box, true)
 	if _loot_test:
 		get_tree().create_timer(KoLootBoxRules.CLIENT_TAKE_WAIT_SECONDS).timeout.connect(_loot_test_take)
-
-
-func _tick_loot_test() -> void:
-	# --loot, istemcinin kendi bundle kayitlarini ve normal acma/toplama fonksiyonlarini kullanir.
-	if not _loot_test or not _tracker_loot_enabled or _tracker_loot_queue.is_empty():
-		return
-	if _tracker_loot_pending_open > 0 or _open_bundle_id > 0:
-		return
-	var current: Dictionary = _tracker_loot_queue[0]
-	if str(current.get("state", "")) != "loot_test_ready":
-		return
-	var bundle_id := int(current.get("bundle_id", 0))
-	var mob_id := int(current.get("mob_id", 0))
-	var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
-	if loot_match.is_empty():
-		return
-	mob_id = int(loot_match.get("mob_id", mob_id))
-	var loot_record: Dictionary = loot_match.get("record", {})
-	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-	var offset: Vector3 = loot_position - _position
-	offset.y = 0.0
-	if not _loot_is_within_pickup_range(offset.x, offset.z):
-		current["state"] = "approaching"
-		return
-	current["mob_id"] = mob_id
-	current["state"] = "opening"
-	current["open_attempts"] = int(current.get("open_attempts", 0)) + 1
-	_open_bundle_id = 0
-	_write("LOOT_TEST_OPEN bundle=%d mob=%d distance=%.2f attempt=%d" % [
-		bundle_id, mob_id, offset.length(), int(current["open_attempts"])
-	])
-	send_bundle_open(mob_id, false, bundle_id)
-	if _open_bundle_id == bundle_id:
-		_tracker_loot_pending_open = bundle_id
-		_tracker_loot_pending_open_since = _now()
-	elif int(current.get("open_attempts", 0)) >= 2:
-		current["state"] = "failed"
-	else:
-		current["state"] = "approaching"
 
 
 func _loot_test_take() -> void:
@@ -26857,7 +26807,7 @@ func tracker_loot_action(
 			_genie_flat_distance(_position, loot_position), str(allow_approach)
 		])
 		# Normal istemci paketini ve 20 m menzil kontrolunu kullan.
-		send_bundle_open(mob_id, false, bundle_id)
+		send_bundle_open(mob_id)
 		if _open_bundle_id != bundle_id:
 			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
 		return {"accepted": true, "action": action, "bundle_id": bundle_id}
