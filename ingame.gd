@@ -20932,10 +20932,6 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 		corpse_entry["bundle"] = bundle
 		found_record = true
 	var entry: Dictionary = _record_of(id) if found_record else {}
-	if _tracker_loot_move_mode == "return":
-		_command_move_stop()
-		_tracker_loot_move_mode = ""
-		_tracker_loot_returning = false
 	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", "kayit bekleniyor"), bundle])
 
 
@@ -21069,7 +21065,6 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	if result != KoLootBoxRules.OPEN_OPENED:
-		_tracker_loot_on_open_result(box, false)
 		_open_bundle_id = 0
 		_dropped_item_window.close()
 		var text_id: = KoLootBoxRules.open_result_text(result)
@@ -21078,7 +21073,6 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 		return
 
 	_dropped_item_window.open(_open_bundle_id, contents)
-	_tracker_loot_on_open_result(box, true)
 
 
 
