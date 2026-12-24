@@ -18640,7 +18640,7 @@ func _recv_skill_data(reader: PacketReader) -> void :
 			var state: = KoAutoLootRules.read_state(reader)
 			var server_on: = bool(state["on"])
 			var keep_local_on: = _auto_loot_window != null and _auto_loot_window.on and not server_on
-			print("[AUTO_LOOT_TRACE] STATE server_on=", server_on, " local_ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " free=", state["free"], " seconds=", state["seconds"])
+			print("[AUTO_LOOT_TRACE] STATE_RECEIVED server_on=", server_on, " local_ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " free=", state["free"], " seconds=", state["seconds"])
 			if keep_local_on:
 				# Keep the user's local auto-loot switch enabled when the server refuses it.
 				# This tests client-side state only; pickup may still require server authorization.
@@ -19222,7 +19222,7 @@ func _build_auto_loot_ui(screen: Vector2) -> void :
 	if _auto_loot_window == null:
 		return
 	_auto_loot_window.settings_changed.connect( func() -> void :
-		print("[AUTO_LOOT_TRACE] UI_CHANGE ui_on=", _auto_loot_window.on, " server_on=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
+		print("[AUTO_LOOT_TRACE] UI_CHANGE ui_on=", _auto_loot_window.on, " server_on=", auto_loot, " save_in_before=", _auto_loot_save_in, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
 		_auto_loot_save_in = KoLootFilterRules.SAVE_DELAY)
 
 	_auto_loot_window.visibility_changed.connect( func() -> void :
@@ -19309,6 +19309,7 @@ func _auto_loot_refuse_without_premium() -> void :
 
 
 func _send_auto_loot_changes() -> void :
+	print("[AUTO_LOOT_TRACE] SAVE_FLUSH ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " local_on=", auto_loot, " skip_ui=", (_auto_loot_window.skip if _auto_loot_window != null else -1), " skip_local=", loot_skip)
 	if _auto_loot_window.on != auto_loot:
 		auto_loot = _auto_loot_window.on
 		send_auto_loot_set(auto_loot)
