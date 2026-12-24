@@ -19213,7 +19213,6 @@ func _build_auto_loot_ui(screen: Vector2) -> void :
 	if _auto_loot_window == null:
 		return
 	_auto_loot_window.settings_changed.connect( func() -> void :
-		_auto_loot_refuse_without_premium()
 		_auto_loot_save_in = KoLootFilterRules.SAVE_DELAY)
 
 	_auto_loot_window.visibility_changed.connect( func() -> void :
