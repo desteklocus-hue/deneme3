@@ -18638,6 +18638,7 @@ func _recv_skill_data(reader: PacketReader) -> void :
 		Op.SKILL_DATA_AUTO_LOOT_STATE:
 
 			var state: = KoAutoLootRules.read_state(reader)
+			print("[AUTO_LOOT_TRACE] STATE on=", state["on"], " free=", state["free"], " seconds=", state["seconds"])
 			auto_loot = bool(state["on"])
 			_set_auto_loot_right(bool(state["free"]), int(state["seconds"]))
 			_show_auto_loot()
@@ -19213,6 +19214,7 @@ func _build_auto_loot_ui(screen: Vector2) -> void :
 	if _auto_loot_window == null:
 		return
 	_auto_loot_window.settings_changed.connect( func() -> void :
+		print("[AUTO_LOOT_TRACE] UI_CHANGE ui_on=", _auto_loot_window.on, " server_on=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
 		_auto_loot_refuse_without_premium()
 		_auto_loot_save_in = KoLootFilterRules.SAVE_DELAY)
 
@@ -19292,6 +19294,7 @@ func _flush_auto_loot() -> void :
 
 
 func _auto_loot_refuse_without_premium() -> void :
+	print("[AUTO_LOOT_TRACE] PREMIUM_GUARD ui_exists=", _auto_loot_window != null, " ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " server_on=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
 	if _auto_loot_window == null or not _auto_loot_window.on or auto_loot or premium_features_allowed():
 		return
 	_auto_loot_window.set_state(false, _auto_loot_window.skip)
@@ -19308,6 +19311,7 @@ func _send_auto_loot_changes() -> void :
 
 
 func send_auto_loot_set(on: bool) -> void :
+	print("[AUTO_LOOT_TRACE] SEND_SET on=", on, " server_on_before=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
 	writer.u8(Op.SKILL_DATA_AUTO_LOOT_SET)
 	writer.u8(1 if on else 0)
