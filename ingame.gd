@@ -26448,6 +26448,7 @@ func tracker_set_automation(
 
 
 var _tracker_loot_enabled := false
+var _tracker_loot_session_initialized := false
 var _tracker_loot_allow_approach := true
 var _tracker_loot_queue: Array[Dictionary] = []
 var _tracker_loot_pending_open := 0
@@ -26464,6 +26465,21 @@ var _tracker_loot_move_bundle_id := 0
 var _tracker_loot_move_mob_id := 0
 var _tracker_loot_returning := false
 var _tracker_loot_debug_next := 0.0
+
+
+func _tracker_loot_start_session(allow_approach: bool) -> void:
+	_tracker_loot_session_initialized = true
+	_tracker_loot_enabled = true
+	_tracker_loot_allow_approach = allow_approach
+	_tracker_loot_home_position = _position
+	_tracker_loot_home_valid = true
+	_tracker_loot_zone_id = Session.zone_id
+	_tracker_loot_had_activity = false
+	_tracker_loot_queue.clear()
+	_tracker_loot_pending_open = 0
+	_tracker_loot_pending_item = -1
+	_tracker_loot_move_mode = ""
+	_tracker_loot_returning = false
 
 
 # Loot kuyruğu ve tüm kararlar oyun istemcisinin canlı kayıtlarından yürütülür.
@@ -26639,6 +26655,10 @@ func _tracker_loot_tick_item(bundle_id: int) -> void:
 
 
 func _tick_tracker_loot_automation() -> void:
+	# --loot tek basina kullanildiginda loot oturumunu istemci baslatir.
+	# Tracker aciksa kendi start eylemi de ayni oturum baslatma yardimcisini kullanir.
+	if _loot_test and not _tracker_loot_session_initialized and in_world and not dead and not _zone_loading:
+		_tracker_loot_start_session(true)
 	if not _tracker_loot_enabled:
 		return
 	if not in_world or dead or _zone_loading or Session.zone_id != _tracker_loot_zone_id:
@@ -26768,17 +26788,7 @@ func tracker_loot_action(
 	if action == "start":
 		if not _loot_test:
 			return {"accepted": false, "reason": "Oyun istemcisi --loot modu ile baslatilmali."}
-		_tracker_loot_enabled = true
-		_tracker_loot_allow_approach = allow_approach
-		_tracker_loot_home_position = _position
-		_tracker_loot_home_valid = true
-		_tracker_loot_zone_id = Session.zone_id
-		_tracker_loot_had_activity = false
-		_tracker_loot_queue.clear()
-		_tracker_loot_pending_open = 0
-		_tracker_loot_pending_item = -1
-		_tracker_loot_move_mode = ""
-		_tracker_loot_returning = false
+		_tracker_loot_start_session(allow_approach)
 		return {"accepted": true, "action": action, "home_x": _position.x, "home_z": _position.z}
 
 	if action == "stop":
