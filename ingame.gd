@@ -18638,8 +18638,16 @@ func _recv_skill_data(reader: PacketReader) -> void :
 		Op.SKILL_DATA_AUTO_LOOT_STATE:
 
 			var state: = KoAutoLootRules.read_state(reader)
-			print("[AUTO_LOOT_TRACE] STATE on=", state["on"], " free=", state["free"], " seconds=", state["seconds"])
-			auto_loot = bool(state["on"])
+			var server_on: = bool(state["on"])
+			var keep_local_on: = _auto_loot_window != null and _auto_loot_window.on and not server_on
+			print("[AUTO_LOOT_TRACE] STATE server_on=", server_on, " local_ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " free=", state["free"], " seconds=", state["seconds"])
+			if keep_local_on:
+				# Keep the user's local auto-loot switch enabled when the server refuses it.
+				# This tests client-side state only; pickup may still require server authorization.
+				auto_loot = true
+				print("[AUTO_LOOT_TRACE] LOCAL_STATE_OVERRIDE enabled=true")
+			else:
+				auto_loot = server_on
 			_set_auto_loot_right(bool(state["free"]), int(state["seconds"]))
 			_show_auto_loot()
 			return
