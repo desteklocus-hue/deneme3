@@ -1,0 +1,2097 @@
+Windows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Try the new cross-platform PowerShell https://aka.ms/pscore6
+
+PS C:\Users\LENOVO> $root = "C:\Users\LENOVO\Desktop\ko1_original_clean"
+>>
+>> Get-ChildItem -Path $root -Recurse -File -Include *.gd,*.tscn,*.gdshader |
+>>     Select-String -Pattern 'KoGenieRules|KoGenieWindow|class_name\s+KoGenie' |
+>>     Select-Object Path, LineNumber, Line |
+>>     Format-List
+
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\modules\camp\camp_self_test.gd
+LineNumber : 267
+Line       :            and KoGenieRules.allowed_in_zone(copy) == KoGenieRules.allowed_in_zone(source)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 4088
+Line       :    if not KoGenieRules.health_lets_go_home(hp, max_hp):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 5993
+Line       :    _genie_manual_until = _now() + KoGenieRules.MANUAL_PAUSE_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15634
+Line       :            _genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15784
+Line       :    and KoGenieRules.refusal_counts(reason == Op.SKILLMAGIC_FAIL_CASTING, echo_at >= 0)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15785
+Line       :    and not KoGenieRules.mana_refusal(reason == Op.SKILLMAGIC_FAIL_CASTING, _mana_left(), int(entry.get("mp",
+              0))):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15794
+Line       :                    _genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_ALREADY_HELD)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15796
+Line       :                    _genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_HEAL_HELD,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15802
+Line       :            _genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_BROKEN)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 15885
+Line       :            _genie_support_answer(skill_id, _magic_target, KoGenieRules.SUPPORT_BROKEN)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 16804
+Line       :            if need_skill != 0 and KoGenieRules.class_may_cast(need_skill, character_class)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 18620
+Line       :            _genie_support_answer(skill_id, _magic_target, KoGenieRules.SUPPORT_BROKEN)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 24644
+Line       :    _genie_window.select_tab(KoGenieWindow.TAB_SUPPORT)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25104
+Line       : var _genie_window: KoGenieWindow
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25107
+Line       : var genie_settings: Dictionary = KoGenieRules.default_settings()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25132
+Line       : var _genie_walk: Dictionary = KoGenieRules.no_walk()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25134
+Line       : var _genie_block: Dictionary = KoGenieRules.no_block()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25160
+Line       : var _genie_wait: Dictionary = KoGenieRules.no_wait()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25161
+Line       : var _genie_wait_log: Dictionary = KoGenieRules.no_wait_log()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25165
+Line       :    _genie_window = KoGenieWindow.create(Session.nation)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25172
+Line       :                    return KoGenieRules.party_tick_applies(int(GameData.skill(skill_id).get("target", 0)))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25196
+Line       :    return KoGenieRules.is_entitled(my_level, my_class)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25219
+Line       :    for byte in KoGenieRules.encode(genie_settings):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25253
+Line       :    for _i in KoGenieRules.SETTINGS_BYTES:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25255
+Line       :    genie_settings = KoGenieRules.decode(block)[1]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25267
+Line       :    if not KoGenieRules.fit_slots_to_class(genie_settings, my_class, _genie_need_skill_of):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25294
+Line       :    if refusal != KoGenieRules.START_OK and refusal != KoGenieRules.START_RUNNING:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25309
+Line       :            var stopped: = KoGenieRules.stop_log(_genie_wait_log, _now())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25312
+Line       :                    _genie_send_wait_log(KoGenieRules.LOG_STOP, int(stopped[1][0]), float(stopped[1][1]), reason)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25327
+Line       :            KoGenieRules.START_LEVEL, KoGenieRules.START_JOB:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25329
+Line       :            KoGenieRules.START_ZONE:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25331
+Line       :            KoGenieRules.START_PREMIUM:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25333
+Line       :            KoGenieRules.START_NOT_PREMIUM_CHAR:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25339
+Line       :            KoGenieRules.STOP_DEAD:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25341
+Line       :            KoGenieRules.STOP_ZONE:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25343
+Line       :            KoGenieRules.STOP_BUSY:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25345
+Line       :            KoGenieRules.STOP_TOWN:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25347
+Line       :            KoGenieRules.STOP_HIDDEN:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25349
+Line       :            KoGenieRules.STOP_PREMIUM:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25360
+Line       :    _genie_walk = KoGenieRules.no_walk()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25361
+Line       :    _genie_block = KoGenieRules.no_block()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25370
+Line       :    _genie_walk = KoGenieRules.walk_after_place_shift(_genie_walk, _genie_flat_distance(_genie_anchor, to))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25379
+Line       :    match KoGenieRules.anchor_source_of(int(genie_settings["movement"]), party_members.size() >= 2, leader ==
+              my_id,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25381
+Line       :            KoGenieRules.ANCHOR_SELF:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25383
+Line       :            KoGenieRules.ANCHOR_LEADER:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25389
+Line       :    return KoGenieRules.holds_place(genie_running, int(genie_settings["movement"]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25395
+Line       :    if genie_running and KoGenieRules.reanchors_after_warp(_genie_flat_distance(before, after)):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25432
+Line       :            return kind == KoGenieRules.SLOT_SUPPORT
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25436
+Line       :    if not KoGenieRules.class_may_cast(int(entry.get("need_skill", 0)), my_class):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25441
+Line       :    return KoGenieRules.slot_accepts(kind, item_skill,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25443
+Line       :            KoGenieRules.skill_gives_health(item_skill, recovery, int(type3.get("dd_type", 0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25446
+Line       :            KoGenieRules.skill_costs_health(int(entry.get("hp", 0))),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25457
+Line       :    if not KoGenieRules.opens_transform_pick(skill_id, opener_item):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25470
+Line       :                    return row if KoGenieRules.is_transform_slot(skill_id, int(row.get("item", 0))) else {}
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25481
+Line       :    var text_id: = KoGenieRules.transform_slot_unfit_text(my_level, int(row.get("level", 0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25498
+Line       :    return KoGenieRules.transform_slot_ready(transform_look != 0,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25506
+Line       :    _genie_transform_wait[skill_id] = _now() + KoGenieRules.TRANSFORM_ANSWER_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25513
+Line       :            _genie_transform_wait[skill_id] = _now() + KoGenieRules.TRANSFORM_REFUSED_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25531
+Line       :                    for index in mini(names.size(), KoGenieRules.TARGET_SLOTS):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25535
+Line       :    KoGenieRules.sanitize(genie_settings)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25572
+Line       :                    _genie_targets_in = KoGenieRules.TARGET_LIST_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25579
+Line       :            _genie_show_wait(KoGenieRules.WAIT_NONE)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25585
+Line       :    _genie_brain_in = KoGenieRules.BRAIN_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25595
+Line       :    var action: = KoGenieRules.decide(seen)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25597
+Line       :    _genie_walk = KoGenieRules.walk_after(_genie_walk, int(action[0]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25599
+Line       :    _genie_block = KoGenieRules.block_after(_genie_block, int(action[0]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25611
+Line       :    _genie_show_wait(KoGenieRules.wait_reason_of(action, seen,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25612
+Line       :            _genie_held_kind() if seen["held"] else KoGenieRules.WAIT_NONE,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25613
+Line       :            KoGenieRules.out_of_area_recent(_now() - _genie_out_of_area_at if _genie_out_of_area_at >= 0.0 else -1.0
+             ),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25620
+Line       :    if not genie_running and int(_genie_wait["shown"]) == KoGenieRules.WAIT_NONE\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25621
+Line       :    and int(_genie_wait_log["reason"]) == KoGenieRules.WAIT_NONE:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25624
+Line       :    _genie_wait = KoGenieRules.wait_shown_after(_genie_wait, reason, at) if genie_running else KoGenieRules.n
+             o_wait()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25625
+Line       :    var step: = KoGenieRules.wait_log_after(_genie_wait_log, int(_genie_wait["shown"]), at)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25628
+Line       :            _genie_send_wait_log(KoGenieRules.LOG_WAIT, int(step[1][0]), float(step[1][1]), KoGenieRules.STOP_NONE)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25629
+Line       :    var text: = KoGenieRules.wait_text(int(_genie_wait["shown"]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25636
+Line       :    Platform.report_genie_wait(KoGenieRules.wait_log_query(event,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25637
+Line       :            KoGenieRules.class_key_of(GameData.represent_class(my_class)), reason, seconds, stop_reason, Session.zon
+             e_id,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25643
+Line       :    return KoGenieRules.held_kind_of(_zone_loading or not in_world, _stunned, _per_trading() or _merchant_loc
+             ked(),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25660
+Line       :            var waited: = KoGenieRules.refused_skill_wait(int(last[0]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25663
+Line       :    _genie_refused[skill_id] = [count, now + KoGenieRules.refused_skill_wait(count)]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25674
+Line       :    + KoGenieRules.support_wait_after(answer, cast_seconds, effect_seconds)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25676
+Line       :    if answer == KoGenieRules.SUPPORT_LANDED and GameData.skill_tables(skill_id).has(4):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25727
+Line       :            if _genie_group_lost.has(key) and KoGenieRules.group_support_reaches(
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25739
+Line       :    or not KoGenieRules.is_group_support(int(GameData.skill(skill_id).get("target", 0))):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25754
+Line       :            if KoGenieRules.is_group_recover(int(GameData.skill(skill_id).get("target", 0)))\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25781
+Line       :            return KoGenieRules.SKILL_NO
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25784
+Line       :            return KoGenieRules.SKILL_NO
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25787
+Line       :    if not KoGenieRules.class_may_cast(int(entry.get("need_skill", 0)), my_class):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25788
+Line       :            return KoGenieRules.SKILL_NO
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25790
+Line       :            return KoGenieRules.SKILL_NO
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25793
+Line       :            return KoGenieRules.SKILL_NO
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25799
+Line       :                    wait = maxf(maxf(_skill_delay, _stun_time if _stunned else 0.0), KoGenieRules.LOCK_MOMENT_SECONDS)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25804
+Line       :                    wait = maxf(wait, maxf(_non_action_cast_time, KoGenieRules.LOCK_MOMENT_SECONDS))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25817
+Line       :    return KoGenieRules.skill_state_of(usable, wait)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25820
+Line       :    return _genie_skill_state(skill_id, target) == KoGenieRules.SKILL_READY
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25837
+Line       :    return KoGenieRules.place_of(at_state, _genie_skill_state(skill_id, -1),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25848
+Line       :    return KoGenieRules.potion_count(_inventory_count(item_id), GameData.is_stackable(item_id))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25896
+Line       :    return KoGenieRules.attacks_us(_now() - float(_genie_hit_us[npc_id]) if _genie_hit_us.has(npc_id) else -1
+             .0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25907
+Line       :    return KoGenieRules.reaches_from_here(_genie_skills_only(), plain, skill)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25919
+Line       :    var filter_on: = (int(genie_settings["switches"]) & KoGenieRules.SWITCH_TARGETS) != 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25920
+Line       :    var walks: = KoGenieRules.walks(int(genie_settings["movement"]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25933
+Line       :            var wanted: = KoGenieRules.target_wanted(filter_on,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25934
+Line       :                    filter_on and KoGenieRules.target_index(genie_settings, str(entry.get("name", ""))) >= 0,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25937
+Line       :            var quarry: = KoGenieRules.is_quarry(Op.is_monster_npc_type(int(entry.get("npc_type", -1))),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25941
+Line       :            if not KoGenieRules.is_attack_candidate(quarry, alive, hostile, distance,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25968
+Line       :            var name: = KoGenieRules.clean_target_name(str(entry.get("name", "")))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25980
+Line       :            if not KoGenieRules.is_quarry(true, bool(monster[4])):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 25984
+Line       :                    if KoGenieRules.same_target_name(other, str(monster[1])):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26007
+Line       :    if KoGenieRules.is_group_recover(moral):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26015
+Line       :    var best_percent: = KoGenieRules.PERCENT_MAX + 1
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26020
+Line       :            if not KoGenieRules.recover_candidate(moral, id == my_id)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26021
+Line       :            or not KoGenieRules.needs_recovery(candidate[1], candidate[2], threshold)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26024
+Line       :            var percent: = KoGenieRules.percent_of(candidate[1], candidate[2])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26025
+Line       :            var state: = KoGenieRules.recover_state_of(_genie_skill_state(skill_id, id), _genie_heal_awaited(id))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26026
+Line       :            if state == KoGenieRules.SKILL_SOON:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26028
+Line       :            elif state == KoGenieRules.SKILL_READY and percent < best_percent:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26031
+Line       :    return [best, pending, KoGenieRules.RECOVER_SINGLE]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26046
+Line       :    var look: = KoGenieRules.look_at_group_recover(bodies, int(GameData.skill_type(skill_id, 3).get("radius",
+              0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26065
+Line       :    if not KoGenieRules.support_effect_held(_type4_skills.has(buff_type), _suspended_item_buffs.has(buff_type
+             )):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26067
+Line       :            if state == KoGenieRules.SKILL_READY:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26069
+Line       :            pending = state == KoGenieRules.SKILL_SOON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26075
+Line       :    if KoGenieRules.is_group_support(int(entry.get("target", 0)))\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26077
+Line       :            var state: = _genie_skill_state(skill_id, KoGenieRules.support_cast_target(int(entry.get("target", 0)),
+             my_id))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26078
+Line       :            if state == KoGenieRules.SKILL_READY:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26080
+Line       :            pending = pending or state == KoGenieRules.SKILL_SOON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26084
+Line       :    or not KoGenieRules.party_tick_applies(int(entry.get("target", 0))):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26092
+Line       :            if state == KoGenieRules.SKILL_READY:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26094
+Line       :            pending = pending or state == KoGenieRules.SKILL_SOON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26099
+Line       :    var now: = KoGenieRules.empty_snapshot()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26126
+Line       :    now["weapon_broken"] = KoGenieRules.weapon_broken(
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26133
+Line       :    if (switches & KoGenieRules.SWITCH_RECOVERY) != 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26134
+Line       :            for slot in KoGenieRules.RECOVER_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26142
+Line       :    if (switches & KoGenieRules.SWITCH_SUPPORT) != 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26143
+Line       :            for slot in KoGenieRules.SUPPORT_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26150
+Line       :    if (switches & KoGenieRules.SWITCH_ATTACK) != 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26154
+Line       :                    for slot in KoGenieRules.ATTACK_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26161
+Line       :                    for slot in KoGenieRules.ATTACK_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26163
+Line       :                            if awaited > 0 and int(now["attack_state"][slot]) != KoGenieRules.SKILL_NO\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26166
+Line       :                    now["plain_attack_in_the_way"] = KoGenieRules.plain_attack_in_the_way(shot_skill != 0, attackable,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26167
+Line       :                            KoGenieRules.walks(int(settings["movement"])), awaited_skill_reads)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26171
+Line       :                    if (switches & KoGenieRules.SWITCH_SKILLS_ONLY) != 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26172
+Line       :                            for slot in KoGenieRules.ATTACK_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26178
+Line       :                            var shot_place: = KoGenieRules.PLACE_FINE
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26181
+Line       :                            now["plain_place"] = KoGenieRules.plain_place_of(shot_skill != 0, shot_place, attackable)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26183
+Line       :    now["at_anchor"] = _genie_flat_distance(_position, _genie_anchor) <= KoGenieRules.ANCHOR_REACH
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26184
+Line       :    now["can_go_home"] = KoGenieRules.health_lets_go_home(hp, max_hp)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26195
+Line       :            KoGenieRules.ACT_TOWN:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26199
+Line       :                            _genie_retry_at = _now() + KoGenieRules.RETRY_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26201
+Line       :            KoGenieRules.ACT_HP_POTION:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26203
+Line       :            KoGenieRules.ACT_MP_POTION:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26205
+Line       :            KoGenieRules.ACT_RECOVER:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26207
+Line       :            KoGenieRules.ACT_SUPPORT:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26215
+Line       :                    if _msg_send_magic_process(KoGenieRules.support_cast_target(
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26217
+Line       :                            _genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_SENT)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26218
+Line       :            KoGenieRules.ACT_ATTACK_SKILL:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26220
+Line       :            KoGenieRules.ACT_AWAIT_SKILL:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26222
+Line       :            KoGenieRules.ACT_APPROACH:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26224
+Line       :            KoGenieRules.ACT_BLOCKED:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26226
+Line       :            KoGenieRules.ACT_ATTACK:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26228
+Line       :            KoGenieRules.ACT_GO_BACK:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26230
+Line       :            KoGenieRules.ACT_STAND:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26237
+Line       :    return (int(genie_settings["switches"]) & KoGenieRules.SWITCH_SKILLS_ONLY) != 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26273
+Line       :    _genie_given_up[target] = _now() + KoGenieRules.BLACKLIST_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26274
+Line       :    _genie_walk = KoGenieRules.no_walk()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26275
+Line       :    _genie_block = KoGenieRules.no_block()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26283
+Line       :    if not KoGenieRules.walk_stuck(_genie_walk, target, distance):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26295
+Line       :    if KoGenieRules.block_lasts(_genie_block, target, _genie_attacks_us(target)):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26306
+Line       :            _genie_walk = KoGenieRules.no_walk()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26339
+Line       :    var elsewhere: = KoGenieRules.walks_elsewhere(_target_or_pos_move, _move_target_id, _move_target_pos == _
+             genie_anchor)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26340
+Line       :    _genie_walk = KoGenieRules.walk_before_go_back(_genie_walk, elsewhere)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26341
+Line       :    if KoGenieRules.walk_stuck(_genie_walk, KoGenieRules.WALK_TO_ANCHOR, distance):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26344
+Line       :            if not KoGenieRules.stuck_walk_stops(int(genie_settings["movement"])):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26346
+Line       :            _genie_walk = KoGenieRules.no_walk()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\scenes\ingame\ingame.gd
+LineNumber : 26347
+Line       :            if KoGenieRules.place_shift_allowed(_genie_flat_distance(_genie_start, _position),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_bar.gd
+LineNumber : 1
+Line       : class_name KoGenieBar
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_bar.gd
+LineNumber : 55
+Line       :    _points = GameData.text(TEXT_POINTS) % KoGenieRules.points_shown(seconds_left)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 1
+Line       : class_name KoGenieWindow
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 41
+Line       : var settings: Dictionary = KoGenieRules.default_settings()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 74
+Line       :    "recover_percent": ["recover_percent", 0, KoGenieRules.PERCENT_MAX, "%"],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 75
+Line       :    "attack_range": ["attack_range", KoGenieRules.RANGE_MIN, KoGenieRules.RANGE_MAX, "M"],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 76
+Line       :    "activity_range": ["activity_range", KoGenieRules.RANGE_MIN, KoGenieRules.RANGE_MAX, "M"],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 77
+Line       :    "hp_potion_percent": ["hp_potion_percent", 0, KoGenieRules.PERCENT_MAX, "%"],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 78
+Line       :    "mp_potion_percent": ["mp_potion_percent", 0, KoGenieRules.PERCENT_MAX, "%"],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 83
+Line       :    "attack": KoGenieRules.SWITCH_ATTACK,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 84
+Line       :    "recovery": KoGenieRules.SWITCH_RECOVERY,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 85
+Line       :    "hp_potion": KoGenieRules.SWITCH_HP_POTION,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 86
+Line       :    "mp_potion": KoGenieRules.SWITCH_MP_POTION,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 87
+Line       :    "support": KoGenieRules.SWITCH_SUPPORT,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 88
+Line       :    "targets": KoGenieRules.SWITCH_TARGETS,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 89
+Line       :    "basic_attack": KoGenieRules.SWITCH_SKILLS_ONLY,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 97
+Line       :    "stay": KoGenieRules.MOVEMENT_STAY,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 98
+Line       :    "follow": KoGenieRules.MOVEMENT_FOLLOW,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 101
+Line       : static func create(nation: int) -> KoGenieWindow:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 102
+Line       :    return KoWindow.make_path(KoGenieWindow, nation, FORM_PATH, "GenieWindow") as KoGenieWindow
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 126
+Line       :    for index in KoGenieRules.SUPPORT_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 131
+Line       :    for index in KoGenieRules.TARGET_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 141
+Line       :    _add_group("attack", KoGenieRules.SLOT_ATTACK, "attack_", KoGenieRules.ATTACK_SLOTS, 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 142
+Line       :    _add_group("recover", KoGenieRules.SLOT_RECOVER, "recover_", KoGenieRules.RECOVER_SLOTS, 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 143
+Line       :    _add_group("support", KoGenieRules.SLOT_SUPPORT, "support_", KoGenieRules.SUPPORT_SLOTS, TAB_SUPPORT)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 144
+Line       :    _add_single("hp_potion", KoGenieRules.SLOT_HP_POTION, 2)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 145
+Line       :    _add_single("mp_potion", KoGenieRules.SLOT_MP_POTION, 2)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 235
+Line       :    KoGenieRules.sanitize(settings)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 248
+Line       :    settings["movement"] = KoGenieRules.movement_after(int(settings["movement"]), int(MOVEMENTS[name]), on)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 292
+Line       :    var result: = KoGenieRules.toggle_target(settings, _target_rows[index])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 293
+Line       :    if result == KoGenieRules.TOGGLE_ADDED or result == KoGenieRules.TOGGLE_REMOVED:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 310
+Line       :    var value: = clampi(int(digits) if digits != "" else 0, 0, KoGenieRules.POTION_MIN_MAX)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 320
+Line       :    KoGenieRules.sanitize(settings)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 332
+Line       :    if index < 0 or index >= KoGenieRules.SUPPORT_SLOTS or skill_id <= 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 370
+Line       :    for index in KoGenieRules.SUPPORT_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 411
+Line       :            if _target_rows.size() >= KoGenieRules.TARGET_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 413
+Line       :            if KoGenieRules.target_index(settings, name) < 0:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 416
+Line       :    for index in KoGenieRules.TARGET_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\genie_window.gd
+LineNumber : 421
+Line       :            var ticked: = shown and KoGenieRules.target_index(settings, _target_rows[index]) >= 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\nameplate.gd
+LineNumber : 297
+Line       :    _genie_time = fmod(_genie_time + delta, KoGenieRules.MARK_TURN_SECONDS)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\nameplate.gd
+LineNumber : 298
+Line       :    _genie_line.scale.x = maxf(absf(KoGenieRules.mark_width_share(
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\ui\nameplate.gd
+LineNumber : 299
+Line       :            _genie_time / KoGenieRules.MARK_TURN_SECONDS)), 0.05)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\drop_search_rules.gd
+LineNumber : 156
+Line       :            text += KoGenieRules._bit(is_query_text(query))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\genie_rules.gd
+LineNumber : 1
+Line       : class_name KoGenieRules
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 92
+Line       :            int(CLIENT_TAKE_WAIT_SECONDS * 1000.0 + 0.5), KoGenieRules._bit(ANSWER_NAMES_BOX)]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 95
+Line       :    text += KoGenieRules._bit(is_answer_for_latest(0, 0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 96
+Line       :    text += KoGenieRules._bit(is_answer_for_latest(5, 0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 97
+Line       :    text += KoGenieRules._bit(is_answer_for_latest(5, 5))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 98
+Line       :    text += KoGenieRules._bit(is_answer_for_latest(5, 6))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 99
+Line       :    text += KoGenieRules._bit(is_answer_for_latest(6, 5))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 102
+Line       :    text += KoGenieRules._bit(client_may_take(false, 0.0, 10.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 103
+Line       :    text += KoGenieRules._bit(client_may_take(true, 0.0, 0.1))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 104
+Line       :    text += KoGenieRules._bit(client_may_take(true, 0.0, 0.16))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 105
+Line       :    text += KoGenieRules._bit(client_may_take(true, 0.0, 0.21))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 106
+Line       :    text += KoGenieRules._bit(client_may_take(true, 100.0, 100.19))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 107
+Line       :    text += KoGenieRules._bit(client_may_take(true, 100.0, 101.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 110
+Line       :    text += KoGenieRules._bit(client_may_open_at(0.0, 0.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 111
+Line       :    text += KoGenieRules._bit(client_may_open_at(12.0, 16.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 112
+Line       :    text += KoGenieRules._bit(client_may_open_at(-12.0, 16.1))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 113
+Line       :    text += KoGenieRules._bit(client_may_open_at(19.9, 0.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\loot_box_rules.gd
+LineNumber : 114
+Line       :    text += KoGenieRules._bit(client_may_open_at(0.0, -25.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 96
+Line       :            KoGenieRules.START_PREMIUM == KoPremiumFeatureRules.GENIE_START_REFUSAL
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 97
+Line       :            and KoGenieRules.START_NOT_PREMIUM_CHAR == KoPremiumFeatureRules.GENIE_START_REFUSAL_CHAR
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 98
+Line       :            and KoGenieRules.STOP_PREMIUM == KoPremiumFeatureRules.GENIE_STOP_REASON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 117
+Line       :            and KoPusItemRules.RETIRED_NOTICE == RETIRED and KoGenieRules.SPIRIT_ITEM == 910110000, str(retired)])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 221
+Line       :    var many: = KoGenieRules.POTION_MIN_MAX + 1
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 223
+Line       :            KoGenieRules.potion_count(0, true) == 0 and KoGenieRules.potion_count(0, false) == 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 224
+Line       :            and KoGenieRules.potion_count(-3, false) == 0 and KoGenieRules.potion_count(1, true) == 1
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 225
+Line       :            and KoGenieRules.potion_count(7, true) == 7 and KoGenieRules.potion_count(500, true) == 500
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 226
+Line       :            and KoGenieRules.potion_count(1, false) == many and KoGenieRules.potion_count(7, false) == many, ""])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 452
+Line       :    _bag(scene, 4, KoGenieRules.SPIRIT_ITEM, 3)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 453
+Line       :    var spirit: = GameData.skill(KoGenieRules.SPIRIT_SKILL)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 454
+Line       :    var spirit_ok: bool = scene._check_valid_condition(scene.my_id, KoGenieRules.SPIRIT_SKILL, spirit)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 459
+Line       :    var spirit_silent: bool = scene._check_valid_condition(scene.my_id, KoGenieRules.SPIRIT_SKILL, spirit)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\premium_feature_self_test.gd
+LineNumber : 462
+Line       :            %label, not spirit.is_empty() and int(spirit.get("exhaust_item", 0)) == KoGenieRules.SPIRIT_ITEM and not
+              spirit_ok
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 6715
+Line       :    settings["switches"] = KoGenieRules.SWITCH_ATTACK | KoGenieRules.SWITCH_SKILLS_ONLY
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 6770
+Line       :            gaps_short = gaps_short and seconds < KoGenieRules.BRAIN_SECONDS + DT
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 13095
+Line       :            and fail_fn.contains("KoGenieRules.refusal_counts(reason == Op.SKILLMAGIC_FAIL_CASTING, echo_at >= 0)")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14440
+Line       :                            KoGenieRules.BRAIN_SECONDS + 3.0 * dt60), str(sent))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14476
+Line       :            brain["in"] = KoGenieRules.BRAIN_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14614
+Line       :                            state == KoGenieRules.SKILL_READY and place == KoGenieRules.PLACE_FINE and silent,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14620
+Line       :                            state == KoGenieRules.SKILL_NO and place == KoGenieRules.PLACE_OUT_OF_SIGHT and silent,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14706
+Line       :            and KoGenieWindow.slot_icon(skill_id) == icon
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14971
+Line       :            before == KoGenieRules.SKILL_READY and icon == Vector3(20.0, 20.0, 0.0) and not pressed and sent.is_empt
+             y()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14972
+Line       :            and resting == KoGenieRules.SKILL_NO and last_second == KoGenieRules.SKILL_SOON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 14973
+Line       :            and after == KoGenieRules.SKILL_READY and icon_after == Vector3.ZERO,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15095
+Line       :            and not pressed and genie == KoGenieRules.SKILL_NO, str([icons, pressed, genie]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15306
+Line       :    _check("ayni tur etki: Genie -105 + SAME_EFFECT ve -103'te SUPPORT_ALREADY_HELD (bekler %d sn) / SUPPORT_
+             HEAL_HELD (iyilesmenin 30 sn'si); ayrintisiz -105 ret" % roundi(KoGenieRules.BLACKLIST_SECONDS),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15307
+Line       :            answers == "uyede/-/%d,uyede/-/%d,uyede/-/%d,uyede/-/30,-/ret/0," % [roundi(KoGenieRules.BLACKLIST_SECON
+             DS),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15308
+Line       :                    roundi(KoGenieRules.BLACKLIST_SECONDS), roundi(KoGenieRules.BLACKLIST_SECONDS)], answers)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15386
+Line       :            rule += "1" if KoGenieRules.mana_refusal(row[0], row[1], row[2]) else "0"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15388
+Line       :            rule == "110000" and KoGenieRules.refusal_counts(true, false) and not KoGenieRules.refusal_counts(true,
+             true), rule)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 15397
+Line       :            and fail_fn.contains("and not KoGenieRules.mana_refusal(reason == Op.SKILLMAGIC_FAIL_CASTING, _mana_left
+             (), int(entry.get(\"mp\", 0))):\n\t\t_genie_skill_refused(skill_id)\n")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 16041
+Line       :    _check("gizlenme: Genie'nin durma nedeni 7 (oyuncu gizlendi)", KoGenieRules.STOP_HIDDEN == 7)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 20273
+Line       :            genie_ok = genie_ok and not KoGenieRules.allowed_in_zone(zone)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 20276
+Line       :            genie_ok and disguise_ok and KoGenieRules.allowed_in_zone(21) and KoTransformRules.disguise_allowed_in_z
+             one(21, true)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 20277
+Line       :            and KoGenieRules.allowed_in_zone(54) and KoGenieRules.allowed_in_zone(59))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23814
+Line       :            KoGenieRules.rules_table() == "0712345120|1111101110000010010|0011010|0,0,1,1,2,120,|1000001100",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23815
+Line       :            KoGenieRules.rules_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23817
+Line       :            KoGenieRules.settings_table() == "492:027f7f3c1e50320a0a0a0800309c0100499c010000000000000000000000000062
+             9c0100b9b301000000000000000000"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23820
+Line       :            KoGenieRules.settings_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23822
+Line       :            KoGenieRules.names_table() == "[Worm][DireWolf][A][A123456789B123456789C123456789D][][a  b][A123456789B1
+             23456789C12345678 9][]|0,1,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23824
+Line       :            KoGenieRules.names_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23826
+Line       :            KoGenieRules.slot_table() == "110000000001000000000000|000110011000000000000000|000000000110100111111100
+             |000000000000010000000000|"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23828
+Line       :            KoGenieRules.slot_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23830
+Line       :            KoGenieRules.support_table() == "0111011|0111|011010110001011", KoGenieRules.support_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23834
+Line       :            KoGenieRules.support_answer_table() == "01234|30,45,0,6000,1200,300,300,0,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23835
+Line       :            and KoGenieRules.SUPPORT_ANSWER_SECONDS == 3.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23836
+Line       :            and KoGenieRules.support_wait_after(KoGenieRules.SUPPORT_ALREADY_HELD, 0.0, 0.0) == KoGenieRules.BLACKLI
+             ST_SECONDS,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23837
+Line       :            KoGenieRules.support_answer_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23839
+Line       :            KoGenieRules.SUPPORT_HEAL_HELD == 4
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23840
+Line       :            and KoGenieRules.support_wait_after(KoGenieRules.SUPPORT_HEAL_HELD, 1.5, 60.0) == 60.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23841
+Line       :            and KoGenieRules.support_wait_after(KoGenieRules.SUPPORT_HEAL_HELD, 1.5, 0.0) == 0.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23842
+Line       :            and KoGenieRules.support_wait_after(KoGenieRules.SUPPORT_ALREADY_HELD, 1.5, 60.0) == KoGenieRules.BLACKL
+             IST_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23847
+Line       :            KoGenieRules.recover_state_table() == "001121", KoGenieRules.recover_state_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23849
+Line       :            KoGenieRules.BUFF_AC == Op.BUFF_AC and KoGenieRules.BUFF_ATTACK == Op.BUFF_ATTACK
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23850
+Line       :            and KoGenieRules.BUFF_ABILITY == Op.BUFF_ABILITY and KoGenieRules.BUFF_WEAPON_DAMAGE == Op.BUFF_WEAPON_D
+             AMAGE
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23851
+Line       :            and KoGenieRules.BUFF_WEAPON_AC == Op.BUFF_WEAPON_AC and KoGenieRules.BUFF_MAX_HP == Op.BUFF_MAX_HP
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23852
+Line       :            and KoGenieRules.BUFF_SPEED == Op.BUFF_SPEED and KoGenieRules.BUFF_EXPERIENCE == Op.BUFF_EXP)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23857
+Line       :            if KoGenieRules.is_support_scroll_buff(buff_type):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23858
+Line       :                    kept_bits += KoGenieRules._bit(KoSkillRules.is_kept_item_buff(GameData.ITEM_MAGIC_ID_MIN, buff_type))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23866
+Line       :            more_bits += KoGenieRules._bit( not row.is_empty() and KoGenieRules.slot_accepts(KoGenieRules.SLOT_SUPPO
+             RT,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23876
+Line       :            scroll_bits += KoGenieRules._bit( not row.is_empty() and KoGenieRules.slot_accepts(KoGenieRules.SLOT_SUP
+             PORT,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23890
+Line       :            var gives: = KoGenieRules.skill_gives_health(false, false, int(type3.get("dd_type", 0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23892
+Line       :            var costs: = KoGenieRules.skill_costs_health(int(row.get("hp", 0)))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23893
+Line       :            for kind: int in [KoGenieRules.SLOT_RECOVER, KoGenieRules.SLOT_ATTACK]:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23894
+Line       :                    var accepted: = not row.is_empty() and KoGenieRules.slot_accepts(kind, false, int(row.get("type1", 0)),
+
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23896
+Line       :                    if kind == KoGenieRules.SLOT_RECOVER:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23897
+Line       :                            recover_bits += KoGenieRules._bit(accepted)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23899
+Line       :                            attack_bits += KoGenieRules._bit(accepted)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23904
+Line       :            KoGenieRules.turn_table() == "10110111|10100|0221100|11110111|10011000|011|1110|01100", KoGenieRules.tur
+             n_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23907
+Line       :            KoGenieRules.fill_table() == "1010011000|1010011000|00000101|60,99,100,100,100,0,", KoGenieRules.fill_ta
+             ble())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23909
+Line       :            KoGenieRules.potion_table() == "0:-1:-1,4:-1:-1,5:-1:-1,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23910
+Line       :            and int(KoGenieRules.empty_snapshot()["health"]) == int(KoGenieRules.empty_snapshot()["max_health"])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23911
+Line       :            and int(KoGenieRules.empty_snapshot()["mana"]) == int(KoGenieRules.empty_snapshot()["max_mana"]),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23912
+Line       :            KoGenieRules.potion_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23916
+Line       :            KoGenieRules.place_table() == "00112200|010210"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23917
+Line       :            and KoGenieRules.PLACE_FINE == 0 and KoGenieRules.PLACE_OUT_OF_REACH == 1 and KoGenieRules.PLACE_OUT_OF_
+             SIGHT == 2
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23918
+Line       :            and int(KoGenieRules.empty_snapshot()["plain_place"]) == KoGenieRules.PLACE_FINE
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23919
+Line       :            and KoGenieRules.empty_snapshot()["attack_place"] == [0, 0, 0, 0, 0, 0],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23920
+Line       :            KoGenieRules.place_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23922
+Line       :            KoGenieRules.blocked_table()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23924
+Line       :            and KoGenieRules.ACT_BLOCKED == 13, KoGenieRules.blocked_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23926
+Line       :            KoGenieRules.block_table() == "000001|0,10043:0|0000000000,0|50,-1:0|0"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23927
+Line       :            and KoGenieRules.BLOCKED_SECONDS == 1.0 and KoGenieRules.BLOCKED_SECONDS < KoGenieRules.STUCK_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23928
+Line       :            and not KoGenieRules.is_walk(KoGenieRules.ACT_BLOCKED), KoGenieRules.block_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23930
+Line       :            KoGenieRules.decide_table() == "0:-1:-1,1:-1:-1,1:-1:-1,1:-1:-1,1:-1:-1,2:1:-1,2:2:-1,2:3:-1,2:4:-1,2:5:
+             -1,2:6:-1,2:1:-1,0:-1:-1,0:-"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23936
+Line       :            KoGenieRules.decide_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23939
+Line       :            KoGenieRules.weapon_broken_table() == "666660000|000000000|", KoGenieRules.weapon_broken_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23941
+Line       :            KoGenieRules.walk_table() == "0000000001101|000000000000011|0,25,50,0,25,50,75,-2:0|275,-1:0,00000000000
+             0011",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23942
+Line       :            KoGenieRules.walk_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23945
+Line       :            KoGenieRules.go_back_table() == "011100|-1:0:0,-2:500:200,|00@|00@|0000000000000^@|00@|00@|0000000000000
+             0000000",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23946
+Line       :            KoGenieRules.go_back_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23951
+Line       :            KoGenieRules.stuck_place_table() == "110|0000000000000^@|@|0000000000000^@|00000000000001111111|0000@|13
+             |10101"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23953
+Line       :            KoGenieRules.stuck_place_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23955
+Line       :            KoGenieRules.town_table() == "0:-1:-1,4:-1:-1,6:0:7,8:0:10042,|2:1:-1,|0:-1:-1,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23956
+Line       :            and KoGenieRules.empty_snapshot()["can_go_home"], KoGenieRules.town_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23958
+Line       :            KoGenieRules.home_table() == "010101010", KoGenieRules.home_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23961
+Line       :            KoGenieRules.warp_table() == "10|000111"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23962
+Line       :            and KoGenieRules.WARP_REANCHOR_METRES == float(KoGenieRules.RANGE_MIN), KoGenieRules.warp_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23964
+Line       :            KoGenieRules.target_table() == "1000000110|1111111100000|1234560|100,50,0,-50,-100,-50,0,50,0,|1,1,2,4,8
+             ,16,30,30,30,",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23965
+Line       :            KoGenieRules.target_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23969
+Line       :            KoGenieRules.answer_table() == "01110|10000"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23970
+Line       :            and KoGenieRules.ATTACKER_SECONDS == 5.0 and KoGenieRules.ANSWER_EXTRA == 20.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23971
+Line       :            and KoGenieRules.target_wanted(true, false, KoGenieRules.attacks_us(1.0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23972
+Line       :            and not KoGenieRules.target_wanted(true, false, KoGenieRules.attacks_us(-1.0)), KoGenieRules.answer_tabl
+             e())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23982
+Line       :            KoGenieRules.boss_table() == "1000|01011|0" and Op.NPC_FLAG_BOSS == 1,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23983
+Line       :            KoGenieRules.boss_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 23999
+Line       :            KoGenieRules.movement_table() == "001200|100001100|010201122102|0112000|01110101|110|010011|-2:1150:100,
+             "
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24003
+Line       :            KoGenieRules.movement_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24005
+Line       :            int(KoGenieRules.default_settings()["movement"]) == KoGenieRules.MOVEMENT_FREE
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24006
+Line       :            and KoGenieRules.SWITCH_ALL == 127 and KoGenieRules.SETTINGS_BYTES == 492)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24008
+Line       :    var block: = KoGenieRules.encode(KoGenieRules._full_settings())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24010
+Line       :            and block.size() == KoGenieRules.SETTINGS_BYTES and KoGenieRules.encode(KoGenieRules.decode(block)[1]) =
+             = block)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24012
+Line       :            not KoGenieRules.decode(PackedByteArray())[0]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24013
+Line       :            and int(KoGenieRules.decode(PackedByteArray())[1]["attack_range"]) == KoGenieRules.DEFAULT_ATTACK_RANGE)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24029
+Line       :            KoGenieRules.pace_table() == "10000111|0,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000,|0,1500,3000
+             ,4500,6000,7500,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24031
+Line       :            and KoGenieRules.ATTACK_SKILL_SECONDS == 1.0 and KoGenieRules.ATTACK_SKILL_SECONDS > KoGenieRules.BRAIN_
+             SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24032
+Line       :            and float(KoGenieRules.empty_snapshot()["since_attack_skill"]) < 0.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24033
+Line       :            and not KoGenieRules.empty_snapshot().has("mage_spell_stance"), KoGenieRules.pace_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24037
+Line       :    var runs: PackedStringArray = KoGenieRules.pace_table().split("|")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24049
+Line       :    var now: = KoGenieRules._base()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24051
+Line       :    now["attack_state"][0] = KoGenieRules.SKILL_READY
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24054
+Line       :    var acts: = str(int(KoGenieRules.decide(now)[0]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24056
+Line       :    acts += ",%d" % int(KoGenieRules.decide(now)[0])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24059
+Line       :    acts += ",%d" % int(KoGenieRules.decide(now)[0])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24063
+Line       :    acts += ",%d" % int(KoGenieRules.decide(now)[0])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24065
+Line       :            acts == "%d,%d,%d,%d" % [KoGenieRules.ACT_AWAIT_SKILL, KoGenieRules.ACT_RECOVER, KoGenieRules.ACT_SUPPOR
+             T,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24066
+Line       :                    KoGenieRules.ACT_HP_POTION])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24104
+Line       :            KoGenieRules.in_the_way_table() == "1101000011111111|9:-1:10042,9:-1:10042,9:-1:10042,9:-1:10042,8:0:100
+             42,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24106
+Line       :            and KoGenieRules.ATTACK_SKILL_SECONDS < KoGenieRules.STUCK_SECONDS, KoGenieRules.in_the_way_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24119
+Line       :            snapshot.contains("now[\"plain_attack_in_the_way\"] = KoGenieRules.plain_attack_in_the_way(shot_skill !=
+              0, attackable,")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24128
+Line       :            KoGenieRules.wait_table() == "0,2,6,0,0,7,8,9,0,10,11,11,0,11,12,14,13,13,14,15,15,0,0,0,|1,2,3,5,4,|011
+             10"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24130
+Line       :            and KoGenieRules.WAIT_SHOW_SECONDS == 4.0 * KoGenieRules.BRAIN_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24131
+Line       :            and KoGenieRules.OUT_OF_AREA_SECONDS == 6.0, KoGenieRules.wait_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24134
+Line       :    var texts_ok: = KoGenieRules.wait_text(KoGenieRules.WAIT_NONE) == "" and KoGenieRules.wait_text(99) == ""
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24136
+Line       :            var text: = KoGenieRules.wait_text(reason)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24145
+Line       :            KoGenieRules.wait_log_table() == "[],[],[10, 30.0],[],[5, 30.0],|[9, 45.0],0,[0, 0.0],|20"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24147
+Line       :            and KoGenieRules.LOG_WAIT_SECONDS == 30.0 and KoGenieRules.LOG_MIN_INTERVAL_SECONDS == 60.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24148
+Line       :            and KoGenieRules.LOG_MAX_PER_SESSION == 20 and KoGenieRules.LOG_PATH == "diag/genie",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24149
+Line       :            KoGenieRules.wait_log_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24151
+Line       :    var keys_ok: = KoGenieRules.WAIT_KEYS.size() == 16
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24152
+Line       :    for reason: int in KoGenieRules.WAIT_KEYS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24153
+Line       :            var key: = str(KoGenieRules.WAIT_KEYS[reason])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24155
+Line       :    var query: = KoGenieRules.wait_log_query(KoGenieRules.LOG_STOP, "priest", KoGenieRules.WAIT_DIALOG, 10000
+             00000000.0, 300, -4, "")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24161
+Line       :            and KoGenieRules.class_key_of(GameData.REPRESENT_WARRIOR) == "warrior"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24162
+Line       :            and KoGenieRules.class_key_of(GameData.REPRESENT_ROGUE) == "rogue"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24163
+Line       :            and KoGenieRules.class_key_of(GameData.REPRESENT_PRIEST) == "priest" and KoGenieRules.class_key_of(-1) =
+             = "other",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24169
+Line       :            shell.contains("\tconst GENIE_BEACON_PATH = '" + KoGenieRules.LOG_PATH + "';\n")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24176
+Line       :            tick.contains("\tvar seen := _genie_snapshot()\n\tvar action := KoGenieRules.decide(seen)\n")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24177
+Line       :            and tick.find("\t_genie_act(action)\n") < tick.find("_genie_show_wait(KoGenieRules.wait_reason_of(action
+             , seen,")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24178
+Line       :            and tick.contains("\tif not genie_running or _harpy_held:\n\t\t_genie_show_wait(KoGenieRules.WAIT_NONE)\
+             n\t\treturn\n")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24179
+Line       :            and source.count("KoGenieRules.decide(") == 1 and source.count(":= _genie_snapshot()") == 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24187
+Line       :                    "KoGenieRules.held_kind_of(_zone_loading or not in_world, _stunned, _per_trading() or _merchant_locked(
+             ),\n"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24196
+Line       :            send.contains("\tPlatform.report_genie_wait(KoGenieRules.wait_log_query(event,")
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24198
+Line       :            and source.count("Platform.report_genie_wait(") == 1 and source.count("KoGenieRules.stop_log(") == 1
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24199
+Line       :            and source.count("KoGenieRules.wait_log_after(") == 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24207
+Line       :    bar.set_reason(KoGenieRules.wait_text(KoGenieRules.WAIT_MP))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24223
+Line       :            KoGenieRules.group_recover_table() == "0000100|1100101|0011|02211|1:0:1:2,1:0:2:1,1:0:2:1,-1:0:2:0,1:0:2
+             :1,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24225
+Line       :                    and KoGenieRules.GROUP_RECOVER_MIN == 2 and KoGenieRules.GROUP_RECOVER_EDGE == 1.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24226
+Line       :                    and KoGenieRules.empty_snapshot()["recover_use"] == [0, 0, 0, 0],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24227
+Line       :            KoGenieRules.group_recover_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24238
+Line       :            var gives: = KoGenieRules.skill_gives_health(false, false, int(type3.get("dd_type", 0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24240
+Line       :            for kind: int in [KoGenieRules.SLOT_RECOVER, KoGenieRules.SLOT_SUPPORT, KoGenieRules.SLOT_ATTACK]:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24241
+Line       :                    kinds += KoGenieRules._bit( not row.is_empty() and KoGenieRules.slot_accepts(kind, false,
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24243
+Line       :                            KoGenieRules.skill_costs_health(int(row.get("hp", 0))), 0))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24253
+Line       :            if int(key) < GameData.ITEM_MAGIC_ID_MIN and KoGenieRules.slot_accepts(KoGenieRules.SLOT_RECOVER, false,
+
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24255
+Line       :                            KoGenieRules.skill_gives_health(false, false, int(type3.get("dd_type", 0)),
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24257
+Line       :                            KoGenieRules.skill_costs_health(int(row.get("hp", 0))), 0)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24258
+Line       :                            and KoGenieRules.is_group_recover(int(row.get("target", 0))):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24270
+Line       :            KoSkillRules.lands_on_caster(KoGenieRules.MORAL_PARTY_ALL, false, false, false, false)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24271
+Line       :            and int(restore3.get("dura_damage", 0)) > 0 and int(GameData.skill(112570).get("target", 0)) == KoGenieR
+             ules.MORAL_PARTY_ALL
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24272
+Line       :            and not KoSkillRules.repeats_running_heal_over_time(3, KoGenieRules.MORAL_PARTY_ALL, int(restore3.get("d
+             ura_damage", 0)), true)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24273
+Line       :            and not KoSkillRules.repeats_running_heal_over_time(3, KoGenieRules.MORAL_PARTY_ALL, int(complete3.get("
+             dura_damage", 0)), true)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24291
+Line       :            var now: = KoGenieRules._base()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24295
+Line       :            var look: = KoGenieRules.look_at_group_recover(bodies, radius, 60, caster_state, 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24299
+Line       :            return KoGenieRules._text(KoGenieRules.decide(now))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24304
+Line       :    var ready: = KoGenieRules.SKILL_READY
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24310
+Line       :    + scenario.call([me_low, low_near], -1, KoGenieRules.SKILL_NO)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24318
+Line       : const _PARTY_BUFF_END_SCENE_SOURCE: = "extends \"res://scenes/ingame/ingame.gd\"\nvar clock := 0.0\nvar se
+             nt: Array = []\nvar in_sight: Array = []\nvar skill_ready := KoGenieRules.SKILL_READY\nvar asked: Array =
+             []\nvar casts: Array = []\nfunc _now() -> float:\n\treturn clock\nfunc _system_message(text: String, color
+             : Color = Color.WHITE) -> void:\n\tpass\nfunc send_magic(stage: int, skill_id: int, target: int, position:
+              Vector3 = Vector3.ZERO, data: Array = [], source: int = -1) -> void:\n\tsent.append([stage, skill_id, tar
+             get])\nfunc _msg_send_magic_process(target: int, skill_id: int, from_player: bool = false) -> bool:\n\tcas
+             ts.append([target, skill_id])\n\treturn true\nfunc _genie_skill_state(skill_id: int, target: int) -> int:\
+             n\tasked.append([skill_id, target])\n\treturn skill_ready\nfunc _genie_party_in_sight() -> Array:\n\tretur
+             n in_sight\nfunc _update_party() -> void:\n\tpass\n"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24355
+Line       :            KoPartyRules.buff_end_table() == "0,1,2|1001" and KoGenieRules.group_support_table() == "0000100|1101000
+             1|7,7,7,7,-1,7,7,"
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24358
+Line       :            KoPartyRules.buff_end_table() + " " + KoGenieRules.group_support_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24362
+Line       :            KoGenieRules.is_group_support(int(GameData.skill(_BUFF_END_GREATNESS).get("target", 0)))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24364
+Line       :            and not KoGenieRules.is_group_support(int(GameData.skill(_BUFF_END_UNDYING).get("target", 0)))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24395
+Line       :    scene.genie_settings = KoGenieRules.default_settings()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24412
+Line       :            scene._genie_support_answer(skill_id, member, KoGenieRules.SUPPORT_LANDED, 600.0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24424
+Line       :            scene._genie_support_answer(_BUFF_END_RESTORE, 20, KoGenieRules.SUPPORT_HEAL_HELD, 30.0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24511
+Line       :    scene.skill_ready = KoGenieRules.SKILL_SOON
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24513
+Line       :    scene.skill_ready = KoGenieRules.SKILL_READY
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24523
+Line       :    scene._genie_act([KoGenieRules.ACT_SUPPORT, 1, 1])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24524
+Line       :    scene._genie_act([KoGenieRules.ACT_SUPPORT, 0, 21])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24585
+Line       :            KoGenieRules.transform_table() == "100000|10000100|10351,0,13716,10351,0,|01001|10000001|3000,60000",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24586
+Line       :            KoGenieRules.transform_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24588
+Line       :            KoGenieRules.opens_transform_pick(472001, int(GameData.skill(472001).get("exhaust_item", 0)))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24593
+Line       :            KoGenieWindow.slot_icon(_GENIE_TRANSFORM_HARPY) != null
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24594
+Line       :            and KoGenieWindow.slot_icon(_GENIE_TRANSFORM_HARPY) == GameData.hotkey_icon(472001)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24595
+Line       :            and KoGenieWindow.slot_icon(_GENIE_TRANSFORM_HARPY) != GameData.item_icon(KoTransformRules.ITEM_GEM))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24611
+Line       :    scene.genie_settings = KoGenieRules.default_settings()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24612
+Line       :    scene.genie_settings["switches"] = KoGenieRules.SWITCH_SUPPORT | KoGenieRules.SWITCH_ATTACK
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24620
+Line       :    for pair: Array in [[KoGenieRules.SLOT_SUPPORT, _GENIE_TRANSFORM_HARPY], [KoGenieRules.SLOT_ATTACK, _GENI
+             E_TRANSFORM_HARPY],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24621
+Line       :                    [KoGenieRules.SLOT_RECOVER, _GENIE_TRANSFORM_HARPY], [KoGenieRules.SLOT_HP_POTION, _GENIE_TRANSFORM_HAR
+             PY],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24622
+Line       :                    [KoGenieRules.SLOT_SUPPORT, 472001], [KoGenieRules.SLOT_SUPPORT, 472130], [KoGenieRules.SLOT_SUPPORT, 4
+             70250]]:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24671
+Line       :    scene._genie_act([KoGenieRules.ACT_SUPPORT, 0, 1])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24682
+Line       :    scene.clock += KoGenieRules.TRANSFORM_ANSWER_SECONDS + 1.0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24684
+Line       :    scene.clock += KoGenieRules.TRANSFORM_REFUSED_SECONDS
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24693
+Line       :    var snapshot: = KoGenieRules.empty_snapshot()
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24698
+Line       :    var with_scroll: = KoGenieRules.decide(snapshot)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24701
+Line       :    var without: = KoGenieRules.decide(snapshot)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24703
+Line       :            with_scroll == [KoGenieRules.ACT_SUPPORT, 0, 1] and without == [KoGenieRules.ACT_ATTACK, -1, 7],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24709
+Line       :    var window: = KoGenieWindow.create(1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24783
+Line       :            KoGenieRules.class_table() == class_table, KoGenieRules.class_table())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24811
+Line       :                            and KoGenieRules.class_may_cast(int(need_skill_of.call(fitted)), master_class)\
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24812
+Line       :                            and not KoGenieRules.class_may_cast(need_skill, master_class):
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24829
+Line       :    var saved: = KoGenieRules.encode(KoGenieRules._class_table_settings([111520, 111002], [111545], [111654,
+             0, 111654],
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24831
+Line       :    var loaded: Dictionary = KoGenieRules.decode(saved)[1]
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24832
+Line       :    var first: = KoGenieRules.fit_slots_to_class(loaded, 112, need_skill_of)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24833
+Line       :    var again: = KoGenieRules.fit_slots_to_class(loaded, 112, need_skill_of)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24834
+Line       :    var kept: = KoGenieRules.encode(KoGenieRules.decode(KoGenieRules.encode(loaded))[1]) == KoGenieRules.enco
+             de(loaded)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24837
+Line       :            and KoGenieRules._slots_text(loaded) == "112520,112002,0,0,0,0/112545,0,0,0/112654,0,112654,0,0,0,0,0,0,
+             0,0,0/500031/490014",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24838
+Line       :            KoGenieRules._slots_text(loaded))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24840
+Line       :    var elmorad: = KoGenieRules._class_table_settings([], [211545], [211654, 112654], 0, 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24842
+Line       :            KoGenieRules.fit_slots_to_class(elmorad, 212, need_skill_of)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24843
+Line       :            and KoGenieRules._slots_text(elmorad) == "0,0,0,0,0,0/212545,0,0,0/212654,212654,0,0,0,0,0,0,0,0,0,0/0/0
+             ",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24844
+Line       :            KoGenieRules._slots_text(elmorad))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24847
+Line       :    var unknown: = KoGenieRules._class_table_settings([], [], [111654], 0, 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24849
+Line       :            not KoGenieRules.class_may_cast(1116, 112) and KoGenieRules.class_may_cast(1126, 112)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24850
+Line       :            and not KoGenieRules.class_may_cast(1110, 112) and KoGenieRules.class_may_cast(1120, 112)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24851
+Line       :            and KoGenieRules.class_may_cast(0, 112)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24852
+Line       :            and not KoGenieRules.class_may_cast(2126, 112)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24853
+Line       :            and not KoGenieRules.fit_slots_to_class(unknown, 0, need_skill_of)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24974
+Line       :    scene.genie_settings = KoGenieRules._class_table_settings([103001], [], [103005], 0, 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24982
+Line       :            and KoGenieRules._slots_text(scene.genie_settings) == "110001,0,0,0,0,0/0,0,0,0/110005,0,0,0,0,0,0,0,0,0
+             ,0,0/0/0",
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 24983
+Line       :            KoGenieRules._slots_text(scene.genie_settings))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25004
+Line       :            GameData.item(KoGenieRules.SPIRIT_ITEM) != null and GameData.item(KoGenieRules.HAMMER_ITEM) != null
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25005
+Line       :            and not GameData.skill(KoGenieRules.SPIRIT_SKILL).is_empty())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25007
+Line       :    var window: = KoGenieWindow.create(1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25014
+Line       :    for index in KoGenieWindow.TAB_COUNT:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25017
+Line       :    for name: String in KoGenieWindow.SWITCHES:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25020
+Line       :    for name: String in KoGenieWindow.MOVEMENTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25023
+Line       :    for name: String in KoGenieWindow.SLIDERS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25026
+Line       :    for index in KoGenieRules.SUPPORT_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25030
+Line       :    for index in KoGenieRules.TARGET_SLOTS:
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25044
+Line       :            KoGenieWindow.TAB_COUNT == 6 and KoGenieWindow.TAB_TARGET == 5)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25048
+Line       :    window.set_settings(KoGenieRules.default_settings())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25051
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_ATTACK) == 0 and changes[0] == 1)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25054
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_RECOVERY) != 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25057
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_SKILLS_ONLY) == 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25062
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_SKILLS_ONLY) != 0
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25067
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_SKILLS_ONLY) == 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25072
+Line       :            int(window.settings["movement"]) == KoGenieRules.MOVEMENT_STAY and changes[0] == before + 1
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25077
+Line       :            int(window.settings["movement"]) == KoGenieRules.MOVEMENT_FOLLOW
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25083
+Line       :            int(window.settings["movement"]) == KoGenieRules.MOVEMENT_FOLLOW)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25086
+Line       :            int(window.settings["movement"]) == KoGenieRules.MOVEMENT_FREE
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25092
+Line       :            (int(window.settings["switches"]) & KoGenieRules.SWITCH_TARGETS) != 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25098
+Line       :            KoGenieWindow.TARGET_SEEN_COLOR != KoGenieWindow.TARGET_TICKED_COLOR
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25112
+Line       :            KoGenieRules.target_count(window.settings) == 0 and window._target_rows.is_empty())
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25114
+Line       :    _check("genie: bos satirin kutusu hicbir sey yapmaz", KoGenieRules.target_count(window.settings) == 0)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25117
+Line       :            int(window.settings["attack_range"]) == KoGenieRules.RANGE_MAX, str(window.settings["attack_range"]))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25124
+Line       :                    and (node as Label).text.begins_with(KoGenieWindow.RETIRED_OTHER_LINE))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25128
+Line       :            and KoGenieWindow.OTHER_TICKS == 7 and KoGenieRules.OTHER_ALL == 127)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25158
+Line       :            premium_icons_ok = (premium_icons_ok and KoGenieWindow.slot_icon(skill_id) != null
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25160
+Line       :                    and KoGenieWindow.slot_icon(skill_id) == GameData.item_icon(GameData.hotkey_icon_item(skill_id))
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25161
+Line       :                    and slot != null and slot.visible and slot.texture == KoGenieWindow.slot_icon(skill_id)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25169
+Line       :            KoGenieWindow.slot_icon(101001) == GameData.skill_icon(101001) and KoGenieWindow.slot_icon(101001) != nu
+             ll
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25170
+Line       :            and KoGenieWindow.slot_icon(504001) == GameData.skill_icon(504001) and KoGenieWindow.slot_icon(504001) !
+             = null
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25171
+Line       :            and KoGenieWindow.slot_icon(0) == null and KoGenieWindow.slot_icon(199999) == null)
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 25179
+Line       :            KoGenieRules.decode(KoGenieRules.encode(window.settings))[0])
+
+Path       : C:\Users\LENOVO\Desktop\ko1_original_clean\world\self_test.gd
+LineNumber : 34639
+Line       :            var genie: = "G" if int(scene._genie_skill_state(POTION, scene.my_id)) != KoGenieRules.SKILL_NO else "-"
+
+
+
+PS C:\Users\LENOVO>
