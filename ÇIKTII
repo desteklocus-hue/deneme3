@@ -1,0 +1,761 @@
+PS C:\WINDOWS\System32> $P = "C:\Users\test\Desktop\a\ko1_original_clean"
+PS C:\WINDOWS\System32>
+PS C:\WINDOWS\System32> Get-ChildItem $P -Recurse -File -Include *.gd |
+>> Select-String -Pattern 'WIZ_VERSION_CHECK|WIZ_GENDER_CHANGE|VERSION_CHECK|GENDER_CHANGE' -Context 10,15
+
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:186:               disconnected.emit()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:187:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:188:func _poll_connecting(delta: float) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:189:       _conn.poll()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:190:       match _conn.status():
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:191:               KoConnection.Status.CONNECTED:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:192:                       _connecting = false
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:193:                       if target == Target.GAME:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:194:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:195:
+> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:196:                               send(PacketWriter.new(Op.WIZ_VERSION_CHECK))
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:197:                       else:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:198:                               login_connected.emit()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:199:               KoConnection.Status.ERROR, KoConnection.Status.NONE:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:200:                       var refused: = target
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:201:                       _connecting = false
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:202:                       target = Target.NONE
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:203:                       _conn.close()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:204:                       connection_failed.emit(refused, ERR_CANT_CONNECT)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:205:               _:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:206:                       _connect_elapsed += delta
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:207:                       if _connect_elapsed >= CONNECT_TIMEOUT:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:208:                               var timed_out: = target
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:209:                               _connecting = false
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:210:                               target = Target.NONE
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:211:                               _conn.close()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:212:                               connection_failed.emit(timed_out, ERR_TIMEOUT)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:213:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:214:func _dispatch(payload: PackedByteArray) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:215:       if payload.is_empty():
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:216:               return
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:217:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:218:       var opcode: = payload[0]
+> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:219:       if opcode != Op.WIZ_COMPRESS_PACKET and opcode != Op.
+WIZ_CONTINOUS_PACKET and opcode != Op.WIZ_VERSION_CHECK:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:220:               TrackerBridge.observe_payload("GELEN", payload.dupli
+cate())
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:221:       var reader: = PacketReader.new(payload, 1)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:222:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:223:       match opcode:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:224:               Op.WIZ_COMPRESS_PACKET:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:225:                       _unpack_compressed(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:226:               Op.WIZ_CONTINOUS_PACKET:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:227:                       _unpack_batch(reader)
+> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:228:               Op.WIZ_VERSION_CHECK:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:229:                       _on_version_check(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:230:               _:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:231:                       var perf_start: = Time.get_ticks_usec() if KoPerfMo
+nitor.on else 0
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:232:                       packet.emit(opcode, reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:233:                       if perf_start != 0: KoPerfMonitor.net_done(KoPerfMo
+nitor.packet_section(opcode), perf_start)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:234:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:235:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:236:func _unpack_compressed(reader: PacketReader) -> void
+:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:237:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:238:
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:239:       var compressed_size: = reader.u16()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:240:       var original_size: = reader.u16()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:241:       reader.u32()
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:242:       var inflated: = Lzf.decompress(reader.bytes(compresse
+d_size), original_size)
+  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:243:       if inflated.is_empty():
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:78:const WIZ_ITEM_TRADE: = 33
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:79:const WIZ_TARGET_HP: = 34
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:80:const WIZ_ITEM_DROP: = 35
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:81:const WIZ_BUNDLE_OPEN_REQ: = 36
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:82:const WIZ_TRADE_NPC: = 37
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:83:const WIZ_ITEM_GET: = 38
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:84:const WIZ_ZONE_CHANGE: = 39
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:85:const WIZ_POINT_CHANGE: = 40
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:86:const WIZ_STATE_CHANGE: = 41
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:87:const WIZ_LOYALTY_CHANGE: = 42
+> C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:88:const WIZ_VERSION_CHECK: = 43
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:89:const WIZ_USERLOOK_CHANGE: = 45
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:90:const WIZ_NOTICE: = 46
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:91:const WIZ_PARTY: = 47
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:92:const WIZ_EXCHANGE: = 48
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:93:const WIZ_MAGIC_PROCESS: = 49
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:94:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:95:const WIZ_STEALTH: = 96
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:96:const WIZ_SKILLPT_CHANGE: = 50
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:97:const WIZ_OBJECT_EVENT: = 51
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:98:const WIZ_CLASS_CHANGE: = 52
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:99:const WIZ_CHAT_TARGET: = 53
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:100:const WIZ_CONCURRENTUSER: = 54
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:101:const WIZ_DATASAVE: = 55
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:102:const WIZ_DURATION: = 56
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:103:const WIZ_REPAIR_NPC: = 58
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:175:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:176:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:177:const WIZ_GM_PM_WATCH: = 132
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:178:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:179:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:180:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:181:const WIZ_EVENT_MODULE: = 133
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:182:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:183:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:184:
+> C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:185:const WIZ_GENDER_CHANGE: = 134
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:186:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:187:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:188:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:189:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:190:const WIZ_COMMANDER_MOUNT: = 136
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:191:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:192:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:193:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:194:const WIZ_EVENT_SCHEDULE: = 137
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:195:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:196:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:197:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:198:const WIZ_MAGIC_BAG: = 138
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:199:
+  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:200:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:755:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:756:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:757:var _pending_mall_buys: Array[int] = []
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:758:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:759:var _pending_open: PackedStringArray = []
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:760:var _inn_window: KoInnWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:761:var _clan_name_window: KoClanNameWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:762:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:763:var _name_change: KoNameChangeFlow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:764:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:765:var _gender_change_window: KoGenderChangeWindo
+w
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:766:var _gender_change_leaving: = false
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:767:var _warp_window: KoWarpWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:768:var _disguise_window: KoDisguiseWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:769:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:770:var _clan_handover_window: KoClanHandoverWindo
+w
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:771:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:772:var _warp_destination: = ""
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:773:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:774:var _item_boxes: Dictionary = {}
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:775:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:776:var _nameplates: Dictionary = {}
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:777:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:778:var _open_bundle_id: = 0
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:779:var _merchant_window: KoMerchantWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:780:var _merchant_buy_window: KoMerchantBuyWindow
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:781:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2033:      _name_change = KoNameChangeFlow.new()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2034:      _name_change.setup(Session.nation,
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2035:              func(window: KoWindow) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2036:                      _add_hud_window(window, USER_MOVE_HIDE, _c
+entered(screen, window)),
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2037:              func(text: String) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2038:                      _ask("", text, KoMessageBox.MB_OK),
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2039:              _return_to_character_select)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2040:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2041:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2042:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2043:      _gender_change_window = KoGenderChangeWindow
+.create(Session.nation)
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2044:      if _gender_change_window != null:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2045:              _gender_change_window.dresser = _dress_copy
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2046:              _gender_change_window.confirm_requested.con
+nect(send_gender_change_confirm)
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2047:              _add_hud_window(_gender_change_window, USER
+_MOVE_HIDE | SHOW_ME_ALONE,
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2048:                      _centered(screen, _gender_change_window))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2049:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2050:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2051:      _disguise_window = KoDisguiseWindow.create(S
+ession.nation)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2052:      if _disguise_window != null:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2053:              _disguise_window.monster_chosen.connect(_on
+_disguise_chosen)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2054:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2055:              _disguise_window.genie_monster_chosen.conne
+ct(_on_genie_disguise_chosen)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2056:              _disguise_window.visibility_changed.connect
+(_on_disguise_window_visibility)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2057:              _add_hud_window(_disguise_window, USER_MOVE
+_HIDE | SHOW_ME_ALONE,
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2058:                      _centered(screen, _disguise_window))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2059:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2060:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2061:      _clan_handover_window = KoClanHandoverWindow
+.create(Session.nation)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2062:      if _clan_handover_window != null:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2063:              _clan_handover_window.candidate_chosen.conn
+ect(_on_clan_handover_chosen)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6534:                              _market_bbs_window.show_child(_bbs_edit_w
+indow,
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6535:                                      _centered(_ui.design_size(), _bbs_edit_w
+indow))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6536:                              _bbs_edit_window.set_ui_visible(true)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6537:              "market_bbs_trade":
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6538:                      send_market_bbs_trade()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6539:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6540:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6541:              "option_exit":
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6542:                      _quit_game()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6543:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6544:              GENDER_CHANGE_LEAVE_BOX:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6545:                      _return_to_character_select()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6546:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6547:              CLAN_HANDOVER_BOX:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6548:                      _clan_handover_confirmed()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6549:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6550:              MAGIC_BAG_ACTIVATE_BOX:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6551:                      _magic_bag_activate_confirmed()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6552:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6553:              PREMIUM_COUPON_BOX:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6554:                      _premium_coupon_confirmed()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6555:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6556:              PREMIUM_CHAR_BOX:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6557:                      _premium_char_confirmed()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6558:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6559:func _on_message_box_cancelled(action: String
+) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9163:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9164:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9165:func _on_disconnected() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9166:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9167:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9168:      if _name_change != null and _name_change.lea
+ving:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9169:              _write("Ad degisimi: baglanti kapandi, kara
+kter secimine donuluyor.")
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9170:              _return_to_character_select()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9171:              return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9172:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9173:      if _gender_change_leaving:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9174:              _write("Gender Change: baglanti kapandi, ka
+rakter secimine donuluyor.")
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9175:              _return_to_character_select()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9176:              return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9177:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9178:      if Net.link_lost() and KoRelogin.allow(Sessi
+on.relogin_times, Time.get_ticks_msec()):
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9179:              _write("Baglanti surdurulemedi, otomatik ye
+niden giris: %s" % Session.selected_character)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9180:              _close_link_notice()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9181:              Session.relogin_started_ms = Time.get_ticks
+_msec()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9182:              Session.relogin_character = Session.selecte
+d_character
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9183:              _return_to_character_select()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9184:              return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9185:      in_world = false
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9186:      _write("Baglanti kapandi.")
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9187:      _ask("exit", GameData.text(IDS_CONNECTION_CL
+OSED), KoMessageBox.MB_OK)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9188:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9399:                                      _clear_target()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9400:              Op.WIZ_FRIEND_PROCESS:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9401:                      _recv_friend(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9402:              Op.WIZ_SERVER_CHANGE:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9403:                      _recv_server_change(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9404:              Op.WIZ_SHOPPING_MALL:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9405:                      _recv_shopping_mall(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9406:              Op.WIZ_NAME_CHANGE:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9407:                      if _name_change != null:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9408:                              _name_change.receive(reader)
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9409:              Op.WIZ_GENDER_CHANGE:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9410:                      _recv_gender_change(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9411:              Op.WIZ_COMMANDER_MOUNT:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9412:                      _recv_commander_mount(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9413:              Op.WIZ_MAGIC_BAG:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9414:                      _recv_magic_bag(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9415:              Op.WIZ_SYSTEM_LINE:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9416:                      _recv_system_line(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9417:              Op.WIZ_PREMIUM:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9418:                      _recv_premium(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9419:              Op.WIZ_AUTHORITY_CHANGE:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9420:                      _recv_authority_change(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9421:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9422:              Op.WIZ_DEBUG_STRING_PACKET:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9423:                      _system_message("DEBUG: " + reader.text2()
+, Color(1.0, 1.0, 0.0))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9424:              Op.WIZ_SEL_CHAR:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9425:                      _recv_character_select(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18941:                             "-" if _merchant_window.child_ui == null
+ else str(_merchant_window.child_ui.name),
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18942:                             "-" if _merchant_buy_window.child_ui ==
+null else str(_merchant_buy_window.child_ui.name)])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18943:             if not _whisper_windows.is_empty():
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18944:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18945:                     var talks: Array = []
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18946:                     for key in _whisper_order:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18947:                             var talk: KoWhisperWindow = _whisper_win
+dows[key]
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18948:                             talks.append("%s:%s%s" % [talk.target, "
+kutu" if talk.is_open() else "cubuk",
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18949:                                     "*" if talk.has_unread() else ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18950:                     _write("ACT pm: %s yaziyor=%s" % [str(tal
+ks), str(_whisper_typing())])
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18951:             if _gender_change_window != null and _gend
+er_change_window.visible:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18952:                     var preview: = _gender_change_window.prev
+iew.character
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18953:                     _write("ACT gender: secilen=%d yuz=%d sac
+=%d liste=%s bekliyor=%s onizleme=%d" % [
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18954:                             _gender_change_window.selected_race(), _
+gender_change_window.face, _gender_change_window.hair,
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18955:                             str(_gender_change_window.targets), str(
+_gender_change_window.waiting),
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18956:                             0 if preview == null else preview.look_i
+d])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18957:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18958:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18959:func _tick_target_name_test() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18960:     if _pending_target_name == "" or not in_wor
+ld:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18961:             return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18962:     for id: int in users:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18963:             if str(users[id].get("name", "")) == _pend
+ing_target_name and users[id].has("position"):
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18964:                     _target_select(id)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18965:                     if target_id == id:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18966:                             var there: Vector3 = users[id]["position
+"]
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18967:                             _write("Test hedefi: %s (id %d, %.1f m)"
+ % [_pending_target_name, id,
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18968:                                     Vector2(there.x - _position.x, there.z
+- _position.z).length()])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18969:                             _pending_target_name = ""
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18970:                     return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19779:                     _magic_bag_ask(KoMagicBagRules.open_reque
+st())
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19780:                     return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19781:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19782:             if index >= 0 and index < inventory.size()
+\
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19783:             and KoPremiumCouponRules.is_coupon(int(inv
+entory[index].get("id", 0))):
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19784:                     _premium_coupon_ask(KoPremiumCouponRules.
+open_request(int(inventory[index].get("id", 0))))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19785:                     return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19786:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19787:             if index >= 0 and index < inventory.size()
+\
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19788:             and KoGenderChangeRules.is_scroll(int(inve
+ntory[index].get("id", 0))):
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19789:                     if not _gender_change_leaving:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19790:                             send_gender_change_open()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19791:                     return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19792:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19793:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19794:             if index >= 0 and index < inventory.size()
+\
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19795:             and KoSelithItemRules.is_selith_item(int(i
+nventory[index].get("id", 0))):
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19796:                     _system_message(KoSelithItemRules.HINT, N
+OTICE_COLOR)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19797:                     return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19798:             var effect: = _usable_item_skill(index)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19799:             if effect > 0 and _hotkey_bar != null:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19800:                     var slot: = _hotkey_bar.first_free_slot()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19801:                     if slot >= 0:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19802:                             _hotkey_bar.set_skill(slot, effect)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19803:                             _on_hotkey_slots_changed()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19804:                             return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19805:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21705:                     _write("CIKIS savasta engellendi (kapanis
+), sayac=%.1f" % _exit_timer)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21706:             return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21707:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21708:     _quit_game()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21709:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21710:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21711:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21712:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21713:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21714:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21715:const GENDER_CHANGE_LEAVE_BOX: = "gender_cha
+nge_leave"
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21716:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21717:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21718:func send_gender_change_open() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21719:     Net.send(KoGenderChangeRules.open_request()
+)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21720:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21721:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21722:func send_gender_change_confirm(race: int, f
+ace: int, hair: int) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21723:     Net.send(KoGenderChangeRules.confirm_reques
+t(race, face, hair))
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21724:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21725:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21726:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21727:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21728:func _recv_gender_change(reader: PacketReade
+r) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21729:     var sub: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21730:     match sub:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21731:             KoGenderChangeRules.OPEN:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21732:                     var offer: = KoGenderChangeRules.read_ope
+n(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21733:                     var verdict: = int(offer["verdict"])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21734:                     _write("Gender Change: OPEN sonuc=%d irk=
+%d sinif=%d yuz=%d sac=%d hedefler=%s" % [verdict, offer["race"],
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21735:                             offer["class"], offer["face"], offer["ha
+ir"], str(offer["targets"])])
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21736:                     if KoGenderChangeRules.opens_window(verdi
+ct):
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21737:                             if _gender_change_window != null and not
+ _gender_change_leaving:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21738:                                     _gender_change_window.show_offer(offer)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21739:                             return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21740:                     _ask("", KoGenderChangeRules.refusal_text
+(verdict), KoMessageBox.MB_OK)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21741:             KoGenderChangeRules.FAILED:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21742:                     var result: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21743:                     _write("Gender Change: FAILED sonuc=%d" %
+ result)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21744:                     _ask("", KoGenderChangeRules.failure_text
+(result), KoMessageBox.MB_OK)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21745:             KoGenderChangeRules.CONFIRM:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21746:                     var verdict: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21747:                     _write("Gender Change: CONFIRM sonuc=%d"
+% verdict)
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21748:                     if _gender_change_window != null:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21749:                             _gender_change_window.answered()
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21750:                             _gender_change_window.close()
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21751:                     if verdict == KoGenderChangeRules.VERDICT
+_OK:
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21752:                             _gender_change_leaving = true
+> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21753:                             _ask(GENDER_CHANGE_LEAVE_BOX, KoGenderCh
+angeRules.TEXT_ACCEPTED, KoMessageBox.MB_OK)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21754:                             return
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21755:                     _ask("", KoGenderChangeRules.refusal_text
+(verdict), KoMessageBox.MB_OK)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21756:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21757:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21758:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21759:func send_commander_mount() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21760:     Net.send(KoCommanderMountRules.mount_reques
+t())
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21761:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21762:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21763:func _recv_system_line(reader: PacketReader)
+ -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21764:     var text: = KoSystemLineRules.read(reader)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21765:     if text != "":
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21766:             _system_message(text, NOTICE_COLOR)
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21767:
+  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21768:     if text == KoSystemLineRules.text_of(KoSyst
+emLineRules.LINE_OUT_OF_REACH):
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:7:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:8:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:9:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:10:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:11:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:12:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:13:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:14:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:15:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:16:
+> C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:17:const FORM_PATH: = "ui_us/co_gender_change_u
+s"
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:18:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:19:const MODEL_AREA: = "area_character"
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:20:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:21:const MIN_FONT_SIZE: = 8
+> C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:22:const FORM_FONT_SIZE_META: = "gender_change_
+form_font_size"
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:23:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:24:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:25:signal confirm_requested(race: int, face: in
+t, hair: int)
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:26:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:27:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:28:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:29:var dresser: Callable
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:30:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:31:var preview: KoInventoryModel
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:32:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:33:
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:34:var current_race: = 0
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:35:var current_class: = 0
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:36:var current_face: = 0
+  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:37:var current_hair: = 0
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:57:const TEXT_FAILED_OTHER: = "Please try aga
+in later."
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:58:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:59:const OWN_RACE_SUFFIX: = " (new look)"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:60:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:61:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:62:static func is_scroll(item_id: int) -> boo
+l:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:63:   return item_id == SCROLL_ITEM
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:64:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:65:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:66:static func open_request() -> PacketWriter
+:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:67:   var writer: = PacketWriter.new(Op.WIZ_GEN
+DER_CHANGE)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:68:   writer.u8(OPEN)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:69:   return writer
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:70:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:71:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:72:static func confirm_request(race: int, fac
+e: int, hair: int) -> PacketWriter:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:73:   var writer: = PacketWriter.new(Op.WIZ_GEN
+DER_CHANGE)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:74:   writer.u8(CONFIRM).u8(race).u8(face).u8(h
+air)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:75:   return writer
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:76:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:77:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:78:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:79:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:80:static func read_open(reader: PacketReader
+) -> Dictionary:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:81:   var verdict: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:82:   var race: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:83:   var character_class: = reader.u16()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:84:   var face: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:85:   var hair: = reader.u8()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:86:   var count: = mini(reader.u8(), MAX_TARGET
+S)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:87:   var targets: Array[int] = []
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:88:   for index in count:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:127:                  reason = TEXT_FAILED_NO_CHANGE
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:128:  return "%s %s" % [TEXT_FAILED, reason]
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:129:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:130:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:131:static func start_look(value: int, highes
+t: int) -> int:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:132:  return value if value >= 0 and value <=
+highest else 0
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:133:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:134:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:135:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:136:static func rules_table() -> String:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:137:  return "%d|%d|%d,%d,%d|%d,%d,%d,%d,%d,%d
+|%d|%d,%d|%d|%d,%d,%d" % [SCROLL_ITEM, Op.WIZ_GENDER_CHANGE, OPEN, CONFIRM,
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:138:          FAILED, VERDICT_OK, VERDICT_NO_SCROLL,
+VERDICT_NO_TARGET, VERDICT_BUSY, VERDICT_COOLDOWN, VERDICT_ERROR,
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:139:          MAX_TARGETS, KoCharacterCreateUi.MAX_FA
+CE, KoCharacterCreateUi.MAX_HAIR, COOLDOWN_SECONDS, COMMIT_STILL_IN_GAME,
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:140:          COMMIT_ERROR, COMMIT_NO_CHANGE]
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:11:const OPEN_MAGE: = "00 0C CB 00 01 01
+02 0D 0C"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:12:const OPEN_WARRIOR: = "00 0C C9 00 00
+02 03 0D 0B 0C"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:13:const OPEN_BARBARIAN: = "00 0B C9 00 0
+0 00 03 0C 0D 0B"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:14:const OPEN_PRIEST: = "00 02 68 00 01 0
+1 02 04 02"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:15:const OPEN_ARCH: = "00 01 65 00 00 00
+01 01"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:16:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:17:const OPEN_NO_OPTION: = "03 02 65 00 0
+0 00 00"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:18:const OPEN_COOLDOWN: = "05 0C CB 00 01
+ 01 00"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:19:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:20:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:21:const _SCENE_SOURCE: = "extends \"res:
+//scenes/ingame/ingame.gd\"\nvar sent: Array = []\nfunc _ready() -> void:\n\tpass\nfunc _process(_d: float) -> void:\n\
+tpass\nfunc send_gender_change_open() -> void:\n\tsent.append(\"open\")\nfunc send_gender_change_confirm(race: int, fac
+e: int, hair: int) -> void:\n\tsent.append(\"confirm %d %d %d\" % [race, face, hair])\n"
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:22:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:23:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:24:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:25:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:26:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:27:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:28:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:29:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:30:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:31:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:32:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:33:static func run(host: Node) -> Array:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:34:       var results: Array = []
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:35:       _rules(results)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:36:       _packets(results)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:137:      for race: int in [1, 2, 3, 4, 11, 12
+, 13]:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:138:              names_ok = names_ok and GameData.te
+xt(KoGenderChangeRules.race_text_id(race)).strip_edges() != ""
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:139:      results.append(["gender change: list
+edeki her irkin adi metin tablosunda", names_ok, ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:140:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:141:static func _sources(results: Array)
+-> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:142:      var ingame: = FileAccess.get_file_as
+_string(KoSelfTest.SRC_INGAME)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:143:      var charselect: = FileAccess.get_fil
+e_as_string("res://scenes/charselect/charselect.gd")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:144:      if ingame.is_empty() or charselect.i
+s_empty():
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:145:              return
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:146:      results.append(["gender change: inga
+me paketi isler, kabulde kopma secime dondurur, onizleme envanterin islevi",
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:147:              ingame.contains("\t\tOp.WIZ_GENDER_
+CHANGE:\n\t\t\t_recv_gender_change(reader)")
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:148:              and ingame.contains("\tif _gender_c
+hange_leaving:\n\t\t_write(\"Gender Change: baglanti kapandi")
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:149:              and ingame.contains("\t\t_gender_ch
+ange_window.dresser = _dress_copy\n")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:150:              and ingame.contains("\t\t_dress_cop
+y(character, my_race))\n"), ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:151:      results.append(["gender change: olus
+turma ekrani da ayni onizleme islevini kullanir (kopya yok)",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:152:              charselect.contains("\t_preview.sho
+w_look(_create_ui.race, _create_ui.face, _create_ui.hair)\n")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:153:              and not charselect.contains("_previ
+ew_race"), ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:154:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:155:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:156:static func _window(results: Array, h
+ost: Node) -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:157:      var window: = KoGenderChangeWindow.c
+reate(Op.NATION_ELMORAD)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:158:      results.append(["gender change: penc
+ere formu yuklenir", window != null, ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:159:      if window == null:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:160:              return
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:161:      host.add_child(window)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:162:      var nodes_ok: = true
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:163:      for node_id: String in ["btn_ok", "b
+tn_cancel", "btn_close", "btn_race_prev", "btn_race_next", "btn_face_prev",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:164:                      "btn_face_next", "btn_hair_prev",
+"btn_hair_next", "btn_target_0", "btn_target_1", "str_none",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:247:      scene.inventory = [{"id": 389010000}
+, {"id": KoGenderChangeRules.SCROLL_ITEM}]
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:248:      scene._on_inventory_right_clicked(Ko
+Inventory.AREA_BAG, 1)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:249:      var asked: Array = scene.sent.duplic
+ate()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:250:      scene.sent.clear()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:251:      scene._on_inventory_right_clicked(Ko
+Inventory.AREA_BAG, 0)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:252:      results.append(["gender change: cant
+adaki kagida sag tik pencereyi ister, baska esya istemez",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:253:              asked == ["open"] and not scene.sen
+t.has("open"), "%s %s" % [asked, scene.sent]])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:254:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:255:      var window: = KoGenderChangeWindow.c
+reate(Op.NATION_ELMORAD)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:256:      host.add_child(window)
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:257:      scene._gender_change_window = window
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:258:      window.confirm_requested.connect(sce
+ne.send_gender_change_confirm)
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:259:      scene._recv_gender_change(PacketRead
+er.new(_bytes("01 " + OPEN_MAGE)))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:260:      var opened: bool = window.visible an
+d window.targets == [13, 12]
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:261:      scene._recv_gender_change(PacketRead
+er.new(_bytes("01 " + OPEN_COOLDOWN)))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:262:      window._confirm()
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:263:      scene._recv_gender_change(PacketRead
+er.new(_bytes("02 00")))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:264:      results.append(["gender change: OPEN
+ pencereyi acar, OK paketi gider, CONFIRM 0 pencereyi kapatir ve oturum yolda",
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:265:              opened and scene.sent.has("confirm
+13 1 1") and not window.visible and scene._gender_change_leaving,
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:266:              str(scene.sent)])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:267:      scene.sent.clear()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:268:      scene._on_inventory_right_clicked(Ko
+Inventory.AREA_BAG, 1)
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:269:      scene._recv_gender_change(PacketRead
+er.new(_bytes("01 " + OPEN_MAGE)))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:270:      results.append(["gender change: yold
+ayken sag tik istemez, gelen pencere acilmaz",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:271:              scene.sent.is_empty() and not windo
+w.visible, str(scene.sent)])
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:272:      scene._recv_gender_change(PacketRead
+er.new(_bytes("03 05")))
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:273:      scene._recv_gender_change(PacketRead
+er.new(_bytes("03")))
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:274:      scene._recv_gender_change(PacketRead
+er.new(PackedByteArray()))
+> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:275:      scene._recv_gender_change(PacketRead
+er.new(_bytes("7F 00")))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:276:      results.append(["gender change: bozu
+k / bilinmeyen alt kod cokertmez", not window.visible, ""])
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:277:      window.queue_free()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:278:      scene.free()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:161:    _anvil_one_request_at_a_time()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:162:    _anvil_repeat_wait()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:163:    _item_glow_rules()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:164:    _upgrade_glow()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:165:    _item_upgrade_classes_twin()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:166:    _lowmid_enchant_scrolls()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:167:    _element_fx_1534()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:168:    _item_name_rules()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:169:    _new_name_rules()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:170:    _name_change_flow()
+> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:171:    _gender_change()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:172:    _clan_handover()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:173:    _buy_stall()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:174:    _buy_search()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:175:    _commander_mount()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:176:    _magic_bag()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:177:    _premium()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:178:    _pus_skill_icons_exist()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:179:    _character_list_shows_a_full_length_name()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:180:    _scroll_under_a_debuff_and_minutes_left()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:181:    _enchant_and_clan_scrolls()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:182:    _browser_light_defaults()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:183:    _draw_distance_is_original()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:184:    _hide_skill_fx_option()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:185:    _hide_skill_fx_draws()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:186:    _camera_zoom_out_and_mouse_look()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4197:           UiIndex.form_for(Op.NATION_KARUS, "name_change")
+.to_lower().ends_with("co_idchange_us")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4198:           and UiIndex.form_for(Op.NATION_KARUS, "name_chec
+k").to_lower().ends_with("co_id_check_us")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4199:           and UiIndex.form_for(Op.NATION_KARUS, "name_edit
+_box").to_lower().ends_with("co_id_us"))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4200:   var ingame: = FileAccess.get_file_as_string("res:
+//scenes/ingame/ingame.gd")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4201:   _check_source([SRC_INGAME], "ad degisimi: ingame
+paketi akisa verir, kabul edilmis ad degisiminde kopma secime dondurur",
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4202:           ingame.contains("\t\tOp.WIZ_NAME_CHANGE:\n\t\t\t
+if _name_change != null:\n\t\t\t\t_name_change.receive(reader)")
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4203:           and ingame.contains("\tif _name_change != null a
+nd _name_change.leaving:\n"))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4204:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4205:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4206:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4207:static func _gender_change() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4208:   var same_code: Array[String] = []
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4209:   var constants: Dictionary = (Op as Script).get_sc
+ript_constant_map()
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4210:   for name: String in constants:
+> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4211:           if name.begins_with("WIZ_") and typeof(constants
+[name]) == TYPE_INT and constants[name] == Op.WIZ_GENDER_CHANGE:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4212:                   same_code.append(name)
+> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4213:   _check("gender change: WIZ_GENDER_CHANGE 0x86, ba
+ska WIZ_ kodu bu degeri tasimaz",
+> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4214:           Op.WIZ_GENDER_CHANGE == 134 and same_code == ["W
+IZ_GENDER_CHANGE"], str(same_code))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4215:   for result: Array in KoGenderChangeSelfTest.run(_
+host):
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4216:           _check(str(result[0]), bool(result[1]), str(resu
+lt[2]))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4217:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4218:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4219:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4220:static func _clan_handover() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4221:   for result: Array in KoClanHandoverSelfTest.run(_
+host):
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4222:           _check(str(result[0]), bool(result[1]), str(resu
+lt[2]))
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4223:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4224:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4225:
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4226:static func _buy_stall() -> void :
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4227:   for result: Array in KoBuyStallSelfTest.run(_host
+):
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4228:           _check_result(result)
+  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4229:
+
+
+PS C:\WINDOWS\System32>
