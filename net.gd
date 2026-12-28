@@ -29,6 +29,17 @@ var _conn: = KoConnection.new()
 var _connecting: = false
 var _connect_elapsed: = 0.0
 
+# Son ag paketlerinin yalnizca opcode/boyut/zaman metaverisini tutar.
+var _net_trace: Array[Dictionary] = []
+const NET_TRACE_LIMIT: = 24
+
+func _trace_net(direction: String, payload: PackedByteArray) -> void:
+	if payload.is_empty():
+		return
+	_net_trace.append({"ms": Time.get_ticks_msec(), "dir": direction, "opcode": int(payload[0]), "bytes": payload.size()})
+	while _net_trace.size() > NET_TRACE_LIMIT:
+		_net_trace.pop_front()
+
 func connect_to_login(host: String = "") -> void :
 	_start_connection(Target.LOGIN, host if host != "" else Settings.server_host, 
 		Settings.LOGIN_PORT)
@@ -37,11 +48,13 @@ func connect_to_game(host: String, port: int = Settings.GAME_PORT) -> void :
 	_start_connection(Target.GAME, host, port)
 
 func disconnect_now() -> void :
+	print("NET_CLOSE_LOCAL target=", target, " status=", _conn.status(), " stall_ms=", _conn.stall_ms(), " lost=", _conn.lost(), " trace=", _net_trace)
 	_connecting = false
 	target = Target.NONE
 	_conn.close()
 
 func send(writer: PacketWriter) -> void :
+	_trace_net("OUT", writer.data)
 	TrackerBridge.observe_payload("GIDEN", writer.data.duplicate())
 	_conn.send_payload(writer.data)
 
@@ -54,6 +67,7 @@ func send_raw(payload: PackedByteArray) -> bool:
 		return false
 	if _conn.status() != KoConnection.Status.CONNECTED:
 		return false
+	_trace_net("OUT_RAW", payload)
 	TrackerBridge.observe_payload("GIDEN", payload.duplicate())
 	_conn.send_payload(payload)
 	return true
@@ -182,6 +196,7 @@ func _process(delta: float) -> void :
 			return
 
 	if _conn.status() != KoConnection.Status.CONNECTED:
+		print("NET_DISCONNECTED target=", target, " status=", _conn.status(), " stall_ms=", _conn.stall_ms(), " lost=", _conn.lost(), " pending=", _conn.pending_bytes(), " trace=", _net_trace)
 		target = Target.NONE
 		disconnected.emit()
 
@@ -214,6 +229,7 @@ func _poll_connecting(delta: float) -> void :
 func _dispatch(payload: PackedByteArray) -> void :
 	if payload.is_empty():
 		return
+	_trace_net("IN", payload)
 
 	var opcode: = payload[0]
 	if opcode != Op.WIZ_COMPRESS_PACKET and opcode != Op.WIZ_CONTINOUS_PACKET and opcode != Op.WIZ_VERSION_CHECK:
