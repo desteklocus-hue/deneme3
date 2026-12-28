@@ -1,761 +1,1358 @@
-PS C:\WINDOWS\System32> $P = "C:\Users\test\Desktop\a\ko1_original_clean"
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS C:\WINDOWS\System32> $ROOT = "$env:USERPROFILE\Desktop\index"
 PS C:\WINDOWS\System32>
-PS C:\WINDOWS\System32> Get-ChildItem $P -Recurse -File -Include *.gd |
->> Select-String -Pattern 'WIZ_VERSION_CHECK|WIZ_GENDER_CHANGE|VERSION_CHECK|GENDER_CHANGE' -Context 10,15
+PS C:\WINDOWS\System32> $P = "$ROOT\scenes\ingame\ingame.gd"
+PS C:\WINDOWS\System32> $R = "$ROOT\world\genie_rules.gd"
+PS C:\WINDOWS\System32>
+PS C:\WINDOWS\System32> Write-Host "`n===== GENIE DURUM YANITI =====" -ForegroundColor Cyan
 
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:186:               disconnected.emit()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:187:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:188:func _poll_connecting(delta: float) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:189:       _conn.poll()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:190:       match _conn.status():
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:191:               KoConnection.Status.CONNECTED:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:192:                       _connecting = false
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:193:                       if target == Target.GAME:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:194:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:195:
-> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:196:                               send(PacketWriter.new(Op.WIZ_VERSION_CHECK))
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:197:                       else:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:198:                               login_connected.emit()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:199:               KoConnection.Status.ERROR, KoConnection.Status.NONE:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:200:                       var refused: = target
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:201:                       _connecting = false
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:202:                       target = Target.NONE
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:203:                       _conn.close()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:204:                       connection_failed.emit(refused, ERR_CANT_CONNECT)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:205:               _:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:206:                       _connect_elapsed += delta
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:207:                       if _connect_elapsed >= CONNECT_TIMEOUT:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:208:                               var timed_out: = target
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:209:                               _connecting = false
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:210:                               target = Target.NONE
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:211:                               _conn.close()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:212:                               connection_failed.emit(timed_out, ERR_TIMEOUT)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:213:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:214:func _dispatch(payload: PackedByteArray) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:215:       if payload.is_empty():
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:216:               return
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:217:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:218:       var opcode: = payload[0]
-> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:219:       if opcode != Op.WIZ_COMPRESS_PACKET and opcode != Op.
-WIZ_CONTINOUS_PACKET and opcode != Op.WIZ_VERSION_CHECK:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:220:               TrackerBridge.observe_payload("GELEN", payload.dupli
-cate())
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:221:       var reader: = PacketReader.new(payload, 1)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:222:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:223:       match opcode:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:224:               Op.WIZ_COMPRESS_PACKET:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:225:                       _unpack_compressed(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:226:               Op.WIZ_CONTINOUS_PACKET:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:227:                       _unpack_batch(reader)
-> C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:228:               Op.WIZ_VERSION_CHECK:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:229:                       _on_version_check(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:230:               _:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:231:                       var perf_start: = Time.get_ticks_usec() if KoPerfMo
-nitor.on else 0
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:232:                       packet.emit(opcode, reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:233:                       if perf_start != 0: KoPerfMonitor.net_done(KoPerfMo
-nitor.packet_section(opcode), perf_start)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:234:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:235:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:236:func _unpack_compressed(reader: PacketReader) -> void
-:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:237:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:238:
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:239:       var compressed_size: = reader.u16()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:240:       var original_size: = reader.u16()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:241:       reader.u32()
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:242:       var inflated: = Lzf.decompress(reader.bytes(compresse
-d_size), original_size)
-  C:\Users\test\Desktop\a\ko1_original_clean\autoload\net.gd:243:       if inflated.is_empty():
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:78:const WIZ_ITEM_TRADE: = 33
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:79:const WIZ_TARGET_HP: = 34
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:80:const WIZ_ITEM_DROP: = 35
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:81:const WIZ_BUNDLE_OPEN_REQ: = 36
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:82:const WIZ_TRADE_NPC: = 37
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:83:const WIZ_ITEM_GET: = 38
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:84:const WIZ_ZONE_CHANGE: = 39
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:85:const WIZ_POINT_CHANGE: = 40
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:86:const WIZ_STATE_CHANGE: = 41
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:87:const WIZ_LOYALTY_CHANGE: = 42
-> C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:88:const WIZ_VERSION_CHECK: = 43
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:89:const WIZ_USERLOOK_CHANGE: = 45
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:90:const WIZ_NOTICE: = 46
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:91:const WIZ_PARTY: = 47
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:92:const WIZ_EXCHANGE: = 48
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:93:const WIZ_MAGIC_PROCESS: = 49
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:94:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:95:const WIZ_STEALTH: = 96
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:96:const WIZ_SKILLPT_CHANGE: = 50
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:97:const WIZ_OBJECT_EVENT: = 51
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:98:const WIZ_CLASS_CHANGE: = 52
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:99:const WIZ_CHAT_TARGET: = 53
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:100:const WIZ_CONCURRENTUSER: = 54
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:101:const WIZ_DATASAVE: = 55
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:102:const WIZ_DURATION: = 56
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:103:const WIZ_REPAIR_NPC: = 58
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:175:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:176:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:177:const WIZ_GM_PM_WATCH: = 132
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:178:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:179:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:180:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:181:const WIZ_EVENT_MODULE: = 133
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:182:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:183:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:184:
-> C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:185:const WIZ_GENDER_CHANGE: = 134
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:186:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:187:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:188:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:189:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:190:const WIZ_COMMANDER_MOUNT: = 136
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:191:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:192:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:193:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:194:const WIZ_EVENT_SCHEDULE: = 137
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:195:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:196:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:197:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:198:const WIZ_MAGIC_BAG: = 138
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:199:
-  C:\Users\test\Desktop\a\ko1_original_clean\net\opcodes.gd:200:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:755:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:756:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:757:var _pending_mall_buys: Array[int] = []
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:758:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:759:var _pending_open: PackedStringArray = []
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:760:var _inn_window: KoInnWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:761:var _clan_name_window: KoClanNameWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:762:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:763:var _name_change: KoNameChangeFlow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:764:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:765:var _gender_change_window: KoGenderChangeWindo
-w
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:766:var _gender_change_leaving: = false
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:767:var _warp_window: KoWarpWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:768:var _disguise_window: KoDisguiseWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:769:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:770:var _clan_handover_window: KoClanHandoverWindo
-w
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:771:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:772:var _warp_destination: = ""
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:773:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:774:var _item_boxes: Dictionary = {}
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:775:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:776:var _nameplates: Dictionary = {}
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:777:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:778:var _open_bundle_id: = 0
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:779:var _merchant_window: KoMerchantWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:780:var _merchant_buy_window: KoMerchantBuyWindow
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:781:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2033:      _name_change = KoNameChangeFlow.new()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2034:      _name_change.setup(Session.nation,
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2035:              func(window: KoWindow) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2036:                      _add_hud_window(window, USER_MOVE_HIDE, _c
-entered(screen, window)),
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2037:              func(text: String) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2038:                      _ask("", text, KoMessageBox.MB_OK),
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2039:              _return_to_character_select)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2040:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2041:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2042:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2043:      _gender_change_window = KoGenderChangeWindow
-.create(Session.nation)
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2044:      if _gender_change_window != null:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2045:              _gender_change_window.dresser = _dress_copy
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2046:              _gender_change_window.confirm_requested.con
-nect(send_gender_change_confirm)
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2047:              _add_hud_window(_gender_change_window, USER
-_MOVE_HIDE | SHOW_ME_ALONE,
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2048:                      _centered(screen, _gender_change_window))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2049:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2050:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2051:      _disguise_window = KoDisguiseWindow.create(S
-ession.nation)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2052:      if _disguise_window != null:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2053:              _disguise_window.monster_chosen.connect(_on
-_disguise_chosen)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2054:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2055:              _disguise_window.genie_monster_chosen.conne
-ct(_on_genie_disguise_chosen)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2056:              _disguise_window.visibility_changed.connect
-(_on_disguise_window_visibility)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2057:              _add_hud_window(_disguise_window, USER_MOVE
-_HIDE | SHOW_ME_ALONE,
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2058:                      _centered(screen, _disguise_window))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2059:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2060:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2061:      _clan_handover_window = KoClanHandoverWindow
-.create(Session.nation)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2062:      if _clan_handover_window != null:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:2063:              _clan_handover_window.candidate_chosen.conn
-ect(_on_clan_handover_chosen)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6534:                              _market_bbs_window.show_child(_bbs_edit_w
-indow,
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6535:                                      _centered(_ui.design_size(), _bbs_edit_w
-indow))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6536:                              _bbs_edit_window.set_ui_visible(true)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6537:              "market_bbs_trade":
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6538:                      send_market_bbs_trade()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6539:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6540:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6541:              "option_exit":
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6542:                      _quit_game()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6543:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6544:              GENDER_CHANGE_LEAVE_BOX:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6545:                      _return_to_character_select()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6546:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6547:              CLAN_HANDOVER_BOX:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6548:                      _clan_handover_confirmed()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6549:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6550:              MAGIC_BAG_ACTIVATE_BOX:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6551:                      _magic_bag_activate_confirmed()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6552:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6553:              PREMIUM_COUPON_BOX:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6554:                      _premium_coupon_confirmed()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6555:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6556:              PREMIUM_CHAR_BOX:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6557:                      _premium_char_confirmed()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6558:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:6559:func _on_message_box_cancelled(action: String
-) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9163:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9164:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9165:func _on_disconnected() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9166:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9167:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9168:      if _name_change != null and _name_change.lea
-ving:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9169:              _write("Ad degisimi: baglanti kapandi, kara
-kter secimine donuluyor.")
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9170:              _return_to_character_select()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9171:              return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9172:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9173:      if _gender_change_leaving:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9174:              _write("Gender Change: baglanti kapandi, ka
-rakter secimine donuluyor.")
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9175:              _return_to_character_select()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9176:              return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9177:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9178:      if Net.link_lost() and KoRelogin.allow(Sessi
-on.relogin_times, Time.get_ticks_msec()):
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9179:              _write("Baglanti surdurulemedi, otomatik ye
-niden giris: %s" % Session.selected_character)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9180:              _close_link_notice()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9181:              Session.relogin_started_ms = Time.get_ticks
-_msec()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9182:              Session.relogin_character = Session.selecte
-d_character
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9183:              _return_to_character_select()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9184:              return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9185:      in_world = false
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9186:      _write("Baglanti kapandi.")
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9187:      _ask("exit", GameData.text(IDS_CONNECTION_CL
-OSED), KoMessageBox.MB_OK)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9188:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9399:                                      _clear_target()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9400:              Op.WIZ_FRIEND_PROCESS:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9401:                      _recv_friend(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9402:              Op.WIZ_SERVER_CHANGE:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9403:                      _recv_server_change(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9404:              Op.WIZ_SHOPPING_MALL:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9405:                      _recv_shopping_mall(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9406:              Op.WIZ_NAME_CHANGE:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9407:                      if _name_change != null:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9408:                              _name_change.receive(reader)
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9409:              Op.WIZ_GENDER_CHANGE:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9410:                      _recv_gender_change(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9411:              Op.WIZ_COMMANDER_MOUNT:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9412:                      _recv_commander_mount(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9413:              Op.WIZ_MAGIC_BAG:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9414:                      _recv_magic_bag(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9415:              Op.WIZ_SYSTEM_LINE:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9416:                      _recv_system_line(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9417:              Op.WIZ_PREMIUM:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9418:                      _recv_premium(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9419:              Op.WIZ_AUTHORITY_CHANGE:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9420:                      _recv_authority_change(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9421:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9422:              Op.WIZ_DEBUG_STRING_PACKET:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9423:                      _system_message("DEBUG: " + reader.text2()
-, Color(1.0, 1.0, 0.0))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9424:              Op.WIZ_SEL_CHAR:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:9425:                      _recv_character_select(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18941:                             "-" if _merchant_window.child_ui == null
- else str(_merchant_window.child_ui.name),
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18942:                             "-" if _merchant_buy_window.child_ui ==
-null else str(_merchant_buy_window.child_ui.name)])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18943:             if not _whisper_windows.is_empty():
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18944:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18945:                     var talks: Array = []
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18946:                     for key in _whisper_order:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18947:                             var talk: KoWhisperWindow = _whisper_win
-dows[key]
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18948:                             talks.append("%s:%s%s" % [talk.target, "
-kutu" if talk.is_open() else "cubuk",
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18949:                                     "*" if talk.has_unread() else ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18950:                     _write("ACT pm: %s yaziyor=%s" % [str(tal
-ks), str(_whisper_typing())])
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18951:             if _gender_change_window != null and _gend
-er_change_window.visible:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18952:                     var preview: = _gender_change_window.prev
-iew.character
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18953:                     _write("ACT gender: secilen=%d yuz=%d sac
-=%d liste=%s bekliyor=%s onizleme=%d" % [
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18954:                             _gender_change_window.selected_race(), _
-gender_change_window.face, _gender_change_window.hair,
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18955:                             str(_gender_change_window.targets), str(
-_gender_change_window.waiting),
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18956:                             0 if preview == null else preview.look_i
-d])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18957:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18958:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18959:func _tick_target_name_test() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18960:     if _pending_target_name == "" or not in_wor
-ld:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18961:             return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18962:     for id: int in users:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18963:             if str(users[id].get("name", "")) == _pend
-ing_target_name and users[id].has("position"):
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18964:                     _target_select(id)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18965:                     if target_id == id:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18966:                             var there: Vector3 = users[id]["position
-"]
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18967:                             _write("Test hedefi: %s (id %d, %.1f m)"
- % [_pending_target_name, id,
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18968:                                     Vector2(there.x - _position.x, there.z
-- _position.z).length()])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18969:                             _pending_target_name = ""
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:18970:                     return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19779:                     _magic_bag_ask(KoMagicBagRules.open_reque
-st())
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19780:                     return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19781:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19782:             if index >= 0 and index < inventory.size()
-\
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19783:             and KoPremiumCouponRules.is_coupon(int(inv
-entory[index].get("id", 0))):
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19784:                     _premium_coupon_ask(KoPremiumCouponRules.
-open_request(int(inventory[index].get("id", 0))))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19785:                     return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19786:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19787:             if index >= 0 and index < inventory.size()
-\
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19788:             and KoGenderChangeRules.is_scroll(int(inve
-ntory[index].get("id", 0))):
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19789:                     if not _gender_change_leaving:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19790:                             send_gender_change_open()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19791:                     return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19792:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19793:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19794:             if index >= 0 and index < inventory.size()
-\
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19795:             and KoSelithItemRules.is_selith_item(int(i
-nventory[index].get("id", 0))):
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19796:                     _system_message(KoSelithItemRules.HINT, N
-OTICE_COLOR)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19797:                     return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19798:             var effect: = _usable_item_skill(index)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19799:             if effect > 0 and _hotkey_bar != null:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19800:                     var slot: = _hotkey_bar.first_free_slot()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19801:                     if slot >= 0:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19802:                             _hotkey_bar.set_skill(slot, effect)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19803:                             _on_hotkey_slots_changed()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19804:                             return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:19805:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21705:                     _write("CIKIS savasta engellendi (kapanis
-), sayac=%.1f" % _exit_timer)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21706:             return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21707:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21708:     _quit_game()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21709:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21710:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21711:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21712:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21713:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21714:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21715:const GENDER_CHANGE_LEAVE_BOX: = "gender_cha
-nge_leave"
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21716:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21717:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21718:func send_gender_change_open() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21719:     Net.send(KoGenderChangeRules.open_request()
-)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21720:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21721:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21722:func send_gender_change_confirm(race: int, f
-ace: int, hair: int) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21723:     Net.send(KoGenderChangeRules.confirm_reques
-t(race, face, hair))
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21724:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21725:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21726:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21727:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21728:func _recv_gender_change(reader: PacketReade
-r) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21729:     var sub: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21730:     match sub:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21731:             KoGenderChangeRules.OPEN:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21732:                     var offer: = KoGenderChangeRules.read_ope
-n(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21733:                     var verdict: = int(offer["verdict"])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21734:                     _write("Gender Change: OPEN sonuc=%d irk=
-%d sinif=%d yuz=%d sac=%d hedefler=%s" % [verdict, offer["race"],
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21735:                             offer["class"], offer["face"], offer["ha
-ir"], str(offer["targets"])])
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21736:                     if KoGenderChangeRules.opens_window(verdi
-ct):
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21737:                             if _gender_change_window != null and not
- _gender_change_leaving:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21738:                                     _gender_change_window.show_offer(offer)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21739:                             return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21740:                     _ask("", KoGenderChangeRules.refusal_text
-(verdict), KoMessageBox.MB_OK)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21741:             KoGenderChangeRules.FAILED:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21742:                     var result: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21743:                     _write("Gender Change: FAILED sonuc=%d" %
- result)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21744:                     _ask("", KoGenderChangeRules.failure_text
-(result), KoMessageBox.MB_OK)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21745:             KoGenderChangeRules.CONFIRM:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21746:                     var verdict: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21747:                     _write("Gender Change: CONFIRM sonuc=%d"
-% verdict)
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21748:                     if _gender_change_window != null:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21749:                             _gender_change_window.answered()
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21750:                             _gender_change_window.close()
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21751:                     if verdict == KoGenderChangeRules.VERDICT
-_OK:
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21752:                             _gender_change_leaving = true
-> C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21753:                             _ask(GENDER_CHANGE_LEAVE_BOX, KoGenderCh
-angeRules.TEXT_ACCEPTED, KoMessageBox.MB_OK)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21754:                             return
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21755:                     _ask("", KoGenderChangeRules.refusal_text
-(verdict), KoMessageBox.MB_OK)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21756:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21757:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21758:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21759:func send_commander_mount() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21760:     Net.send(KoCommanderMountRules.mount_reques
-t())
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21761:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21762:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21763:func _recv_system_line(reader: PacketReader)
- -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21764:     var text: = KoSystemLineRules.read(reader)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21765:     if text != "":
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21766:             _system_message(text, NOTICE_COLOR)
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21767:
-  C:\Users\test\Desktop\a\ko1_original_clean\scenes\ingame\ingame.gd:21768:     if text == KoSystemLineRules.text_of(KoSyst
-emLineRules.LINE_OUT_OF_REACH):
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:7:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:8:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:9:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:10:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:11:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:12:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:13:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:14:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:15:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:16:
-> C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:17:const FORM_PATH: = "ui_us/co_gender_change_u
-s"
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:18:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:19:const MODEL_AREA: = "area_character"
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:20:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:21:const MIN_FONT_SIZE: = 8
-> C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:22:const FORM_FONT_SIZE_META: = "gender_change_
-form_font_size"
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:23:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:24:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:25:signal confirm_requested(race: int, face: in
-t, hair: int)
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:26:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:27:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:28:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:29:var dresser: Callable
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:30:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:31:var preview: KoInventoryModel
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:32:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:33:
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:34:var current_race: = 0
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:35:var current_class: = 0
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:36:var current_face: = 0
-  C:\Users\test\Desktop\a\ko1_original_clean\ui\gender_change_window.gd:37:var current_hair: = 0
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:57:const TEXT_FAILED_OTHER: = "Please try aga
-in later."
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:58:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:59:const OWN_RACE_SUFFIX: = " (new look)"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:60:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:61:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:62:static func is_scroll(item_id: int) -> boo
+===== GENIE DURUM YANITI =====
+PS C:\WINDOWS\System32> Get-Content $P | Select-Object -Skip 23675 -First 100
+        var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
+        writer.u8(Op._66b647914a)
+        writer.u8(reason)
+        Net.send(writer)
+
+func _3123dc721e(reader: PacketReader) -> void :
+        var block: = PackedByteArray()
+        for _i in KoGenieRules._45eb84bf8d:
+                block.append(reader.u8())
+        _11bb96032f = KoGenieRules.decode(block)[1]
+        _4026690428 = -1.0
+        if _6ec97e2e58 != null:
+                _6ec97e2e58.set_settings(_11bb96032f)
+
+        _7d544ec012()
+
+
+
+
+
+func _7d544ec012() -> void :
+        if not KoGenieRules._c41f860378(_11bb96032f, my_class, _349766ec3f):
+                return
+        if _debug_skill:
+                print("GENIE yuvalar sinifa uydu: sinif ", my_class, " ", _11bb96032f)
+        _4026690428 = -1.0
+        if _6ec97e2e58 != null:
+                _6ec97e2e58.set_settings(_11bb96032f)
+        _5981ca9d1e()
+
+
+func _349766ec3f(skill_id: int) -> int:
+        var entry: = GameData.skill(skill_id)
+        return -1 if entry.is_empty() else int(entry.get("need_skill", 0))
+
+func _75cb40d249(reader: PacketReader) -> void :
+        var running: = reader.u8() != 0
+        var seconds: = reader.i32()
+        var refusal: = reader.u8()
+        var reason: = reader.u8()
+        var _e8e26c95da: = reader.u32()
+
+        var was_running: = _9e05573b4f
+        _66bd7bf5ac(_e8e26c95da if running else 0)
+        running = _9e05573b4f
+        if _debug_skill:
+                print("GENIE durum: calisiyor ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason)
+        _b2345a79fe = seconds
+        _30601eafe2 = _now()
+
+        if refusal != KoGenieRules._92777467f4 and refusal != KoGenieRules._a77eac3bf9:
+                _system_message(_267136e3c5(refusal), NOTICE_COLOR)
+        elif running and not was_running:
+                _e284704c9f(_position)
+                _d9de28554b = party_members.size() >= 2
+                _7ee5976f2e.clear()
+                _7fabd727ee.clear()
+                _6f52ea25e7.clear()
+                _8386ca5064.clear()
+                _cacc5b2493.clear()
+                _f87e893bd7.clear()
+                _ee7744158e.clear()
+                _d2e0affade.clear()
+                _cc04d07192 = 0.0
+                _e8a0379b77 = 0.0
+                _system_message(GameData.text(_acbc92efd9), NOTICE_COLOR)
+        elif not running and was_running:
+                _system_message(GameData.text(_6bd8fea8cf(reason)), NOTICE_COLOR)
+
+                var stopped: = KoGenieRules._ba95a2e71c(_34b060d299, _now())
+                _34b060d299 = stopped[0]
+                if not (stopped[1] as Array).is_empty():
+                        _4c97c68599(KoGenieRules._62d80636ff, int(stopped[1][0]), float(stopped[1][1]), reason)
+
+                if not dead:
+                        if _target_or_pos_move:
+                                _command_move_stop()
+                        if attacking:
+                                _stop_auto_attack()
+
+        _227398e3f3(my_id)
+        _d517ea2d0d()
+
+
+
+
+func _66bd7bf5ac(_e8e26c95da: int) -> void :
+        if _e8e26c95da == _04c94f9542:
+                return
+        _04c94f9542 = _e8e26c95da
+        _563979002e = 0
+
+
+
+func _267136e3c5(refusal: int) -> String:
+        match refusal:
+                KoGenieRules._55093fd449, KoGenieRules._08477df58a:
+                        return GameData.text(_3d354633d2)
+                KoGenieRules._1fdb407b24:
+                        return GameData.text(_25a1052e7d)
+PS C:\WINDOWS\System32>
+PS C:\WINDOWS\System32> Write-Host "`n===== GENIE PREMIUM KURALLARI =====" -ForegroundColor Cyan
+
+===== GENIE PREMIUM KURALLARI =====
+PS C:\WINDOWS\System32> Select-String -Path $R -Pattern 'premium|refus|allowed|func ' -Context 2,4
+
+  C:\Users\test\Desktop\index\world\genie_rules.gd:72:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:73:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:74:static func _a832c6439c(value: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:75:  var mixed: = value & 4294967295
+  C:\Users\test\Desktop\index\world\genie_rules.gd:76:  for _round in 2:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:77:          mixed ^= mixed >> 16
+  C:\Users\test\Desktop\index\world\genie_rules.gd:78:          mixed = (mixed * _6d3e910d45) & 4294967295
+  C:\Users\test\Desktop\index\world\genie_rules.gd:80:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:81:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:82:static func _f1f639f9e0(salt: int, _e8e26c95da: int, work: int) -
+> PackedInt64Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:83:  return PackedInt64Array([salt & 4294967295, (_e8e26c95da ^ _a832
+c6439c(salt ^ _c38c026d2a)) & 4294967295,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:84:          (work ^ _a832c6439c(salt ^ _4a382994bb)) & 4294967295])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:85:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:86:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:87:static func _e2a72ca7ca(work: int, act: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:88:  return (work & 65535) | (1 << act) | (mini((work >> 16) + 1, _1b
+c082325f) << 16)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:89:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:90:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:91:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:92:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:93:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:94:static func _ad41137c28(in_bag: int, stackable: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:95:  if in_bag <= 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:96:          return 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:97:  return in_bag if stackable else _89ca8d82c4 + 1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:98:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:99:static func _de2a35ffa6(character_class: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:100: return character_class % 100 >= _d31ae49184
+  C:\Users\test\Desktop\index\world\genie_rules.gd:101:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:102:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:103:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:105:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:106:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:107:static func _d90b3820b4(zone: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:108: if zone >= 101 and zone <= 111:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:109:         return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:110: return not KoPkMapRules.is_pk_map(zone) and zone != 48 and not
+KoForgottenTempleShared.is_temple_zone(zone) and zone != 30
+  C:\Users\test\Desktop\index\world\genie_rules.gd:111:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:112:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:113:static func _3de5870037(running: bool, level: int, character_cla
+ss: int, dead: bool, busy: bool,
+> C:\Users\test\Desktop\index\world\genie_rules.gd:114:         zone_allowed: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:115: if running:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:116:         return _a77eac3bf9
+  C:\Users\test\Desktop\index\world\genie_rules.gd:117: if level < MIN_LEVEL:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:118:         return _55093fd449
+  C:\Users\test\Desktop\index\world\genie_rules.gd:123: if busy:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:124:         return _e296ead4fc
+> C:\Users\test\Desktop\index\world\genie_rules.gd:125: if not zone_allowed:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:126:         return _1fdb407b24
+  C:\Users\test\Desktop\index\world\genie_rules.gd:127: return _92777467f4
+  C:\Users\test\Desktop\index\world\genie_rules.gd:128:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:129:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:130:static func _9bf813f8f8(level: int, character_class: int) -> boo
 l:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:63:   return item_id == SCROLL_ITEM
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:64:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:65:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:66:static func open_request() -> PacketWriter
+  C:\Users\test\Desktop\index\world\genie_rules.gd:131: return level >= MIN_LEVEL and _de2a35ffa6(character_class)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:132:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:133:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:134:static func _d742156d72(seconds_left: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:135: if seconds_left <= 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:136:         return 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:137: return (seconds_left + _6bbecb3a97 - 1) / _6bbecb3a97
+  C:\Users\test\Desktop\index\world\genie_rules.gd:138:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:140:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:141:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:142:static func _b5b0eee9d1(running: bool, ticked: bool, durability:
+ int, max_durability: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:143:         has_hammer: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:144: return running and ticked and has_hammer and max_durability > 0
+ and durability < max_durability\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:145: and durability * 100 <= max_durability * _25a80998e6
+  C:\Users\test\Desktop\index\world\genie_rules.gd:146:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:208:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:209:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:210:static func _50cbee5915(value: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:211: return value if value == _579d65c842 or value == _d27405b20a el
+se _a824dcd806
+  C:\Users\test\Desktop\index\world\genie_rules.gd:212:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:213:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:214:static func walks(movement: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:215: return movement != _579d65c842
+  C:\Users\test\Desktop\index\world\genie_rules.gd:216:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:217:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:218:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:219:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:220:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:221:static func _c986e48920(attack_on: bool, movement: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:222: return walks(movement) and (attack_on or movement == _d27405b20
+a)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:223:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:224:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:225:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:226:static func _8a508f5557(running: bool, movement: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:227: return running and movement == _579d65c842
+  C:\Users\test\Desktop\index\world\genie_rules.gd:228:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:229:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:230:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:231:static func _cf37bf9a11(current: int, which: int, on: bool) -> i
+nt:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:232: if on:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:233:         return which
+  C:\Users\test\Desktop\index\world\genie_rules.gd:234: return _a824dcd806 if current == which else current
+  C:\Users\test\Desktop\index\world\genie_rules.gd:235:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:236:static func _93ec136152(count: int, value: Variant) -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:237: var list: = []
+  C:\Users\test\Desktop\index\world\genie_rules.gd:238: list.resize(count)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:239: list.fill(value)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:240: return list
+  C:\Users\test\Desktop\index\world\genie_rules.gd:242:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:243:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:244:static func _6e8ff0de3c() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:245: return {
+  C:\Users\test\Desktop\index\world\genie_rules.gd:246:         "switches": 0, "others": 0,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:247:         "recover_percent": _32f67fc790,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:248:         "hp_potion_percent": _a4c876ca43, "mp_potion_percent": _9a126e
+ce57,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:263:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:264:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:265:static func _4b943dddf1(name: String) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:266: var kept: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:267: for index in range(name.length()):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:268:         var code: = name.unicode_at(index)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:269:         if code == 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:278:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:279:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:280:static func _7b84a947a5(first: String, second: String) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:281: return first.to_lower() == second.to_lower()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:282:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:283:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:284:static func target_index(settings: Dictionary, name: String) ->
+int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:285: var clean: = _4b943dddf1(name)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:286: if clean.is_empty():
+  C:\Users\test\Desktop\index\world\genie_rules.gd:287:         return -1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:288: var targets: Array = settings["targets"]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:292: return -1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:293:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:294:static func _a66c633196(settings: Dictionary) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:295: var count: = 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:296: for name: String in settings["targets"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:297:         if not name.is_empty():
+  C:\Users\test\Desktop\index\world\genie_rules.gd:298:                 count += 1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:300:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:301:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:302:static func _603f62c9b9(settings: Dictionary) -> void :
+  C:\Users\test\Desktop\index\world\genie_rules.gd:303: var kept: = []
+  C:\Users\test\Desktop\index\world\genie_rules.gd:304: var targets: Array = settings["targets"]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:305: for index in range(mini(targets.size(), _29a0256487)):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:306:         var clean: = _4b943dddf1(String(targets[index]))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:325:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:326:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:327:static func _ddb0f3b70e(settings: Dictionary, name: String) -> i
+nt:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:328: var clean: = _4b943dddf1(name)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:329: if clean.is_empty():
+  C:\Users\test\Desktop\index\world\genie_rules.gd:330:         return _46d1835b56
+  C:\Users\test\Desktop\index\world\genie_rules.gd:331:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:347:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:348:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:349:static func _2565a7ec42(settings: Dictionary, in_sight: Array, b
+oss_names: Array) -> Array[String]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:350: var rows: Array[String] = []
+  C:\Users\test\Desktop\index\world\genie_rules.gd:351: for name: String in settings["targets"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:352:         if not name.is_empty() and ( not _5e596e984f(boss_names, name)
+ or _5e596e984f(in_sight, name)):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:353:                 rows.append(name)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:360:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:361:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:362:static func _5e596e984f(names: Array, name: String) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:363: for other in names:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:364:         var clean: = _4b943dddf1(str(other))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:365:         if not clean.is_empty() and _7b84a947a5(clean, name):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:366:                 return true
+  C:\Users\test\Desktop\index\world\genie_rules.gd:368:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:369:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:370:static func sanitize(settings: Dictionary) -> void :
+  C:\Users\test\Desktop\index\world\genie_rules.gd:371: settings["switches"] = int(settings["switches"]) & _c0c80513ef
+  C:\Users\test\Desktop\index\world\genie_rules.gd:372: settings["others"] = int(settings["others"]) & _122c97131a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:373: settings["recover_percent"] = clampi(int(settings["recover_perc
+ent"]), 0, PERCENT_MAX)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:374: settings["hp_potion_percent"] = clampi(int(settings["hp_potion_
+percent"]), 0, PERCENT_MAX)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:385:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:386:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:387:static func encode(settings: Dictionary) -> PackedByteArray:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:388: var out: = PackedByteArray()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:389: out.resize(_45eb84bf8d)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:390: out[0] = _f684222d55
+  C:\Users\test\Desktop\index\world\genie_rules.gd:391: out[1] = int(settings["switches"]) & 255
+  C:\Users\test\Desktop\index\world\genie_rules.gd:419:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:420:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:421:static func decode(block: PackedByteArray) -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:422: var settings: = _6e8ff0de3c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:423: if block.size() != _45eb84bf8d or block[0] != _f684222d55:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:424:         return [false, settings]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:425:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:489:const BUFF_WEAPON_AC: = 14
+  C:\Users\test\Desktop\index\world\genie_rules.gd:490:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:491:static func _e41eda9c07(buff_type: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:492: return buff_type == BUFF_MAX_HP or buff_type == BUFF_AC or buff
+_type == BUFF_ATTACK\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:493: or buff_type == BUFF_SPEED or buff_type == BUFF_ABILITY or buff
+_type == _1284a1dacc\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:494: or buff_type == BUFF_WEAPON_DAMAGE or buff_type == BUFF_WEAPON_
+AC
+  C:\Users\test\Desktop\index\world\genie_rules.gd:495:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:496:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:497:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:498:static func _34b6a7c677(moral: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:499: return moral != _eeb04772b1 and moral != _b8f289675a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:500:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:501:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:502:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:503:static func _fb32cb4f87(effect_on: bool, scroll_suspended: bool)
+ -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:504: return effect_on or scroll_suspended
+  C:\Users\test\Desktop\index\world\genie_rules.gd:505:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:506:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:507:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:508:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:509:static func _9ff0a12bc4(item_skill: bool, recovery_item: bool, d
+irect_type: int, first_amount: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:510:         lasting_amount: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:511: if direct_type != 1:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:512:         return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:513: return recovery_item if item_skill else (first_amount > 0 or la
+sting_amount > 0)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:515:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:516:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:517:static func _ebc693a9c2(health_needed: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:518: return health_needed > 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:519:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:520:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:521:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:522:static func _b44bf7f604(moral: int, is_self: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:523: return moral != _9458ec011e if is_self else moral != _eeb04772b
+1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:524:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:525:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:526:static func _b3c0e37ff4(value: int, maximum: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:527: return PERCENT_MAX if maximum <= 0 else clampi(value * 100 / ma
+ximum, 0, PERCENT_MAX)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:528:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:529:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:530:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:531:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:532:static func _0915971ff1(value: int, maximum: int, set_percent: i
+nt) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:533: return value < maximum and _b3c0e37ff4(value, maximum) <= set_p
+ercent
+  C:\Users\test\Desktop\index\world\genie_rules.gd:534:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:535:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:536:static func _3375e6eec6(health: int, max_health: int, recover_pe
+rcent: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:537: return _0915971ff1(health, max_health, recover_percent)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:538:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:539:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:540:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:541:static func _005eb0b82e(moral: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:542: return moral == _b8f289675a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:543:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:544:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:545:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:549:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:550:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:551:static func _a10a1e2cc7(kind: int, item_skill: bool, type1: int,
+ type2: int, moral: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:552:         heals_health: bool, restores_mana: bool, costs_health: bool, b
+uff_type: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:553: var friendly: = moral == _eeb04772b1 or moral == _21881e9c17 or
+ moral == _9458ec011e\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:554: or moral == _575c98b247
+  C:\Users\test\Desktop\index\world\genie_rules.gd:555: match kind:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:585:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:586:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:587:static func _efc3e81a64(need_skill: int, character_class: int) -
+> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:588: return need_skill == 0 or KoSkillRules.class_owns_skill(need_sk
+ill, character_class)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:589:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:590:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:591:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:592:static func _c41f860378(settings: Dictionary, character_class: i
+nt, need_skill_of: Callable) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:593: var changed: = false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:594: for key: String in _83671205b5:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:595:         var value = settings[key]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:596:         if value is Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:642:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:643:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:644:static func _6cce75b760(usable: bool, wait_seconds: float) -> in
+t:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:645: if not usable:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:646:         return _302a3a3ee4
+  C:\Users\test\Desktop\index\world\genie_rules.gd:647: if wait_seconds <= 0.0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:648:         return _45f8fb5ba4
+  C:\Users\test\Desktop\index\world\genie_rules.gd:656:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:657:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:658:static func _c9a2073245(state: int, answer_awaited: bool) -> int
 :
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:67:   var writer: = PacketWriter.new(Op.WIZ_GEN
-DER_CHANGE)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:68:   writer.u8(OPEN)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:69:   return writer
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:70:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:71:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:72:static func confirm_request(race: int, fac
-e: int, hair: int) -> PacketWriter:
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:73:   var writer: = PacketWriter.new(Op.WIZ_GEN
-DER_CHANGE)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:74:   writer.u8(CONFIRM).u8(race).u8(face).u8(h
-air)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:75:   return writer
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:76:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:77:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:78:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:79:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:80:static func read_open(reader: PacketReader
-) -> Dictionary:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:81:   var verdict: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:82:   var race: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:83:   var character_class: = reader.u16()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:84:   var face: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:85:   var hair: = reader.u8()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:86:   var count: = mini(reader.u8(), MAX_TARGET
-S)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:87:   var targets: Array[int] = []
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:88:   for index in count:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:127:                  reason = TEXT_FAILED_NO_CHANGE
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:128:  return "%s %s" % [TEXT_FAILED, reason]
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:129:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:130:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:131:static func start_look(value: int, highes
-t: int) -> int:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:132:  return value if value >= 0 and value <=
-highest else 0
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:133:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:134:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:135:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:136:static func rules_table() -> String:
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:137:  return "%d|%d|%d,%d,%d|%d,%d,%d,%d,%d,%d
-|%d|%d,%d|%d|%d,%d,%d" % [SCROLL_ITEM, Op.WIZ_GENDER_CHANGE, OPEN, CONFIRM,
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:138:          FAILED, VERDICT_OK, VERDICT_NO_SCROLL,
-VERDICT_NO_TARGET, VERDICT_BUSY, VERDICT_COOLDOWN, VERDICT_ERROR,
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:139:          MAX_TARGETS, KoCharacterCreateUi.MAX_FA
-CE, KoCharacterCreateUi.MAX_HAIR, COOLDOWN_SECONDS, COMMIT_STILL_IN_GAME,
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_rules.gd:140:          COMMIT_ERROR, COMMIT_NO_CHANGE]
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:11:const OPEN_MAGE: = "00 0C CB 00 01 01
-02 0D 0C"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:12:const OPEN_WARRIOR: = "00 0C C9 00 00
-02 03 0D 0B 0C"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:13:const OPEN_BARBARIAN: = "00 0B C9 00 0
-0 00 03 0C 0D 0B"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:14:const OPEN_PRIEST: = "00 02 68 00 01 0
-1 02 04 02"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:15:const OPEN_ARCH: = "00 01 65 00 00 00
-01 01"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:16:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:17:const OPEN_NO_OPTION: = "03 02 65 00 0
-0 00 00"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:18:const OPEN_COOLDOWN: = "05 0C CB 00 01
- 01 00"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:19:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:20:
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:21:const _SCENE_SOURCE: = "extends \"res:
-//scenes/ingame/ingame.gd\"\nvar sent: Array = []\nfunc _ready() -> void:\n\tpass\nfunc _process(_d: float) -> void:\n\
-tpass\nfunc send_gender_change_open() -> void:\n\tsent.append(\"open\")\nfunc send_gender_change_confirm(race: int, fac
-e: int, hair: int) -> void:\n\tsent.append(\"confirm %d %d %d\" % [race, face, hair])\n"
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:22:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:23:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:24:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:25:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:26:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:27:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:28:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:29:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:30:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:31:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:32:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:33:static func run(host: Node) -> Array:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:34:       var results: Array = []
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:35:       _rules(results)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:36:       _packets(results)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:137:      for race: int in [1, 2, 3, 4, 11, 12
-, 13]:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:138:              names_ok = names_ok and GameData.te
-xt(KoGenderChangeRules.race_text_id(race)).strip_edges() != ""
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:139:      results.append(["gender change: list
-edeki her irkin adi metin tablosunda", names_ok, ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:140:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:141:static func _sources(results: Array)
--> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:142:      var ingame: = FileAccess.get_file_as
-_string(KoSelfTest.SRC_INGAME)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:143:      var charselect: = FileAccess.get_fil
-e_as_string("res://scenes/charselect/charselect.gd")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:144:      if ingame.is_empty() or charselect.i
-s_empty():
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:145:              return
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:146:      results.append(["gender change: inga
-me paketi isler, kabulde kopma secime dondurur, onizleme envanterin islevi",
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:147:              ingame.contains("\t\tOp.WIZ_GENDER_
-CHANGE:\n\t\t\t_recv_gender_change(reader)")
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:148:              and ingame.contains("\tif _gender_c
-hange_leaving:\n\t\t_write(\"Gender Change: baglanti kapandi")
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:149:              and ingame.contains("\t\t_gender_ch
-ange_window.dresser = _dress_copy\n")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:150:              and ingame.contains("\t\t_dress_cop
-y(character, my_race))\n"), ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:151:      results.append(["gender change: olus
-turma ekrani da ayni onizleme islevini kullanir (kopya yok)",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:152:              charselect.contains("\t_preview.sho
-w_look(_create_ui.race, _create_ui.face, _create_ui.hair)\n")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:153:              and not charselect.contains("_previ
-ew_race"), ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:154:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:155:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:156:static func _window(results: Array, h
-ost: Node) -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:157:      var window: = KoGenderChangeWindow.c
-reate(Op.NATION_ELMORAD)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:158:      results.append(["gender change: penc
-ere formu yuklenir", window != null, ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:159:      if window == null:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:160:              return
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:161:      host.add_child(window)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:162:      var nodes_ok: = true
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:163:      for node_id: String in ["btn_ok", "b
-tn_cancel", "btn_close", "btn_race_prev", "btn_race_next", "btn_face_prev",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:164:                      "btn_face_next", "btn_hair_prev",
-"btn_hair_next", "btn_target_0", "btn_target_1", "str_none",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:247:      scene.inventory = [{"id": 389010000}
-, {"id": KoGenderChangeRules.SCROLL_ITEM}]
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:248:      scene._on_inventory_right_clicked(Ko
-Inventory.AREA_BAG, 1)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:249:      var asked: Array = scene.sent.duplic
-ate()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:250:      scene.sent.clear()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:251:      scene._on_inventory_right_clicked(Ko
-Inventory.AREA_BAG, 0)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:252:      results.append(["gender change: cant
-adaki kagida sag tik pencereyi ister, baska esya istemez",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:253:              asked == ["open"] and not scene.sen
-t.has("open"), "%s %s" % [asked, scene.sent]])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:254:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:255:      var window: = KoGenderChangeWindow.c
-reate(Op.NATION_ELMORAD)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:256:      host.add_child(window)
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:257:      scene._gender_change_window = window
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:258:      window.confirm_requested.connect(sce
-ne.send_gender_change_confirm)
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:259:      scene._recv_gender_change(PacketRead
-er.new(_bytes("01 " + OPEN_MAGE)))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:260:      var opened: bool = window.visible an
-d window.targets == [13, 12]
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:261:      scene._recv_gender_change(PacketRead
-er.new(_bytes("01 " + OPEN_COOLDOWN)))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:262:      window._confirm()
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:263:      scene._recv_gender_change(PacketRead
-er.new(_bytes("02 00")))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:264:      results.append(["gender change: OPEN
- pencereyi acar, OK paketi gider, CONFIRM 0 pencereyi kapatir ve oturum yolda",
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:265:              opened and scene.sent.has("confirm
-13 1 1") and not window.visible and scene._gender_change_leaving,
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:266:              str(scene.sent)])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:267:      scene.sent.clear()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:268:      scene._on_inventory_right_clicked(Ko
-Inventory.AREA_BAG, 1)
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:269:      scene._recv_gender_change(PacketRead
-er.new(_bytes("01 " + OPEN_MAGE)))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:270:      results.append(["gender change: yold
-ayken sag tik istemez, gelen pencere acilmaz",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:271:              scene.sent.is_empty() and not windo
-w.visible, str(scene.sent)])
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:272:      scene._recv_gender_change(PacketRead
-er.new(_bytes("03 05")))
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:273:      scene._recv_gender_change(PacketRead
-er.new(_bytes("03")))
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:274:      scene._recv_gender_change(PacketRead
-er.new(PackedByteArray()))
-> C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:275:      scene._recv_gender_change(PacketRead
-er.new(_bytes("7F 00")))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:276:      results.append(["gender change: bozu
-k / bilinmeyen alt kod cokertmez", not window.visible, ""])
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:277:      window.queue_free()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\gender_change_self_test.gd:278:      scene.free()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:161:    _anvil_one_request_at_a_time()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:162:    _anvil_repeat_wait()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:163:    _item_glow_rules()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:164:    _upgrade_glow()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:165:    _item_upgrade_classes_twin()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:166:    _lowmid_enchant_scrolls()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:167:    _element_fx_1534()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:168:    _item_name_rules()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:169:    _new_name_rules()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:170:    _name_change_flow()
-> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:171:    _gender_change()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:172:    _clan_handover()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:173:    _buy_stall()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:174:    _buy_search()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:175:    _commander_mount()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:176:    _magic_bag()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:177:    _premium()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:178:    _pus_skill_icons_exist()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:179:    _character_list_shows_a_full_length_name()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:180:    _scroll_under_a_debuff_and_minutes_left()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:181:    _enchant_and_clan_scrolls()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:182:    _browser_light_defaults()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:183:    _draw_distance_is_original()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:184:    _hide_skill_fx_option()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:185:    _hide_skill_fx_draws()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:186:    _camera_zoom_out_and_mouse_look()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4197:           UiIndex.form_for(Op.NATION_KARUS, "name_change")
-.to_lower().ends_with("co_idchange_us")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4198:           and UiIndex.form_for(Op.NATION_KARUS, "name_chec
-k").to_lower().ends_with("co_id_check_us")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4199:           and UiIndex.form_for(Op.NATION_KARUS, "name_edit
-_box").to_lower().ends_with("co_id_us"))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4200:   var ingame: = FileAccess.get_file_as_string("res:
-//scenes/ingame/ingame.gd")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4201:   _check_source([SRC_INGAME], "ad degisimi: ingame
-paketi akisa verir, kabul edilmis ad degisiminde kopma secime dondurur",
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4202:           ingame.contains("\t\tOp.WIZ_NAME_CHANGE:\n\t\t\t
-if _name_change != null:\n\t\t\t\t_name_change.receive(reader)")
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4203:           and ingame.contains("\tif _name_change != null a
-nd _name_change.leaving:\n"))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4204:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4205:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4206:
-> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4207:static func _gender_change() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4208:   var same_code: Array[String] = []
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4209:   var constants: Dictionary = (Op as Script).get_sc
-ript_constant_map()
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4210:   for name: String in constants:
-> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4211:           if name.begins_with("WIZ_") and typeof(constants
-[name]) == TYPE_INT and constants[name] == Op.WIZ_GENDER_CHANGE:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4212:                   same_code.append(name)
-> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4213:   _check("gender change: WIZ_GENDER_CHANGE 0x86, ba
-ska WIZ_ kodu bu degeri tasimaz",
-> C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4214:           Op.WIZ_GENDER_CHANGE == 134 and same_code == ["W
-IZ_GENDER_CHANGE"], str(same_code))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4215:   for result: Array in KoGenderChangeSelfTest.run(_
-host):
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4216:           _check(str(result[0]), bool(result[1]), str(resu
-lt[2]))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4217:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4218:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4219:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4220:static func _clan_handover() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4221:   for result: Array in KoClanHandoverSelfTest.run(_
-host):
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4222:           _check(str(result[0]), bool(result[1]), str(resu
-lt[2]))
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4223:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4224:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4225:
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4226:static func _buy_stall() -> void :
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4227:   for result: Array in KoBuyStallSelfTest.run(_host
-):
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4228:           _check_result(result)
-  C:\Users\test\Desktop\a\ko1_original_clean\world\self_test.gd:4229:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:659: return _3b7376ec6a if answer_awaited and state == _45f8fb5ba4 e
+lse state
+  C:\Users\test\Desktop\index\world\genie_rules.gd:660:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:661:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:662:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:678:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:679:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:680:static func _e9dcc56789(distance: float, radius: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:681: return radius <= 0 or distance <= float(radius) - _6f810f3c9d
+  C:\Users\test\Desktop\index\world\genie_rules.gd:682:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:683:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:684:static func _f8a28f739f(needy_in_radius: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:685: return needy_in_radius >= _d6a7139a64
+  C:\Users\test\Desktop\index\world\genie_rules.gd:686:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:687:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:688:const _0074b8f1fc: = 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:690:const _03a96a85b2: = 2
+  C:\Users\test\Desktop\index\world\genie_rules.gd:691:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:692:static func _66cc32070a(group_skill: bool, needy_in_radius: int)
+ -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:693: if not group_skill:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:694:         return _0074b8f1fc
+  C:\Users\test\Desktop\index\world\genie_rules.gd:695: return _a1d0181dc1 if _f8a28f739f(needy_in_radius) else _03a96a
+85b2
+  C:\Users\test\Desktop\index\world\genie_rules.gd:696:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:702:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:703:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:704:static func _746be89397(bodies: Array, radius: int, recover_perc
+ent: int, caster_state: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:705:         caster_id: int) -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:706: var needy: = 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:707: var awaited: = false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:708: for body: Array in bodies:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:731:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:732:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:733:static func _7d62aed986(moral: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:734: return moral == _b8f289675a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:735:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:736:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:737:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:738:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:739:static func _9db05c461c(caught: bool, distance: float, radius: i
+nt) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:740: return caught and _e9dcc56789(distance, radius)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:741:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:742:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:743:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:744:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:745:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:746:static func _3ed4c376ff(moral: int, target: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:747: return -1 if _7d62aed986(moral) else target
+  C:\Users\test\Desktop\index\world\genie_rules.gd:748:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:749:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:750:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:778:const _b2588318ef: = 120.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:779:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:780:static func _14324baea2(duration_seconds: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:781: return duration_seconds >= _7a7c4be3bb
+  C:\Users\test\Desktop\index\world\genie_rules.gd:782:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:783:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:784:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:785:static func _a2169cbd4a(asks_for_recast: bool, member_health: in
+t) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:786: return asks_for_recast and member_health <= 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:787:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:788:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:789:static func _8ea1d94d74() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:790: return {
+  C:\Users\test\Desktop\index\world\genie_rules.gd:791:         "own_held": false,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:792:         "own_is_party": false,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:793:         "own_taken_off": false,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:805:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:806:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:807:static func _fb6aa8e870(look: Dictionary) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:808: if look["awaited"] or (look["own_taken_off"] and not look["own_
+held"]):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:809:         return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:810: if not look["own_held"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:811:         return bool(look["own_caught"])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:819:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:820:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:821:static func _1a0adb9551(seconds_since: float, duration: float) -
+> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:822: return seconds_since >= 0.0 and seconds_since < duration
+  C:\Users\test\Desktop\index\world\genie_rules.gd:823:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:824:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:825:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:826:static func _cd6c629e83(seconds_since: float, duration: float) -
+> float:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:827: return duration - seconds_since if _1a0adb9551(seconds_since, d
+uration) else 0.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:828:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:829:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:830:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:833:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:834:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:835:static func _7076092d2c(moral: int, buff_type: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:836: return moral == _eeb04772b1 and buff_type == BUFF_SPEED
+  C:\Users\test\Desktop\index\world\genie_rules.gd:837:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:838:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:839:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:840:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:841:static func _7c3e04d6e2(moral: int, buff_type: int, item_skill:
+bool, seconds_since_pace: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:842: return buff_type == BUFF_SPEED and (item_skill or not _7076092d
+2c(moral, buff_type))\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:843: and seconds_since_pace >= 0.0 and seconds_since_pace < _31581e9
+ee2
+  C:\Users\test\Desktop\index\world\genie_rules.gd:844:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:845:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:846:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:847:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:848:static func _a5b0955bf7(took_item: bool, took_buff_type: int, it
+em_skill: bool, buff_type: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:849: return buff_type != 0 and took_item == item_skill and took_buff
+_type == buff_type
+  C:\Users\test\Desktop\index\world\genie_rules.gd:850:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:851:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:852:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:853:static func _1e4c43296f(held: bool, taken_off: bool, waits: bool
+, pace_holds_off: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:854: return not held and not taken_off and not waits and not pace_ho
+lds_off
+  C:\Users\test\Desktop\index\world\genie_rules.gd:855:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:856:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:857:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:858:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:859:static func _7c810a2063(no_effect: bool, detail: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:860: return no_effect or detail == KoSkillRules.FAIL_DETAIL_SAME_EFF
+ECT
+  C:\Users\test\Desktop\index\world\genie_rules.gd:861:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:862:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:863:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:864:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:865:static func _9710b82798(group_support: bool, own_caught: bool) -
+> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:866: return group_support and not own_caught
+  C:\Users\test\Desktop\index\world\genie_rules.gd:867:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:868:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:869:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:870:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:871:static func _400647c646(group_support: bool, answer: int, own_he
+ld: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:872: if answer == _079adabdfb:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:873:         return not own_held
+  C:\Users\test\Desktop\index\world\genie_rules.gd:874: return group_support and (answer == _8b61f78d41 or answer == _e
+12ed6426e)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:875:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:888:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:889:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:890:static func _2692497dd6(skill_id: int, opener_item: int) -> bool
+:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:891: return KoTransformRules.is_opener(skill_id) and opener_item ==
+KoTransformRules.ITEM_SCROLL
+  C:\Users\test\Desktop\index\world\genie_rules.gd:892:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:893:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:894:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:895:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:896:static func _79b29aba1e(skill_id: int, listed_opener: int) -> bo
+ol:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:897: return KoTransformRules.is_disguise_family(skill_id) and not Ko
+TransformRules.is_opener(skill_id)\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:898: and listed_opener == KoTransformRules.ITEM_SCROLL and not KoTra
+nsformRules.is_withdrawn_monster(skill_id)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:899:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:900:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:901:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:902:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:903:static func _d972706044(level: int, need_level: int, class_allow
+ed: bool) -> int:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:904: return KoTransformRules.TEXT_LEVEL if level < need_level else K
+oTransformRules.TEXT_CLASS if not class_allowed else 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:905:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:906:static func _94616dd69c(level: int, need_level: int, class_allow
+ed: bool) -> bool:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:907: return _d972706044(level, need_level, class_allowed) == 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:908:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:909:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:910:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:911:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:912:static func _071b02f110(transformed: bool, waiting: bool, scroll
+s: int, zone_allowed: bool, fits: bool) -> bool:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:913: return not transformed and not waiting and scrolls > 0 and zone
+_allowed and fits
+  C:\Users\test\Desktop\index\world\genie_rules.gd:914:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:915:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:916:const _d62ddc3473: = 0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:917:const _251ac4a26d: = 1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:924:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:925:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:926:static func _1e46f95c47(at_target: int, without_target: int, in_
+reach: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:927: if at_target != _302a3a3ee4 or without_target == _302a3a3ee4:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:928:         return _d62ddc3473
+  C:\Users\test\Desktop\index\world\genie_rules.gd:929: return _f5f69758d7 if in_reach else _251ac4a26d
+  C:\Users\test\Desktop\index\world\genie_rules.gd:930:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:932:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:933:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:934:static func _54d2295aa9(shot: bool, shot_place: int, attackable:
+ bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:935: if shot:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:936:         return shot_place
+  C:\Users\test\Desktop\index\world\genie_rules.gd:937: return _d62ddc3473 if attackable else _251ac4a26d
+  C:\Users\test\Desktop\index\world\genie_rules.gd:938:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:981:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:982:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:983:static func _8344883c5c() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:984: return {
+  C:\Users\test\Desktop\index\world\genie_rules.gd:985:         "settings": _6e8ff0de3c(),
+  C:\Users\test\Desktop\index\world\genie_rules.gd:986:         "running": false, "dead": false, "held": false, "manual": fals
+e, "casting": false,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:987:         "health": 100, "max_health": 100, "mana": 100, "max_mana": 100
+,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1002:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1003:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1004:static func _e32d60f0e3(health: int, max_health: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1005:        return health > 0 and health * 2 >= max_health
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1006:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1007:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1008:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1009:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1010:static func _29cebf2974(filter_on: bool, listed: bool, _467271b
+aea: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1011:        return not filter_on or listed or _467271baea
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1012:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1013:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1014:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1028:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1029:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1030:static func _467271baea(seconds_since_hit: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1031:        return seconds_since_hit >= 0.0 and seconds_since_hit <= _5f29
+58747f
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1032:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1033:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1034:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1035:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1036:static func _3f3e3ab9d8(skills_only: bool, plain_reaches: bool,
+ skill_reaches: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1037:        return ( not skills_only and plain_reaches) or skill_reaches
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1038:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1039:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1040:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1046:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1047:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1048:static func _283ffa80b7(monster_family: bool, boss: bool) -> bo
+ol:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1049:        return monster_family and not boss
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1050:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1051:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1052:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1055:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1056:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1057:static func _4eb42b47c5(monster: bool, alive: bool, hostile: bo
+ol, distance: float,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1058:                distance_from_anchor: float, attack_range: int, activity_rang
+e: int, reach: float,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1059:                given_up: bool, wanted: bool, _467271baea: bool, walks: bool,
+ _3f3e3ab9d8: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1060:        if not monster or not alive or not hostile:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1061:                return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1072:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1073:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1074:static func _8c7e96d74a(hands: Array) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1075:        for hand: Array in hands:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1076:                if GameData.is_weapon_class(int(hand[0])) and int(hand[1]) <=
+ 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1077:                        return true
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1078:        return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1079:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1080:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1081:static func _3bba7a20ab(now: Dictionary) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1082:        var settings: Dictionary = now["settings"]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1083:        var others: = int(settings["others"])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1084:        if (others & _d4bce8e422) != 0 and int(settings["hp_potion"])
+!= 0\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1085:        and int(now["hp_potions"]) < int(settings["hp_potion_min"]):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1100:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1101:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1102:static func _1586481532(now: Dictionary, use: int) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1103:        var settings: Dictionary = now["settings"]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1104:        for slot in range(_597aded7a2):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1105:                if int(settings["recover"][slot]) != 0 and int(now["recover_u
+se"][slot]) == use\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1106:                and int(now["recover_target"][slot]) >= 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1126:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1127:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1128:static func _e9fd2e1cf9(since_attack_skill: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1129:        return since_attack_skill < 0.0 or since_attack_skill >= _b74a
+31494d
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1130:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1131:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1132:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1148:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1149:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1150:static func _1441a84a0d(shot: bool, attackable: bool, walking:
+bool, awaited_skill_reads: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1151:        return shot or ( not attackable and (awaited_skill_reads or no
+t walking))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1152:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1153:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1154:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1165:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1166:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1167:static func _b0a598e4d5(now: Dictionary) -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1168:        if not now["running"] or now["dead"] or now["held"] or now["ma
+nual"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1169:                return [_9498aad1aa, -1, -1]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1170:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1171:        var settings: Dictionary = now["settings"]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1257:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1258:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1259:static func _ef8352ce76(failed_reading: bool, own_echo_awaited:
+ bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1260:        return not (failed_reading and own_echo_awaited)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1261:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1262:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1263:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1264:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1265:static func _89bd726ab0(failed_reading: bool, mana_left: int, m
+ana_cost: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1266:        return failed_reading and mana_cost > 0 and mana_left < mana_c
+ost
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1267:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1268:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1269:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1270:static func _f44e88bf5f(refusals_in_a_row: int) -> float:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1271:        var wait: = _75190e5e7f
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1272:        for _i in range(1, refusals_in_a_row):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1273:                if wait >= _1e8d137029:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1274:                        break
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1275:                wait *= 2.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1276:        return minf(wait, _1e8d137029)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1296:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1297:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1298:static func _e9fb67228b(answer: int, cast_seconds: float, effec
+t_seconds: float) -> float:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1299:        match answer:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1300:                _8b61f78d41:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1301:                        return cast_seconds + _784018f88c
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1302:                _8927eae3e1, _423da97c88:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1324:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1325:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1326:static func _82ca34e7a8() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1327:        return {"what": _9075a9bbfc, "best": 0.0, "seconds": 0.0}
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1328:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1329:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1330:static func _dd5433f8ee(act: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1331:        return act == _1e5d4bcee9 or act == _7140b98bde or act == _06a
+bad0104
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1332:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1333:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1334:static func _f6341d7082(walk: Dictionary, act: int) -> Dictiona
+ry:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1335:        return walk if _dd5433f8ee(act) else _82ca34e7a8()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1336:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1337:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1338:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1339:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1340:static func _72a363eb1e(walk: Dictionary, what: int, distance:
+float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1341:        if int(walk["what"]) != what or distance < float(walk["best"])
+ - _aa15e9df6a:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1342:                walk["what"] = what
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1343:                walk["best"] = distance
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1344:                walk["seconds"] = 0.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1350:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1351:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1352:static func _31151c196f(walk: Dictionary, shift_metres: float)
+-> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1353:        if int(walk["what"]) != _2c71c52c4b:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1354:                return walk
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1355:        return {"what": _2c71c52c4b, "best": float(walk["best"]) + shi
+ft_metres, "seconds": float(walk["seconds"])}
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1356:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1360:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1361:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1362:static func _72c699498a(walking: bool, move_target_id: int, to_
+anchor_point: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1363:        return walking and (move_target_id >= 0 or not to_anchor_point
+)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1364:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1365:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1366:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1367:static func _9d78f9de42(walk: Dictionary, elsewhere: bool) -> D
+ictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1368:        return _82ca34e7a8() if elsewhere else walk
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1369:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1370:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1371:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1375:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1376:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1377:static func _221694684b(movement: int) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1378:        return movement != _d27405b20a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1379:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1380:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1381:const _365fe75968: = 2
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1385:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1386:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1387:static func _34b72fd02b(from_start: float, activity_range: int)
+ -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1388:        return from_start <= float(_365fe75968 * activity_range)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1389:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1390:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1391:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1395:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1396:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1397:static func _e81499276b() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1398:        return {"what": _9075a9bbfc, "seconds": 0.0}
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1399:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1400:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1401:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1402:static func _d958fccb54(block: Dictionary, act: int) -> Diction
+ary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1403:        return block if act == _1846622dbd else _e81499276b()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1404:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1405:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1406:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1407:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1408:static func _61b6de756e(block: Dictionary, what: int, _467271ba
+ea: bool) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1409:        if int(block["what"]) != what or _467271baea:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1410:                block["what"] = what
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1411:                block["seconds"] = 0.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1412:                return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1428:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1429:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1430:static func _71b33efd71(movement: int, in_party: bool, is_leade
+r: bool, leader_in_sight: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1431:        if movement == _579d65c842:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1432:                return _150cedbe7c
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1433:        if movement == _d27405b20a and in_party and not is_leader and
+leader_in_sight:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1434:                return _2e93e5ebce
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1450:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1451:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1452:static func _a62e8f5ffa(jump_metres: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1453:        return jump_metres >= _bcfd47d12d
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1454:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1455:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1456:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1457:static func _96378ce380(phase: float) -> float:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1458:        var p: = phase - float(int(phase))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1459:        return 1.0 - 4.0 * p if p < 0.5 else -3.0 + 4.0 * p
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1460:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1461:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1511:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1512:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1513:static func _40f90c2ec5(loading: bool, stunned: bool, trading:
+bool, aiming: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1514:        if loading:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1515:                return _eeff03cce9
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1516:        if stunned:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1517:                return _3660c5acf4
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1523:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1524:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1525:static func _e4dba59bd6(seconds_since_line: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1526:        return seconds_since_line >= 0.0 and seconds_since_line <= _10
+e448a5fc
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1527:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1528:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1529:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1530:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1531:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1532:static func _362410eeb5(action: Array, now: Dictionary, held_ki
+nd: int, out_of_area: bool, mana_short: bool) -> int:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1533:        var act: = int(action[0])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1534:        if not now["running"] or now["dead"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1535:                return _6c3ca5a038
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1536:        if act == _9498aad1aa:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1557:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1558:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1559:static func _a2f54603a0(now: Dictionary) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1560:        for slot in range(_824a926f7d):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1561:                if int(now["settings"]["attack"][slot]) != 0 and int(now["att
+ack_state"][slot]) != _302a3a3ee4:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1562:                        return true
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1563:        return false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1564:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1565:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1566:static func _20aff3ce5e(now: Dictionary) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1567:        if (int(now["settings"]["switches"]) & _fcdfe637ab) == 0:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1568:                return int(now["plain_place"]) == _f5f69758d7
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1569:        for slot in range(_824a926f7d):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1570:                if int(now["settings"]["attack"][slot]) != 0 and int(now["att
+ack_place"][slot]) == _f5f69758d7:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1573:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1574:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1575:static func _f39151caa9(reason: int) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1576:        return _8e62c55cfc.get(reason, "")
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1577:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1578:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1579:static func _39606f5683() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1580:        return {"shown": _6c3ca5a038, "next": _6c3ca5a038, "since": 0.
+0}
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1581:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1582:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1583:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1584:static func _8dfc47a3a6(wait: Dictionary, reason: int, at: floa
+t) -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1585:        var after: = wait.duplicate()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1586:        if reason != int(after["next"]):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1587:                after["next"] = reason
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1588:                after["since"] = at
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1621:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1622:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1623:static func _3da8f4717c() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1624:        return {"reason": _6c3ca5a038, "since": 0.0, "sent": 0, "last"
+: -1.0}
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1625:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1626:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1627:static func _4f2c4bdbaf(record: Dictionary, at: float) -> bool:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1628:        return int(record["sent"]) < _862019a12d\
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1629:        and (float(record["last"]) < 0.0 or at - float(record["last"])
+ >= _51b82e83a2)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1630:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1631:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1632:static func _591a8101ea(record: Dictionary, at: float) -> void
+:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1633:        record["sent"] = int(record["sent"]) + 1
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1634:        record["last"] = at
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1635:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1636:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1637:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1638:static func _3a286f9690(record: Dictionary, shown: int, at: flo
+at) -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1639:        var after: = record.duplicate()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1640:        if shown == int(after["reason"]):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1641:                return [after, []]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1642:        var ended: = int(after["reason"])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1650:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1651:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1652:static func _ba95a2e71c(record: Dictionary, at: float) -> Array
+:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1653:        var after: = record.duplicate()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1654:        var reason: = int(after["reason"])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1655:        var seconds: = at - float(after["since"]) if reason != _6c3ca5
+a038 else 0.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1656:        after["reason"] = _6c3ca5a038
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1662:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1663:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1664:static func _7fb36cd374(represent: int) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1665:        if represent == GameData.REPRESENT_WARRIOR:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1666:                return "warrior"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1667:        if represent == GameData.REPRESENT_ROGUE:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1668:                return "rogue"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1676:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1677:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1678:static func _942dc02e3b(event: String, class_key: String, reaso
+n: int, seconds: float, stop_reason: int, zone: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1679:                version: String) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1680:        var short: = version.left(8).to_lower()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1681:        var hex: = short.length() == 8
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1682:        for ch in short:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1693:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1694:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1695:static func _af5e2c1eb0() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1696:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1697:        var record: = _3da8f4717c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1698:        var step: = _3a286f9690(record, _3270c23f82, 10.0)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1699:        record = step[0]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1739:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1740:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1741:static func _731b2452ff() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1742:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1743:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1744:        now["running"] = false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1745:        text += "%d," % _362410eeb5(_b0a598e4d5(now), now, _6c3ca5a038
+, true, true)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1840:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1841:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1842:static func _fbd69cc8d1() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1843:        var settings: = _6e8ff0de3c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1844:        settings["switches"] = _c0c80513ef
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1845:        settings["others"] = _122c97131a
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1846:        settings["attack"][0] = 105520
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1857:        return settings
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1858:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1859:static func _bit(value: bool) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1860:        return "1" if value else "0"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1861:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1862:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1863:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1864:static func _058a794566() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1865:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1866:        text += str(_3de5870037(false, 60, 212, false, false, true))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1867:        text += str(_3de5870037(false, 60, 212, false, false, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1868:        text += str(_3de5870037(true, 60, 212, false, false, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1877:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1878:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1879:static func rules_table() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1880:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1881:        text += str(_3de5870037(false, 10, 105, false, false, _d90b382
+0b4(21)))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1882:        text += str(_3de5870037(true, 10, 105, false, false, _d90b3820
+b4(21)))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1883:        text += str(_3de5870037(false, 9, 105, false, false, _d90b3820
+b4(21)))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1917:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1918:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1919:static func _92bb67bf7a() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1920:        var block: = encode(_fbd69cc8d1())
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1921:        var names_at: = _45eb84bf8d - _29a0256487 * _0b991d91b3
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1922:        var text: = "%d:" % block.size() + block.slice(0, names_at).he
+x_encode()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1923:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1948:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1949:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1950:static func _82b94f3c5d() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1951:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1952:        for name: String in ["  Worm  ", "Dire\tWolf", "ÇAĞ", "A123456
+789B123456789C123456789D123456789",
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1953:                        "", " a  b ", "A123456789B123456789C12345678 9", "   "]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1954:                text += "[%s]" % _4b943dddf1(name)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1981:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1982:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1983:static func _561c1d7818() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1984:        var settings: = _6e8ff0de3c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1985:        settings["targets"][0] = "Worm"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1986:        settings["targets"][1] = "Talos"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1987:        settings["targets"][2] = "Bandicoot"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1996:        return "|".join(parts)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1997:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:1998:static func _ac63255b88() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:1999:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2000:        var skills: = [
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2001:                [false, 1, 0, _78c104dcf3, false, false, false, 0],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2002:                [false, 3, 0, _78c104dcf3, false, false, false, 0],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2035:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2036:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2037:static func _bf88041ee7() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2038:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2039:        for character_class: int in [0, 101, 105, 106, 107, 108, 109,
+110, 111, 112, 201, 206, 212, 113, 301]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2040:                text += "%d," % KoSkillRules.class_family_of(character_class)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2041:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2067:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2068:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2069:static func _47970f0007(attack: Array, recover: Array, support:
+ Array, hp_potion: int,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2070:                mp_potion: int) -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2071:        var settings: = _6e8ff0de3c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2072:        for pair: Array in [["attack", attack], ["recover", recover],
+["support", support]]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2073:                var ids: Array = settings[pair[0]]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2079:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2080:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2081:static func _2e3e2c9ef9(settings: Dictionary) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2082:        var groups: = PackedStringArray()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2083:        for key: String in ["attack", "recover", "support"]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2084:                var ids: = PackedStringArray()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2085:                for id: int in settings[key]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2090:        return "/".join(groups)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2091:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2092:static func _1a9379161d() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2093:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2094:        for moral: int in [_eeb04772b1, _21881e9c17, _9458ec011e, _575
+c98b247, _b8f289675a, _78c104dcf3, 15]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2095:                text += _bit(_34b6a7c677(moral))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2096:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2106:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2107:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2108:static func _ea3050e0cb() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2109:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2110:        for answer: int in [_8b61f78d41, _e12ed6426e, _8927eae3e1, _07
+9adabdfb, _423da97c88]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2111:                text += str(answer)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2112:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2119:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2120:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2121:static func _ad27c9d84b() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2122:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2123:        for state: int in [_302a3a3ee4, _3b7376ec6a, _45f8fb5ba4]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2124:                for awaited: bool in [false, true]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2125:                        text += str(_c9a2073245(state, awaited))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2128:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2129:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2130:static func _297108016a() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2131:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2132:        for moral: int in [_eeb04772b1, _21881e9c17, _9458ec011e, _575
+c98b247]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2133:                text += _bit(_b44bf7f604(moral, true)) + _bit(_b44bf7f604(mor
+al, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2134:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2170:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2171:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2172:static func _27f32ede9f() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2173:        var trios: Array = [[600, 1000, 60], [610, 1000, 60], [0, 1000
+, 0], [10, 1000, 0], [1000, 1000, 100],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2174:                [999, 1000, 100], [999, 1000, 99], [1000, 1000, 99], [0, 0, 1
+00], [1200, 1000, 100]]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2175:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2176:        for trio: Array in trios:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2190:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2191:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2192:static func _fefedf2e58() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2193:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2194:        now["settings"]["hp_potion_percent"] = PERCENT_MAX
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2195:        now["settings"]["mp_potion_percent"] = PERCENT_MAX
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2196:        now["hp_potion_ready"] = true
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2210:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2211:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2212:static func _80e749453d() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2213:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2214:        for trio: Array in [[_302a3a3ee4, _302a3a3ee4, true], [_302a3a
+3ee4, _302a3a3ee4, false], [_302a3a3ee4, _3b7376ec6a, false],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2215:                        [_302a3a3ee4, _45f8fb5ba4, false], [_302a3a3ee4, _3b7376ec6a
+, true], [_302a3a3ee4, _45f8fb5ba4, true],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2216:                        [_3b7376ec6a, _45f8fb5ba4, false], [_45f8fb5ba4, _45f8fb5ba4
+, true]]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2225:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2226:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2227:static func _9ed0ce39bc() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2228:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2229:        now["settings"]["switches"] = _c0c80513ef
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2230:        now["attack_target"] = 10042
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2231:        now["attack_place"][1] = _f5f69758d7
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2254:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2255:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2256:static func _f2e1b8a520() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2257:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2258:        var block: = _e81499276b()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2259:        for _turn in range(6):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2260:                text += _bit(_61b6de756e(block, 10042, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2287:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2288:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2289:static func _base() -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2290:        var now: = _8344883c5c()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2291:        now["settings"] = _fbd69cc8d1()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2292:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2293:        now["settings"]["switches"] = _c0c80513ef & ~ _fcdfe637ab
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2297:        return now
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2298:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2299:static func _text(action: Array) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2300:        return "%d:%d:%d," % [action[0], action[1], action[2]]
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2301:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2302:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2303:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2304:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2305:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2306:static func _63ec5b7a60() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2307:        var pairs: = [
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2308:                [[GameData.ITEM_CLASS_SWORD, 0], [GameData.ITEM_CLASS_UNKNOWN
+, 0]],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2309:                [[GameData.ITEM_CLASS_UNKNOWN, 0], [GameData.ITEM_CLASS_BOW,
+0]],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2310:                [[GameData.ITEM_CLASS_SWORD, 4000], [GameData.ITEM_CLASS_AXE,
+ 0]],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2326:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2327:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2328:static func _ca4623aea1() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2329:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2330:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2331:        text += _text(_b0a598e4d5(now))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2332:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2525:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2526:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2527:static func _50af76a7b6() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2528:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2529:        for moral: int in [_eeb04772b1, _21881e9c17, _9458ec011e, _575
+c98b247, _b8f289675a, _78c104dcf3, 10]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2530:                text += _bit(_005eb0b82e(moral))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2531:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2603:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2604:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2605:static func _c13dc97c95() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2606:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2607:        for moral: int in [_eeb04772b1, _21881e9c17, _9458ec011e, _575
+c98b247, _b8f289675a, _78c104dcf3, 10]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2608:                text += _bit(_7d62aed986(moral))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2609:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2622:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2623:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2624:static func _298a240351() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2625:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2626:        for duration: int in [120, 299, 300, 600]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2627:                text += _bit(_14324baea2(duration))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2628:        text += "|"
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2674:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2675:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2676:static func _320caa057a() -> Array:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2677:        return [
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2678:                {"duration": 120},
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2679:                {"duration": 120, "own_held": true, "own_is_party": true, "la
+cking": 3},
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2680:                {"duration": 120, "own_held": true, "own_is_party": true, "ri
+sen": 1},
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2709:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2710:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2711:static func _0723248125() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2712:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2713:        for row: Array in [[472001, KoTransformRules.ITEM_SCROLL], [47
+0001, 379090000], [471001, 379093000], [472001, 0],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2714:                        [472020, KoTransformRules.ITEM_SCROLL], [101001, KoTransform
+Rules.ITEM_SCROLL]]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2715:                text += _bit(_2692497dd6(int(row[0]), int(row[1])))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2734:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2735:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2736:static func _9ee126411b() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2737:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2738:        for act in range(13):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2739:                text += _bit(_dd5433f8ee(act))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2740:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2766:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2767:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2768:static func _d25eb8a807() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2769:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2770:        for row: Array in [[false, -1, false], [true, -1, false], [tru
+e, 10042, false], [true, 10042, true], [true, -1, true],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2771:                        [false, -1, true]]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2772:                text += _bit(_72c699498a(row[0], row[1], row[2]))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2799:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2800:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2801:static func _08b391abf1() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2802:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2803:        for movement: int in [_a824dcd806, _579d65c842, _d27405b20a]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2804:                text += _bit(_221694684b(movement))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2805:        text += "|" + _cbfbc1fc44(6.0, NAN, -1, _82ca34e7a8(), false,
+0.0, _a824dcd806)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2834:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2835:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2836:static func _cbfbc1fc44(pos: float, dest: float, dest_id: int,
+walk: Dictionary, open: bool, anchor_step: float,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2837:                movement: int, start: = 0.0, activity_range: = _727a56279a) -
+> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2838:        var anchor: = 0.0
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2839:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2840:        for _turn in range(20):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2870:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2871:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2872:static func _f520b564af() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2873:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2874:        for pair: Array in [[0, 1000], [1, 1], [499, 1000], [500, 1000
+], [50, 101], [51, 101], [-5, 10], [1000, 1000],
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2875:                        [0, 0]]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2876:                text += _bit(_e32d60f0e3(pair[0], pair[1]))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2878:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2879:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2880:static func warp_table() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2881:        var text: = "%d|" % roundi(_bcfd47d12d)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2882:        for jump: float in [0.0, 2.5, 9.75, 10.0, 40.0, 1500.0]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2883:                text += _bit(_a62e8f5ffa(jump))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2884:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2886:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2887:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2888:static func _eb2b5a03ae() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2889:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2890:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2891:        now["hp_potions"] = 9
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2892:        now["can_go_home"] = false
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2913:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2914:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2915:static func _46a87a5fc2() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2916:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2917:        text += _bit(_4eb42b47c5(true, true, true, 50.0, 12.0, 50, 10,
+ 2.0, false, true, false, true, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2918:        text += _bit(_4eb42b47c5(false, true, true, 5.0, 5.0, 50, 10,
+2.0, false, true, false, true, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2919:        text += _bit(_4eb42b47c5(true, false, true, 5.0, 5.0, 50, 10,
+2.0, false, true, false, true, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2948:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2949:        text += "|"
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2950:        for refusals: int in [0, 1, 2, 3, 4, 5, 6, 7, 40]:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2951:                text += "%d," % roundi(_f44e88bf5f(refusals))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2952:        return text
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2953:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2954:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2955:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2956:static func _cf021bccb0() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2957:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2958:        text += _bit(_283ffa80b7(true, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2959:        text += _bit(_283ffa80b7(true, true))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2960:        text += _bit(_283ffa80b7(false, false))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2974:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2975:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2976:static func _1363adb673() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2977:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2978:        for since: float in [-1.0, 0.0, 0.25, 0.75, 0.99, 1.0, 1.25, 5
+.0]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2979:                text += _bit(_e9fd2e1cf9(since))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2980:        for read_seconds: float in [0.0, 1.5, 1.0]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2984:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2985:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:2986:static func _3215054d84(read_seconds: float) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2987:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2988:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2989:        now["attack_target"] = 10042
+  C:\Users\test\Desktop\index\world\genie_rules.gd:2990:        now["attack_state"][0] = _45f8fb5ba4
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3006:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3007:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:3008:static func _f1bcf5863c() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3009:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3010:        for row in range(16):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3011:                text += _bit(_1441a84a0d((row & 8) != 0, (row & 4) != 0, (row
+ & 2) != 0, (row & 1) != 0))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3012:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3031:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3032:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:3033:static func _a05198657f(state: int, since: float, shot: bool, a
+ttackable: bool, walking: bool,
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3034:                reads: bool) -> Dictionary:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3035:        var now: = _base()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3036:        if not walking:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3037:                now["settings"]["movement"] = _579d65c842
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3045:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3046:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:3047:static func _2907cf2ab4(state: int) -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3048:        var now: = _a05198657f(state, -1.0, false, false, true, false)
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3049:        var walk: = _82ca34e7a8()
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3050:        for turn in range(24):
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3051:                var act: = int(_b0a598e4d5(now)[0])
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3062:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3063:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:3064:static func _2c04035e91() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3065:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3066:        for seconds: float in [-1.0, 0.0, 4.75, 5.0, 5.25]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3067:                text += _bit(_467271baea(seconds))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3068:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3080:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3081:
+> C:\Users\test\Desktop\index\world\genie_rules.gd:3082:static func _d450365815() -> String:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3083:        var text: = ""
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3084:        for value: int in [-1, 0, 1, 2, 3, 255]:
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3085:                text += str(_50cbee5915(value))
+  C:\Users\test\Desktop\index\world\genie_rules.gd:3086:
 
 
+PS C:\WINDOWS\System32>
+PS C:\WINDOWS\System32> Write-Host "`n===== PREMIUM KURALLARI DOSYASI =====" -ForegroundColor Cyan
+
+===== PREMIUM KURALLARI DOSYASI =====
+PS C:\WINDOWS\System32> Get-ChildItem "$ROOT" -Recurse -Filter "premium*rules*.gd" |
+>>     Select-Object -ExpandProperty FullName
+C:\Users\test\Desktop\index\world\premium_coupon_rules.gd
+C:\Users\test\Desktop\index\world\premium_feature_rules.gd
+C:\Users\test\Desktop\index\world\premium_rules.gd
 PS C:\WINDOWS\System32>
