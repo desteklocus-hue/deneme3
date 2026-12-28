@@ -23870,13 +23870,13 @@ func _3989b3e8c9() -> void :
 
 
 func _6c2504b129() -> bool:
-	return KoGenieRules._8a508f5557(_9e05573b4f, int(_11bb96032f["movement"]))
+	return KoGenieRules._8a508f5557(_9e05573b4f or _genie_local_active, int(_11bb96032f["movement"]))
 
 
 
 
 func _33bbd73432(before: Vector3, after: Vector3) -> void :
-	if _9e05573b4f and KoGenieRules._a62e8f5ffa(_75244bd493(before, after)):
+	if (_9e05573b4f or _genie_local_active) and KoGenieRules._a62e8f5ffa(_75244bd493(before, after)):
 		_e284704c9f(after)
 
 
@@ -23884,7 +23884,7 @@ func _33bbd73432(before: Vector3, after: Vector3) -> void :
 
 
 func _46701a52ab(npc_id: int, victim: int) -> void :
-	if not _9e05573b4f or not npcs.has(npc_id):
+	if not (_9e05573b4f or _genie_local_active) or not npcs.has(npc_id):
 		return
 	if victim == my_id or _in_my_party(victim):
 		_90b6f216ec[npc_id] = _now()
@@ -23895,7 +23895,7 @@ func _d517ea2d0d() -> void :
 
 	if _bc4f4498df.visible != _c0b5f34471():
 		_bc4f4498df.set_ui_visible(_c0b5f34471())
-	_bc4f4498df.set_state(_9e05573b4f, _49e230e9b7())
+	_bc4f4498df.set_state(_9e05573b4f or _genie_local_active, _49e230e9b7())
 
 
 func _227398e3f3(id: int) -> void :
@@ -23903,7 +23903,7 @@ func _227398e3f3(id: int) -> void :
 	if plate == null:
 		return
 	if id == my_id:
-		plate.set_genie(_9e05573b4f)
+		plate.set_genie(_9e05573b4f or _genie_local_active)
 	elif users.has(id):
 		plate.set_genie(int(users[id].get("genie", 0)) != 0)
 
@@ -24063,11 +24063,11 @@ func _8d3a049d5b(delta: float) -> void :
 
 
 func _f048252422(reason: int) -> void :
-	if not _9e05573b4f and int(_510e9efd60["shown"]) == KoGenieRules._6c3ca5a038\
+	if not (_9e05573b4f or _genie_local_active) and int(_510e9efd60["shown"]) == KoGenieRules._6c3ca5a038\
 	and int(_34b060d299["reason"]) == KoGenieRules._6c3ca5a038:
 		return
 	var at: = _now()
-	_510e9efd60 = KoGenieRules._8dfc47a3a6(_510e9efd60, reason, at) if _9e05573b4f else KoGenieRules._39606f5683()
+	_510e9efd60 = KoGenieRules._8dfc47a3a6(_510e9efd60, reason, at) if (_9e05573b4f or _genie_local_active) else KoGenieRules._39606f5683()
 	var step: = KoGenieRules._3a286f9690(_34b060d299, int(_510e9efd60["shown"]), at)
 	_34b060d299 = step[0]
 	if not _genie_local_active and not (step[1] as Array).is_empty():
@@ -24772,7 +24772,7 @@ func _741168767e() -> Dictionary:
 	var settings: = _11bb96032f
 	var switches: = int(settings["switches"])
 	now["settings"] = settings
-	now["running"] = _9e05573b4f
+	now["running"] = _9e05573b4f or _genie_local_active
 	now["dead"] = dead
 	now["held"] = _84e62ed6bf()
 	now["manual"] = _now() < _cc04d07192 or _move_keys_down()
