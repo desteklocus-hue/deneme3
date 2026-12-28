@@ -24036,7 +24036,9 @@ func _8d3a049d5b(delta: float) -> void :
 		return
 
 
-	_3989b3e8c9()
+	# Local Genie preview must not issue movement or gameplay commands.
+	if not _genie_local_active:
+		_3989b3e8c9()
 	var seen: = _741168767e()
 	var action: = KoGenieRules._b0a598e4d5(seen)
 
@@ -24050,6 +24052,13 @@ func _8d3a049d5b(delta: float) -> void :
 			" can ", hp, "/", max_hp, " mana ", mp, "/", max_mp, " hedef ", target_id, 
 			" ad ", str(npcs.get(aimed, users.get(aimed, {})).get("name", "")), 
 			" bize saldiriyor " if aimed >= 0 and _f0b46d7af2(aimed) else "")
+	if _genie_local_active:
+		# Run the existing decision engine, but keep this mode strictly local.
+		_f048252422(KoGenieRules._6c3ca5a038)
+		if _bc4f4498df != null:
+			_bc4f4498df.set_reason("Yerel simülasyon: karar üretildi")
+		return
+
 	_77b0aa3d44 = true
 	_4406511da1(action)
 	_77b0aa3d44 = false
