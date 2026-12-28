@@ -24871,12 +24871,16 @@ func _741168767e() -> Dictionary:
 
 
 func _4406511da1(action: Array) -> void :
+	if _genie_local_active:
+		# Local Genie test mode evaluates decisions but never sends gameplay actions.
+		# Live actions remain available only through the server-authorized Genie path.
+		return
+
 	var slot: int = action[1]
 	var target: int = action[2]
 	var done: = false
 	match int(action[0]):
 		KoGenieRules._fda731fa33:
-
 
 			if _now() >= _65b77c8c01:
 				_65b77c8c01 = _now() + KoGenieRules._75190e5e7f
@@ -24894,7 +24898,6 @@ func _4406511da1(action: Array) -> void :
 			if not _7c72d4d134(skill_id).is_empty():
 				_e8fd1fc3ea(skill_id)
 				done = true
-
 
 			elif _msg_send_magic_process(KoGenieRules._3ed4c376ff(
 					int(GameData.skill(skill_id).get("target", 0)), target), skill_id):
@@ -24919,10 +24922,8 @@ func _4406511da1(action: Array) -> void :
 
 			if _target_or_pos_move:
 				_command_move_stop()
-	if done and not _genie_local_active:
+	if done:
 		_563979002e = KoGenieRules._e2a72ca7ca(_563979002e, int(action[0]))
-
-
 func _f1ce7348d7() -> bool:
 	return (int(_11bb96032f["switches"]) & KoGenieRules._fcdfe637ab) != 0
 
