@@ -23673,6 +23673,8 @@ func _0c5e02dc64() -> void :
 
 
 func _c24f77d9a7(reason: int) -> void :
+	if _genie_local_active:
+		return
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
 	writer.u8(Op._66b647914a)
 	writer.u8(reason)
@@ -24874,7 +24876,7 @@ func _4406511da1(action: Array) -> void :
 
 			if _target_or_pos_move:
 				_command_move_stop()
-	if done:
+	if done and not _genie_local_active:
 		_563979002e = KoGenieRules._e2a72ca7ca(_563979002e, int(action[0]))
 
 
