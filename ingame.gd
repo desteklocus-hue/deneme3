@@ -23710,6 +23710,7 @@ func _349766ec3f(skill_id: int) -> int:
 
 func _75cb40d249(reader: PacketReader) -> void :
 	var running: = reader.u8() != 0
+	var server_running: = running
 	var seconds: = reader.i32()
 	var refusal: = reader.u8()
 	var reason: = reader.u8()
@@ -23719,7 +23720,7 @@ func _75cb40d249(reader: PacketReader) -> void :
 	_66bd7bf5ac(_e8e26c95da if running else 0)
 	running = _9e05573b4f
 	if _debug_skill:
-		print("GENIE durum: calisiyor ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason)
+		print("GENIE durum: sunucu ", server_running, " aktif ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason, " oturum ", _e8e26c95da)
 	_b2345a79fe = seconds
 	_30601eafe2 = _now()
 
