@@ -23521,7 +23521,7 @@ var _genie_local_active: = false
 
 var _9e05573b4f: bool:
 	get:
-		return _04c94f9542 != 0 or _genie_local_active
+		return _04c94f9542 != 0
 var _b2345a79fe: = 0
 var _30601eafe2: = 0.0
 var _4026690428: = -1.0
@@ -24021,7 +24021,7 @@ func _8d3a049d5b(delta: float) -> void :
 		_82ae010a08 = 0.0
 
 
-	if not _9e05573b4f or _harpy_held:
+	if not (_9e05573b4f or _genie_local_active) or _harpy_held:
 		_f048252422(KoGenieRules._6c3ca5a038)
 		return
 
