@@ -23662,7 +23662,6 @@ func _d15f79f3f3() -> void :
 		return
 	if _4026690428 >= 0.0:
 		_4026690428 = -1.0
-		_5981ca9d1e()
 	_genie_local_control = true
 	_genie_local_apply_state(true)
 
