@@ -12,9 +12,6 @@ extends Node3D
 const WALK_SPEED: = 1.5
 const RUN_MULTIPLIER: = 3.0
 
-const LOOT_PICKUP_RANGE: = 20.0
-const LOOT_APPROACH_STOP_RANGE: = 17.0
-
 
 const ROTATE_PACKET_INTERVAL: = 4.0
 
@@ -111,10 +108,10 @@ const IDS_CMD_TRADE: = 8200
 const IDS_CMD_PARTY: = 8400
 const IDS_CMD_LEAVEPARTY: = 8401
 const IDS_CMD_FORBIDPARTY: = 8403
-const IDS_CMD_PERMITPARTY: = 8404
+const _da6e521a5d: = 8404
 const IDS_CMD_PARTYLEADER: = 8405
 const IDS_CMD_FORBIDTRADE: = 8201
-const IDS_CMD_PERMITTRADE: = 8202
+const _2518f15785: = 8202
 const IDS_PARTY_PROMOTE_CONFIRM: = 13721
 const IDS_PARTY_PROMOTED: = 13722
 const IDS_PARTY_PROMOTE_NO_TARGET: = 13723
@@ -164,7 +161,7 @@ const IDS_CANNOT_EXIT_DURING_A_BATTLE: = 7634
 const IDS_DELAY_GAME_SAVE: = 6526
 const IDS_PERSONAL_TRADE_REQUEST: = 3503
 const IDS_PERSONAL_TRADE_FMT_WAIT: = 3501
-const IDS_PERSONAL_TRADE_PERMIT: = 3502
+const _3e4645de87: = 3502
 const IDS_OTHER_PER_TRADE_ID_NO: = 6311
 
 
@@ -176,7 +173,7 @@ const IDS_PARTY_CONFIRM_LEAVE: = 3403
 const IDS_PARTY_INVITE: = 3411
 const IDS_PARTY_INVITE_FAILED: = 3412
 const IDS_PARTY_LEAVE: = 3414
-const IDS_PARTY_PERMIT: = 3415
+const _c7ed7a9ad3: = 3415
 
 const PARTY_INVITE_BOX: = "party"
 const IDS_ERR_REQUEST_NPC_EVENT_SO_FAR: = 6116
@@ -229,11 +226,11 @@ const IDS_WARP_NEED_LOYALTY: = 6613
 const IDS_WARP_LEVEL_30_TO_50: = 7657
 const IDS_WARP_DO_NOT_QUALIFY: = 7659
 const IDS_TELEPORT_TO_X_NEED_Y_COINS: = 7612
-const IDS_ITEM_GET_BY_RULE: = 6069
-const IDS_PARTY_ITEM_GET: = 3413
+const _89ce627eeb: = 6069
+const _6ead3c4beb: = 3413
 
 
-const IDS_PARTY_LOOT_TURN: = 13759
+const _0da9f96960: = 13759
 const IDS_INV_ITEM_FULL: = 2301
 const IDS_ITEM_TOOMANY_OR_HEAVY: = 1708
 const IDS_FRIEND_ADDED: = 13000
@@ -372,9 +369,9 @@ const MERCHANT_STALL_SHAPE: = "obj_counter"
 const MERCHANT_BUY_STALL_SHAPE: = "obj_counter_buy"
 
 
-const ITEM_BOX_SHAPE: = "itembox"
+const _49c4022064: = "itembox"
 
-const ITEM_BOX_MARGIN: = 0.5
+const _f9a72c0093: = 0.5
 const MERCHANT_STALL_DISTANCE: = 0.9
 
 
@@ -448,7 +445,12 @@ var knights_rank: int = 0
 var my_class: int = 0
 
 
-var my_rank: int = 0
+var my_rank: int = 0:
+	set(value):
+		my_rank = value
+
+		if _command_list != null:
+			_command_list.set_king(KoKingCapeRules.is_king(value))
 var my_title: int = 0
 
 
@@ -506,10 +508,12 @@ var inventory: Array = []
 
 
 
+
 var knights_id: int = 0:
 	set(value):
 		knights_id = value
 		_refresh_chief_mark(my_id)
+		_refresh_name_clan_symbol(my_id)
 var knights_name: String = ""
 var knights_duty: int = 0:
 	set(value):
@@ -632,7 +636,7 @@ var _trade_window: KoTradeWindow
 var _warehouse_window: KoWarehouseWindow
 var _npc_event_window: KoNpcEventWindow
 var _shop_window: KoShopWindow
-var _dropped_item_window: KoDroppedItemWindow
+var _381d737f7e: KoDroppedItemWindow
 var _class_reset_window: KoClassResetWindow
 var _class_change_window: KoClassChangeWindow
 
@@ -741,22 +745,6 @@ const WHISPER_BAR_GAP: = 2.0
 const WHISPER_BAR_TOP: = 0.25
 
 var _pending_cape_id: = -1
-
-var _pending_cape_buy: = -1
-
-
-var _pending_siege_entries: Array[int] = []
-
-var _pending_whisper: = ""
-
-
-
-var _pending_clan_symbol_file: = ""
-
-
-var _pending_mall_buys: Array[int] = []
-
-var _pending_open: PackedStringArray = []
 var _inn_window: KoInnWindow
 var _clan_name_window: KoClanNameWindow
 
@@ -771,11 +759,13 @@ var _clan_handover_window: KoClanHandoverWindow
 
 var _warp_destination: = ""
 
-var _item_boxes: Dictionary = {}
+var _17683e1654: Dictionary = {}
 
 var _nameplates: Dictionary = {}
 
-var _open_bundle_id: = 0
+var _loot_test: = false
+var _loot_cli_enable_sent: = false
+var _1123a0814e: = 0
 var _merchant_window: KoMerchantWindow
 var _merchant_buy_window: KoMerchantBuyWindow
 
@@ -802,51 +792,12 @@ var _quest_menu_window: KoQuestMenuWindow
 var _quest_talk_window: KoQuestTalkWindow
 var _quest_content_window: KoQuestContentWindow
 var _various_frame: KoVariousFrame
-
-var _face_target: = Vector3.ZERO
-
-var _test_cam_distance: = 0.0
-var _test_cam_pitch: = 0.0
-
-var _pending_durability: Array = []
-
-
-var _stand_still: = false
-
-var _pending_set_skills: Array = []
-
-var _pending_buy: Array = []
-
-var _plug_dump: = false
-
-var _perf_dump: = false
-
-
-var _cull_sweep: Array[float] = []
-var _cull_sweep_index: = 0
-var _perf_timer: = 0.0
-
-const PERF_DUMP_INTERVAL: = 3.0
 var _repair_tooltip: KoRepairTooltip
 var _command_bar: KoCommandBar
 var _message_window: KoMessageWindow
 var _user_avatars: Dictionary = {}
 var _npc_avatars: Dictionary = {}
 
-
-var _tracker_auto_enabled: = false
-var _tracker_stay_in_place: = false
-var _tracker_auto_mode: String = "pve"
-var _tracker_auto_target_id: = -1
-var _tracker_r_attack: bool = false
-var _tracker_follow_leader_enabled: bool = false
-var _tracker_skill_approaching: bool = false
-var _tracker_attack_distance: int = 50
-var _tracker_target_names: Array[String] = []
-var _tracker_attack_skill_interval: float = 0.8
-var _tracker_next_attack_skill_at: float = 0.0
-var _tracker_area_enabled: bool = false
-var _tracker_area_anchor: Vector3 = Vector3.ZERO
 
 var target_id: = -1
 var target_name: = ""
@@ -879,6 +830,9 @@ var _level_prev: = 0
 var _quest_list_timer: = 0.0
 
 
+var _quest_states: Dictionary = {}
+
+
 var dead: = false
 var _regene_sent: = false
 
@@ -908,99 +862,7 @@ var _rotate_timer: = 0.0
 var _yaw_sent: = 0.0
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-var _screenshot_path: = ""
-var _screenshot_delay: = 0.0
-
-var _shot_wait: = -1.0
-var _walk_remaining: = 0.0
-var _walk_start: = Vector3.ZERO
-
-
-var _walk_pending: = 0.0
-var _walk_file: = ""
-var _walk_file_seen: = ""
-var _walk_file_poll: = 0.0
-var _walk_file_primed: = false
-
-var _walk_direction: = 1.0
-var _auto_attack_test: = false
-
-var _loot_test: = false
-var _loot_cli_enable_sent: = false
-
-
-var _pending_warp: = -1
-var _warp_test: = false
-
-var _pending_ware_gold: = 0
-
-var _pending_friend: = ""
-
 var _pending_clan_name: = ""
-
-var _pending_clan_create: = ""
-
-var _pending_stat: = 0
-
-var _pending_bag_move: Array[int] = []
-
-var _pending_repair_slot: = -1
-
-var _pending_repair_in_bag: = false
-
-var _pending_anvil: Array[int] = []
-
-var _pending_ring: Array[int] = []
-
-var _pending_inn_action: = ""
-
-var _pending_bbs_post: = ""
-
-var _pending_weather: Array[int] = []
-
-var _pending_game_time: Array = []
-var _warp_gate_id: = 0
-var _pending_chat: = ""
-var _goto_target: = Vector3.ZERO
-
-var _pending_party_invites: = PackedStringArray()
-var _pending_trade_request: = -1
-
-var _pending_trade_name: = ""
-
-
-var _pending_target_name: = ""
-var _trade_name_try_time: = -1.0
-
-var _trade_auto_offer: = false
-var _pending_npc_type: = -1
-var _pending_menu_choices: Array[int] = []
-
-var _pending_stall: Array[int] = []
-
-var _merchant_auto: = false
-var _merchant_requested: = false
-var _pending_merchant_buy: = -1
-var _auto_confirm: = false
-
-var _auto_equip: = false
 
 var _perf: KoPerfMonitor
 
@@ -1011,16 +873,147 @@ var _perf_keys: = false
 var _debug_skill: = false
 
 
-var _pending_skills: Array = []
-var _skill_test_base: = -1
-
-var _pending_learn: = -1
 
 
-var _pending_drag: Array[int] = []
 
-var _pending_wear: Array[int] = []
-var _wear_listed: = false
+
+
+
+
+
+func _3cde1dd43c() -> void :
+	pass
+
+func _9a2c48b66d() -> void :
+	_loot_test = OS.get_cmdline_user_args().has("--loot")
+	_loot_cli_enable_sent = false
+
+func _c43d85e5be() -> void :
+	pass
+
+func _6d9f47cb2d(_delta: float) -> void :
+	pass
+
+func _79b7a89ba4(_delta: float) -> float:
+	return 0.0
+
+func _77a8f14c9f() -> bool:
+	return false
+
+func _233eeb1d4b(direction: Vector3) -> Vector3:
+	return direction
+
+func _82847b8479(_delta: float) -> bool:
+	return false
+
+func _1d151327fa(_lines: PackedStringArray) -> void :
+	pass
+
+func _32e6a618a5(_character: KoCharacter) -> void :
+	pass
+
+func _f4590caccb() -> void :
+	pass
+
+func _569ad2d786() -> void :
+	pass
+
+func _e945f42159() -> void :
+	pass
+
+func _405b197443() -> void :
+	pass
+
+func _d6a32b9ff3() -> void :
+	pass
+
+func _db9ce1470f() -> void :
+	pass
+
+func _d96bd723c8() -> void :
+	pass
+
+func _769f394473(_result: int, _job: Dictionary) -> void :
+	pass
+
+func _a4e5e9945c() -> void :
+	pass
+
+func _3c4ca36e5a() -> void :
+	pass
+
+func _dc7a6a42c5() -> bool:
+	return false
+
+func _7d5d00bb86() -> void :
+	pass
+
+func _ac39dfae7d() -> void :
+	pass
+
+func _85d2d03510(_id: int) -> void :
+	pass
+
+func _20b3353b39(_list: Dictionary) -> void :
+	pass
+
+func _3724676717(_menu_ids: Array) -> void :
+	pass
+
+func _7c10a3ff9f() -> bool:
+	return false
+
+func _636128457e() -> void :
+	pass
+
+func _6309fd3a15() -> void :
+	pass
+
+func _f38bc78658() -> void :
+	pass
+
+func _0919555c3d() -> void :
+	pass
+
+func _640ab3f341() -> void :
+	pass
+
+func _d02c6c4915(_window: KoItemUpgradeWindow) -> void :
+	pass
+
+func _2151da8e8a() -> void :
+	pass
+
+func _ebb5fe5bdd(_result: int, _bought: int, _balance: int) -> void :
+	pass
+
+func _ef1de3f99f(_list: Array) -> void :
+	pass
+
+func _81572921cc(_id: int) -> void :
+	if _loot_test:
+		_538349eb29(_id)
+
+func _12cc350b65() -> void :
+	if not _loot_test:
+		return
+	get_tree().create_timer(KoLootBoxRules.CLIENT_TAKE_WAIT_SECONDS).timeout.connect(_loot_test_take)
+
+func _loot_test_take() -> void:
+	if _381d737f7e == null:
+		return
+	while _381d737f7e.answered and not _381d737f7e.may_request():
+		await get_tree().process_frame
+	if not _381d737f7e.answered:
+		return
+	for index in _381d737f7e.items.size():
+		var item_id: int = int(_381d737f7e.items[index].get("id", 0))
+		if item_id > 0:
+			_write("Ganimet aliniyor: %s" % GameData.item_trade_name(item_id))
+			_381d737f7e.request(index)
+
+func _cd46bfc2ba(_kind: int) -> void :
+	pass
 
 func _ready() -> void :
 
@@ -1034,31 +1027,11 @@ func _ready() -> void :
 
 
 
-	var early: = OS.get_cmdline_user_args()
-	if early.has("--low"):
-		Settings.view_distance = 256
-		Settings.use_shadow = false
-		_chr_lod_cull = 64.0
-		_minimap_mark_interval = maxf(_minimap_mark_interval, 1.0)
-	var scale_index: = early.find("--uiscale")
-	if scale_index >= 0 and scale_index + 1 < early.size():
-		Settings.ui_scale = float(early[scale_index + 1])
-	var distance_index: = early.find("--viewdist")
-	if distance_index >= 0 and distance_index + 1 < early.size():
-		Settings.view_distance = clampi(int(early[distance_index + 1]), 256, 512)
-
-	var cull_index: = early.find("--chr-cull")
-	if cull_index >= 0 and cull_index + 1 < early.size():
-		_chr_lod_cull = float(early[cull_index + 1])
-	var sweep_index: = early.find("--chr-cull-sweep")
-	if sweep_index >= 0 and sweep_index + 1 < early.size():
-		for value in early[sweep_index + 1].split(",", false):
-			_cull_sweep.append(float(value))
-		_chr_lod_cull = _cull_sweep[0]
+	_3cde1dd43c()
 
 
 	_perf_keys = Platform.debug_overlay_requested()
-	if _perf_keys or early.has("--perf"):
+	if _perf_keys:
 		KoPerfMonitor.on = true
 	_build_hud()
 	_perf_set(KoPerfMonitor.on)
@@ -1078,188 +1051,8 @@ func _ready() -> void :
 	if not await _build_world():
 		return
 
-	var args: = OS.get_cmdline_user_args()
-	for index in args.size():
-		if args[index] == "--screenshot" and index + 1 < args.size():
-			_screenshot_path = args[index + 1]
-		elif args[index] == "--shot-delay" and index + 1 < args.size():
-			_shot_wait = float(args[index + 1])
-		elif args[index] == "--walk" and index + 1 < args.size():
-			_walk_remaining = float(args[index + 1])
-			_walk_pending = _walk_remaining
-		elif args[index] == "--walk-file" and index + 1 < args.size():
-			_walk_file = args[index + 1]
-		elif args[index] == "--attack":
-			_auto_attack_test = Platform.allows_automation_flags()
-		elif args[index] == "--watchmove":
-			_watch_move = true
-		elif args[index] == "--oldmove":
-			_move_send_interval = 1.5
-		elif args[index] == "--netlag" and index + 1 < args.size():
-			var lag: = args[index + 1].split(",")
-			Net.lag_base_ms = int(lag[0])
-			Net.lag_jitter_ms = int(lag[1]) if lag.size() > 1 else 0
-			Net.lag_stall_period_ms = int(lag[2]) if lag.size() > 3 else 0
-			Net.lag_stall_ms = int(lag[3]) if lag.size() > 3 else 0
-		elif args[index] == "--loot":
-			_loot_test = true
-		elif args[index] == "--friend" and index + 1 < args.size():
-			_pending_friend = args[index + 1]
-		elif args[index] == "--weather" and index + 2 < args.size():
-			_pending_weather = [int(args[index + 1]), int(args[index + 2])]
-		elif args[index] == "--gametime" and index + 2 < args.size():
-			_pending_game_time = [int(args[index + 1]), int(args[index + 2])]
-		elif args[index] == "--post" and index + 1 < args.size():
-			_pending_bbs_post = args[index + 1]
-		elif args[index] == "--inn" and index + 1 < args.size():
-			_pending_inn_action = args[index + 1]
-		elif args[index] == "--anvil" and index + 1 < args.size():
-			for bag_slot in args[index + 1].split(",", false):
-				_pending_anvil.append(int(bag_slot))
-		elif args[index] == "--ring" and index + 1 < args.size():
-			for bag_slot in args[index + 1].split(",", false):
-				_pending_ring.append(int(bag_slot))
-		elif args[index] == "--repair" and index + 1 < args.size():
 
-			_pending_repair_in_bag = args[index + 1].begins_with("b")
-			_pending_repair_slot = int(args[index + 1].trim_prefix("b"))
-		elif args[index] == "--move" and index + 2 < args.size():
-			_pending_bag_move = [int(args[index + 1]), int(args[index + 2])]
-		elif args[index] == "--stat" and index + 1 < args.size():
-			_pending_stat = int(args[index + 1])
-		elif args[index] == "--clan" and index + 1 < args.size():
-			_pending_clan_create = args[index + 1]
-		elif args[index] == "--waregold" and index + 1 < args.size():
-			_pending_ware_gold = int(args[index + 1])
-		elif args[index] == "--warp" and index + 1 < args.size():
-			_pending_warp = int(args[index + 1])
-			_warp_test = true
-		elif args[index] == "--say" and index + 1 < args.size():
-			_pending_chat = args[index + 1]
-		elif args[index] == "--goto" and index + 2 < args.size():
-			_goto_target = Vector3(float(args[index + 1]), 0.0, float(args[index + 2]))
-		elif args[index] in ACT_FLAGS and index + 1 < args.size():
-			_pending_acts.append({"kind": args[index].substr(2), "arg": args[index + 1]})
-		elif args[index] == "--act-delay" and index + 1 < args.size():
-			_act_delay = float(args[index + 1])
-		elif args[index] == "--stand":
-			_stand_still = true
-		elif args[index] == "--debugskill":
-			_debug_skill = true
-			SoundMgr.debug_log = true
-			Cursor.debug = true
-		elif args[index] == "--perf":
-			_perf_dump = true
-		elif args[index] == "--plugdump":
-			_plug_dump = true
-		elif args[index] == "--setskill" and index + 1 < args.size():
-
-
-			for spec in args[index + 1].split(",", false):
-				var pieces: = spec.split(":")
-				if pieces.size() == 2:
-					_pending_set_skills.append(
-						[int(pieces[0]), int(pieces[1])])
-		elif args[index] == "--durability" and index + 1 < args.size():
-
-
-			for spec in args[index + 1].split(",", false):
-				var pieces: = spec.split(":")
-				if pieces.size() == 2:
-					_pending_durability.append([int(pieces[0]), int(pieces[1])])
-		elif args[index] == "--cam" and index + 2 < args.size():
-			_test_cam_distance = float(args[index + 1])
-			_test_cam_pitch = deg_to_rad(float(args[index + 2]))
-		elif args[index] == "--face" and index + 2 < args.size():
-
-			_face_target = Vector3(float(args[index + 1]), 0.0, 
-				float(args[index + 2]))
-		elif args[index] == "--open" and index + 1 < args.size():
-
-
-			_pending_open = args[index + 1].split(",", false)
-		elif args[index] == "--party" and index + 1 < args.size():
-			_pending_party_invites = args[index + 1].split(",", false)
-		elif args[index] == "--target" and index + 1 < args.size():
-			_pending_target_name = args[index + 1]
-		elif args[index] == "--trade" and index + 1 < args.size():
-			if args[index + 1].is_valid_int():
-				_pending_trade_request = int(args[index + 1])
-			else:
-				_pending_trade_name = args[index + 1]
-		elif args[index] == "--trade-offer":
-			_trade_auto_offer = true
-		elif args[index] == "--npc" and index + 1 < args.size():
-			_pending_npc_type = int(args[index + 1])
-		elif args[index] == "--merchant" and index + 1 < args.size():
-			_pending_merchant_buy = int(args[index + 1])
-			_merchant_auto = true
-		elif args[index] == "--stall" and index + 2 < args.size():
-			_pending_stall = [int(args[index + 1]), int(args[index + 2])]
-		elif args[index] == "--menu" and index + 1 < args.size():
-			for choice in args[index + 1].split(",", false):
-				_pending_menu_choices.append(int(choice))
-		elif args[index] == "--clan-symbol" and index + 1 < args.size():
-			_pending_clan_symbol_file = args[index + 1]
-		elif args[index] == "--mallbuy" and index + 1 < args.size():
-			for spec in args[index + 1].split(",", false):
-				_pending_mall_buys.append(int(spec))
-		elif args[index] == "--whisper" and index + 1 < args.size():
-
-
-			_pending_whisper = args[index + 1]
-		elif args[index] == "--cape" and index + 1 < args.size():
-
-			_pending_cape_buy = int(args[index + 1])
-		elif args[index] == "--siege" and index + 1 < args.size():
-
-
-
-			for choice in args[index + 1].split(",", false):
-				_pending_siege_entries.append(int(choice))
-		elif args[index] == "--buy" and index + 1 < args.size():
-
-
-			for spec in args[index + 1].split(",", false):
-				_pending_buy.append(int(spec))
-		elif args[index] == "--equip":
-			_auto_equip = true
-		elif args[index] == "--skill" and index + 1 < args.size():
-
-
-
-
-			for spec in args[index + 1].split(",", false):
-				var pieces: = spec.split(":")
-				_pending_skills.append({
-					"slot": int(pieces[0].trim_prefix("f")), 
-					"key": pieces[0].begins_with("f"), 
-					"delay": float(pieces[1]) if pieces.size() > 1 else 0.0, 
-				})
-		elif args[index] == "--learn" and index + 1 < args.size():
-			_pending_learn = int(args[index + 1])
-		elif args[index] == "--drag" and index + 2 < args.size():
-			_pending_drag = [int(args[index + 1]), int(args[index + 2])]
-		elif args[index] == "--wear" and index + 1 < args.size():
-			for wear_slot in args[index + 1].split(",", false):
-				_pending_wear.append(int(wear_slot))
-		elif args[index] == "--confirm":
-			_auto_confirm = true
-		elif args[index] == "--genie" and index + 1 < args.size():
-
-
-
-
-			for piece in args[index + 1].split(";", false):
-				var pair: = piece.split("=")
-				if pair.size() == 2:
-					_pending_genie[pair[0]] = pair[1]
-		elif args[index] == "--exit" and index + 1 < args.size():
-
-			var exit_spec: = args[index + 1].split(",", false)
-			_pending_exit = exit_spec[0]
-			_exit_test_delay = float(exit_spec[1]) if exit_spec.size() > 1\
-			else _act_delay
+	_9a2c48b66d()
 
 	_place_player(Session.spawn_position)
 
@@ -1330,7 +1123,7 @@ func _build_world() -> bool:
 
 
 
-	_send_speed_check(true)
+	_c644a1f2d3(true)
 	return await _load_zone()
 
 
@@ -1362,8 +1155,8 @@ func _build_state_bar() -> void :
 
 	_state_bar.level_guide_requested.connect(_toggle_level_guide)
 	_state_bar.power_up_store_requested.connect(_command_toggle_shopping_mall)
-	_state_bar.auto_loot_requested.connect(_command_toggle_auto_loot)
-	_state_bar.genie_requested.connect(_command_toggle_genie)
+	_state_bar.auto_loot_requested.connect(_dd6f188b00)
+	_state_bar.genie_requested.connect(_33ed3adc56)
 	_state_bar.guide_requested.connect(_command_toggle_guide)
 	_state_bar.drop_search_requested.connect(_command_toggle_drop_search)
 	_state_bar.event_schedule_requested.connect(_command_toggle_event_schedule)
@@ -1411,6 +1204,34 @@ func _target_bar_position() -> Vector2:
 func _place_target_bar() -> void :
 	if _target_bar != null and _ui != null:
 		_target_bar.position = _target_bar_position()
+
+
+
+
+func _on_layout_changed() -> void :
+	_place_target_bar()
+	if _fullscreen_button != null:
+		_fullscreen_button.position = KoFullscreenButton.place(_state_bar.top_buttons_rect(), _hud_rect()).position
+	if _bc4f4498df != null and _state_bar != null:
+		_bc4f4498df.keep_clear_of(_state_bar.get_rect())
+	if _chat_window != null:
+		_chat_window.place_help_line()
+	_relayout_whispers()
+
+
+func _relayout_whispers() -> void :
+	var hud: = _hud_rect()
+	for window: KoWhisperWindow in _whisper_windows.values():
+		window.bar_position = whisper_bar_slot_position(int(window.get_meta("bar_slot", 0)), hud.size, 
+			window.bar_size(), window.form.size) + hud.position
+		if window.is_open():
+			if _whisper_box_position != Vector2.INF:
+				_whisper_box_position = window.resting_position()
+		elif window.visible:
+			window.set_resting_position(window.bar_position)
+	if _whisper_box_position != Vector2.INF and not _whisper_windows.is_empty():
+		_whisper_box_position = KoUiManager.clamp_into(hud, _whisper_box_position, 
+			(_whisper_windows.values()[0] as KoWhisperWindow).form.size)
 
 
 
@@ -1467,7 +1288,7 @@ func _build_mobile_hud() -> void :
 		return
 	_mobile_hud = KoMobileHud.create(_ui.window_layer, _ui)
 	_mobile_hud.attach({"state": _state_bar, "target": _target_bar, "chat": _chat_window, "message": _message_window, 
-		"command": _command_bar, "party": _party_window, "hotkey": _hotkey_bar, "genie": _genie_bar, 
+		"command": _command_bar, "party": _party_window, "hotkey": _hotkey_bar, "genie": _bc4f4498df, 
 		"fullscreen": _fullscreen_button, "buff": _buff_bar}, 
 		{"pm": _mobile_pm, "town": send_home, "cancel_target": _target_select.bind(-1), 
 		"select_target": _target_nearest.bind(_is_hostile_id, INF), "clan": _toggle_clan_page, 
@@ -1576,6 +1397,8 @@ func _build_dialogs() -> void :
 
 
 	var screen: = _hud_rect().size
+	if not _ui.layout_changed.is_connected(_on_layout_changed):
+		_ui.layout_changed.connect(_on_layout_changed)
 
 	_target_bar = KoTargetBar.create(Session.nation)
 	if _target_bar != null:
@@ -1652,6 +1475,11 @@ func _build_dialogs() -> void :
 			knights_page.refresh_requested.connect( func() -> void :
 				_update_knights_info()
 				send_knights_member_info())
+			knights_page.ally_requested.connect(_open_ally_page)
+
+		if _various_frame.ally_page != null:
+			_various_frame.ally_page.list_requested.connect(send_knights_ally_list)
+			_various_frame.ally_page.ban_requested.connect(_on_ally_ban_requested)
 
 		if _various_frame.friends_page != null:
 			var friends_page: = _various_frame.friends_page
@@ -2052,7 +1880,7 @@ func _build_dialogs() -> void :
 	if _disguise_window != null:
 		_disguise_window.monster_chosen.connect(_on_disguise_chosen)
 
-		_disguise_window.genie_monster_chosen.connect(_on_genie_disguise_chosen)
+		_disguise_window.genie_monster_chosen.connect(_50199dfe68)
 		_disguise_window.visibility_changed.connect(_on_disguise_window_visibility)
 		_add_hud_window(_disguise_window, USER_MOVE_HIDE | SHOW_ME_ALONE, 
 			_centered(screen, _disguise_window))
@@ -2072,14 +1900,14 @@ func _build_dialogs() -> void :
 
 
 
-	_dropped_item_window = KoDroppedItemWindow.create(Session.nation)
-	if _dropped_item_window != null:
-		_dropped_item_window.item_requested.connect(send_item_get)
+	_381d737f7e = KoDroppedItemWindow.create(Session.nation)
+	if _381d737f7e != null:
+		_381d737f7e.item_requested.connect(_e059270f43)
 
 
-		_dropped_item_window.slot_hovered.connect(_on_slot_hovered.bind(_dropped_item_window.item_tooltip))
-		_dropped_item_window.slot_exited.connect(_on_slot_exited.bind(_dropped_item_window.item_tooltip))
-		_add_hud_window(_dropped_item_window, USER_MOVE_HIDE, Vector2.ZERO)
+		_381d737f7e.slot_hovered.connect(_on_slot_hovered.bind(_381d737f7e.item_tooltip))
+		_381d737f7e.slot_exited.connect(_on_slot_exited.bind(_381d737f7e.item_tooltip))
+		_add_hud_window(_381d737f7e, USER_MOVE_HIDE, Vector2.ZERO)
 
 
 	_merchant_window = KoMerchantWindow.create(Session.nation)
@@ -2214,8 +2042,8 @@ func _build_dialogs() -> void :
 
 		_hotkey_bar.set_ui_visible(true)
 
-	_build_genie_ui()
-	_build_auto_loot_ui(screen)
+	_eff6b8b1d5()
+	_9c2c7b2931(screen)
 
 
 	_buff_bar = KoBuffBar.new()
@@ -2304,8 +2132,8 @@ func _on_command(action: String) -> void :
 		"message_fold":
 			_toggle_message_fold()
 
-		"auto_loot":
-			_command_toggle_auto_loot()
+		"_2790b491d6":
+			_dd6f188b00()
 
 		"guide":
 			_command_toggle_guide()
@@ -2557,6 +2385,8 @@ func _update_inventory() -> void :
 	if _hotkey_bar != null:
 		_hotkey_bar.refresh_counts()
 	_refresh_skill_usability()
+
+
 func _update_inventory_window() -> void :
 	if _inventory_window != null:
 		_inventory_window.update_items(equipped, inventory, gold)
@@ -2627,11 +2457,11 @@ func _on_command_entered(command: String) -> void :
 
 	elif name == GameData.text(IDS_CMD_FORBIDPARTY).to_lower():
 		send_request_block(KoRequestBlockRules.Kind.PARTY, true)
-	elif name == GameData.text(IDS_CMD_PERMITPARTY).to_lower():
+	elif name == GameData.text(_da6e521a5d).to_lower():
 		send_request_block(KoRequestBlockRules.Kind.PARTY, false)
 	elif name == GameData.text(IDS_CMD_FORBIDTRADE).to_lower():
 		send_request_block(KoRequestBlockRules.Kind.TRADE, true)
-	elif name == GameData.text(IDS_CMD_PERMITTRADE).to_lower():
+	elif name == GameData.text(_2518f15785).to_lower():
 		send_request_block(KoRequestBlockRules.Kind.TRADE, false)
 	elif name == GameData.text(IDS_CMD_PARTYLEADER).to_lower():
 		_request_party_promote()
@@ -2751,6 +2581,13 @@ func _update_state_bar(immediate: bool = false, exp_immediate: bool = false) -> 
 		_state_bar.update_values(hp, max_hp, mp, max_mp, exp, max_exp, 
 			immediate, exp_immediate)
 	_update_state_page()
+
+
+
+
+
+
+
 func _build_hud() -> void :
 	_ui = KoUiManager.create(self)
 	_messages = KoMessageBoxManager.create(_ui)
@@ -2943,6 +2780,11 @@ func _finish_zone_loading() -> void :
 		var held: Array = _held_packets.pop_front()
 		_on_packet(held[0], held[1])
 
+
+
+
+
+
 func _on_pack_progress(pack: String, received: int, total: int) -> void :
 	var percent: = 0 if total <= 0 else clampi(received * 100 / total, 0, 100)
 	_show_loading("Loading Character Data... %d %%" % percent if pack == "npcs" else "", 
@@ -2963,6 +2805,22 @@ func _zone_entry(server_zone: int) -> Dictionary:
 
 func _zone_name(server_zone: int) -> String:
 	return _zone_entry(server_zone).get("name", "")
+
+
+
+var _pk_map_packs: KoPkMapPacks = KoPkMapPacks.new() if Packs.can_store_ahead() and not KoPkMapPacks.is_done() else null
+
+func _tick_pk_map_packs(delta: float) -> void :
+	var idle: = in_world and KoPkMapPacks.is_idle(_zone_loading or Packs.transferring(), dead, _9e05573b4f, _moving, 
+		attacking, _is_casting())
+	var zone: = _pk_map_packs.tick(delta, my_level, idle)
+	if zone == 0:
+		return
+	var zone_name: = _zone_name(zone)
+	if zone_name != "":
+		Packs.store_ahead("zone_" + zone_name, "res://converted/zones/%s.terrain" % zone_name)
+	if KoPkMapPacks.is_done():
+		_pk_map_packs = null
 
 
 
@@ -3157,74 +3015,34 @@ func _process(delta: float) -> void :
 	_process_casting(delta)
 	if KoPerfMonitor.on: _perf.mark("buyu okuma")
 	_tick_skill_queue(delta)
-	_tick_tracker_skill_queue(delta)
 	if KoPerfMonitor.on: _perf.mark("beceri sirasi")
 	if _debug_skill:
 		_tick_clip_debug()
 	if KoPerfMonitor.on: _perf.mark("test")
 	_tick_region_magic(delta)
 	if KoPerfMonitor.on: _perf.mark("alan buyusu")
-	_tick_skill_tests()
-	_tick_trade_name_test()
-	_tick_target_name_test()
+	_c43d85e5be()
 	if KoPerfMonitor.on: _perf.mark("test")
 	_update_combat(delta)
-	_tick_tracker_automation()
 	if KoPerfMonitor.on: _perf.mark("savas")
-	_tick_genie(delta)
+	_8d3a049d5b(delta)
 	if KoPerfMonitor.on: _perf.mark("genie")
-	_tick_auto_loot(delta)
+	_1dc2c2a5e5(delta)
 	_tick_premium_hud(delta)
 	if KoPerfMonitor.on: _perf.mark("oto loot")
 
-
-	if in_world and not _pending_wear.is_empty()\
-	and _pending_item_move.is_empty():
-		if not _wear_listed:
-			_wear_listed = true
-			for index in inventory.size():
-				var worn_id: int = inventory[index].get("id", 0)
-				if worn_id > 0:
-					var worn = GameData.item(worn_id)
-					_write("CANTA %d: %d %s attach=%s" % [index, worn_id, 
-						"?" if worn == null else str(worn.get("name", "")), 
-						"?" if worn == null else str(worn.get("attach", -1))])
-		_inv_ops_something(KoInventory.AREA_BAG, _pending_wear.pop_front(), "", -1)
-	if KoPerfMonitor.on: _perf.mark("test")
 	_quest_list_timer = maxf(_quest_list_timer - delta, 0.0)
 	_tick_main_timers()
 	if KoPerfMonitor.on: _perf.mark("ana sayaclar")
 
-
-	if _pending_exit != "" and in_world:
-		_exit_test_delay -= delta
-		if _exit_test_delay <= 0.0:
-			var which: = _pending_exit
-			_pending_exit = ""
-			if which == "chr":
-				_on_character_select_requested()
-			else:
-				_on_quit_requested()
-
-
-
-	if (_auto_confirm or _auto_attack_test) and _messages != null:
-		var box: = _messages.focus_box()
-		if box != null:
-			box.confirm()
-	if KoPerfMonitor.on: _perf.mark("test")
-
 	if _memory_watch:
 		_memory_tick(delta)
+	if _pk_map_packs != null:
+		_tick_pk_map_packs(delta)
 	if KoPerfMonitor.on: _perf.mark("bellek kaydi")
 
-	if _perf_dump:
-		_perf_timer += delta
-		if _perf_timer >= PERF_DUMP_INTERVAL:
-			_perf_timer = 0.0
-			_dump_performance()
 
-	_maybe_capture(delta)
+	_6d9f47cb2d(delta)
 	if KoPerfMonitor.on:
 		_perf.mark("test")
 		_perf.frame(delta)
@@ -3282,44 +3100,7 @@ func _perf_scene_info() -> Dictionary:
 
 
 func _perf_refreshed(lines: PackedStringArray) -> void :
-	if _perf_dump:
-		for line in lines:
-			_write("KARE " + line)
-
-func _maybe_capture(delta: float) -> void :
-	if _screenshot_path == "" or not in_world:
-		return
-
-
-
-
-	_screenshot_delay += delta
-	var wait: = _shot_wait if _shot_wait > 0.0\
-	else (50.0 if _auto_attack_test or _pending_npc_type >= 0
-		or _merchant_auto or _warp_test else 5.0)
-	if _screenshot_delay < wait:
-		return
-
-	var image: = get_viewport().get_texture().get_image()
-	image.save_png(_screenshot_path)
-	_write("Ekran goruntusu: " + _screenshot_path)
-	_write("Konum: (%.1f, %.1f, %.1f) yon=%.2f" % [_position.x, _position.y, 
-		_position.z, _yaw])
-
-
-	for id: int in users:
-		var avatar: = _built_avatar_of(id)
-		if avatar is KoCharacter:
-			_write("Uzak oyuncu %s: animasyon %d" % [
-				users[id].get("name", ""), (avatar as KoCharacter).current_animation()])
-
-	for id: int in _corpses:
-		var body: KoCharacter = _corpses[id]["avatar"]
-		_write("Ceset %d: sure=%.1f gizli=%s gorunur=%s yigin=%d sandik=%s" % [id, 
-			body.time_after_death, str(body.corpse_hidden), str(body.visible), 
-			int(_corpses[id]["record"].get("bundle", 0)), str(_item_boxes.has(id))])
-	_screenshot_path = ""
-	get_tree().quit()
+	_1d151327fa(lines)
 
 func _update_movement(delta: float) -> void :
 
@@ -3388,7 +3169,7 @@ func _update_movement(delta: float) -> void :
 
 
 			var walk_keys: = held_keys
-			if KoSkillRules.held_walk_waits_for_read(_reading_arrow(), genie_running):
+			if KoSkillRules.held_walk_waits_for_read(_reading_arrow(), _9e05573b4f):
 				walk_keys &= ~ _move_keys_held
 			if walk_keys & MOVE_KEY_FORWARD_BITS:
 				forward += 1.0
@@ -3397,8 +3178,8 @@ func _update_movement(delta: float) -> void :
 			turn += _key_turn()
 
 
-			if turn != 0.0 and _dropped_item_window != null:
-				_dropped_item_window.leave_dropped_state()
+			if turn != 0.0 and _381d737f7e != null:
+				_381d737f7e.leave_dropped_state()
 
 
 
@@ -3441,51 +3222,14 @@ func _update_movement(delta: float) -> void :
 		_yaw_target = _yaw
 
 
-	if _walk_file != "":
-		if not in_world:
-			_walk_remaining = 0.0
-		else:
-			_walk_file_poll -= delta
-			if _walk_file_poll <= 0.0:
-				_walk_file_poll = 0.05
-				var content: = FileAccess.get_file_as_string(_walk_file)\
-				if FileAccess.file_exists(_walk_file) else ""
-				if not _walk_file_primed:
-
-					_walk_file_primed = true
-					_walk_file_seen = content
-					_walk_remaining = 0.0
-				elif content != _walk_file_seen:
-					_walk_file_seen = content
-					_walk_start = Vector3.ZERO
-
-
-					var text: = content.strip_edges()
-					if text.begins_with("w") or text.begins_with("r"):
-						running = text.begins_with("r")
-						text = text.substr(1)
-					var seconds: = float(text) if text.is_valid_float() else 0.0
-					_walk_direction = -1.0 if seconds < 0.0 else 1.0
-					_walk_remaining = absf(seconds) if absf(seconds) > 0.0 and absf(seconds) < 100.0 else _walk_pending
-			elif not _walk_file_primed:
-				_walk_remaining = 0.0
-
-	if _walk_remaining > 0.0 and in_world:
-		if _walk_start == Vector3.ZERO:
-			_walk_start = _position
-		_walk_remaining -= delta
-		forward += _walk_direction
-		if _walk_remaining <= 0.0:
-			_write("Yuruyus testi: %.1f,%.1f -> %.1f,%.1f (%.1f m)" % [
-				_walk_start.x, _walk_start.z, _position.x, _position.z, 
-				Vector2(_position.x - _walk_start.x, _position.z - _walk_start.z).length()])
+	forward += _79b7a89ba4(delta)
 
 
 
 
 
 	if forward != 0.0:
-		if _ui != null and not _genie_acting:
+		if _ui != null and not _77b0aa3d44:
 			_ui.user_move_hide()
 		_command_sit_down(false, false, true)
 		if _move_held():
@@ -3501,12 +3245,9 @@ func _update_movement(delta: float) -> void :
 
 
 
-	if _target_or_pos_move and not dead and not _stand_still\
+	if _target_or_pos_move and not dead and not _77a8f14c9f()\
 	and (forward == 0.0 or _stick_movement() == Vector2.ZERO):
 		var chase: = _target_or_pos_move_direction()
-		if _tracker_loot_move_mode == "bundle" and _now() >= _tracker_loot_debug_next:
-			_tracker_loot_debug_next = _now() + 1.0
-			_write("LOOT_MOVE_TICK pos=(%.2f,%.2f) target=(%.2f,%.2f) chase=(%.3f,%.3f) start_check=%s moving=%s held=%s genie_hold=%s stand_still=%s" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, chase.x, chase.z, str(_move_start_check), str(_moving), str(_move_held()), str(_genie_holds_place()), str(_stand_still)])
 		if chase.is_zero_approx():
 			forward = 0.0
 		elif forward == 0.0:
@@ -3515,51 +3256,7 @@ func _update_movement(delta: float) -> void :
 		direction = KoWorld.direction_from_yaw(_yaw) * signf(forward)
 
 
-
-	if (_auto_attack_test or _pending_npc_type >= 0 or _pending_warp >= 0)\
-	and direction.is_zero_approx() and not _stand_still\
-	and target_id >= 0 and npcs.has(target_id)\
-	and npcs[target_id].has("position"):
-		var goal: Vector3 = npcs[target_id]["position"]
-		var stop_distance: = _npc_event_limit(target_id) - 1.0\
-		if _pending_npc_type >= 0\
-		else _attackable_distance(target_id) - 0.1
-
-		var to_goal: = goal - _position
-		to_goal.y = 0.0
-		if to_goal.length() > stop_distance:
-			direction = to_goal.normalized()
-			_yaw = KoWorld.yaw_from_direction(direction)
-			_yaw_target = _yaw
-
-	# Lider takibi, yalnizca baska bir hareket komutu yoksa devreye girer.
-	if _tracker_follow_leader_enabled and direction.is_zero_approx() \
-			and forward == 0.0 and turn == 0.0 and not _target_or_pos_move \
-			and not _stand_still and not _move_held() and not _move_keys_down() \
-			and not typing and not dead:
-		var leader_state: Dictionary = _tracker_party_leader_position()
-		if bool(leader_state.get("valid", false)):
-			var leader_position: Vector3 = leader_state.get("position", _position)
-			var to_leader: Vector3 = leader_position - _position
-			to_leader.y = 0.0
-			if to_leader.length() > 2.5:
-				direction = to_leader.normalized()
-				_yaw = KoWorld.yaw_from_direction(direction)
-				_yaw_target = _yaw
-
-
-	if _test_cam_distance > 0.0 and in_world:
-		_viewpoint = ViewPoint.THIRD_PERSON
-		_camera_distance = _test_cam_distance
-		_camera_pitch = _test_cam_pitch
-		_camera_yaw = _yaw
-
-	if _face_target != Vector3.ZERO and in_world and direction.is_zero_approx():
-		var to_face: = _face_target - _position
-		to_face.y = 0.0
-		if to_face.length_squared() > 0.01:
-			_yaw = KoWorld.yaw_from_direction(to_face)
-			_yaw_target = _yaw
+	direction = _233eeb1d4b(direction)
 
 
 	var start_check: = _move_start_check
@@ -3584,8 +3281,6 @@ func _update_movement(delta: float) -> void :
 
 		if start_check and distance != 0.0 and _check_collision(
 				_position + direction * distance, direction, distance) == null:
-			if _tracker_loot_move_mode == "bundle":
-				_write("LOOT_MOVE_START_CHECK_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			was_moving = false
 			was_backing = false
@@ -3597,8 +3292,6 @@ func _update_movement(delta: float) -> void :
 
 
 		elif not _step(direction, distance):
-			if _tracker_loot_move_mode == "bundle":
-				_write("LOOT_MOVE_STEP_REJECTED pos=(%.2f,%.2f) target=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f" % [_position.x, _position.z, _move_target_pos.x, _move_target_pos.z, direction.x, direction.z, distance])
 			_command_move_stop()
 			if in_world:
 				_send_move(false, false)
@@ -3699,6 +3392,18 @@ func _place_player(position: Vector3) -> void :
 		else terrain_height
 	_position = position
 	KoRemoteMotion.place(_self_motion, _position)
+
+
+
+
+
+
+
+
+
+
+
+
 func _init_player_position(position: Vector3) -> void :
 	if _player == null:
 		_place_player(position)
@@ -3808,8 +3513,6 @@ func _check_collision(next: Vector3, direction: Vector3, distance: float):
 		y_next = result[1]
 
 	if reason != "":
-		if _tracker_loot_move_mode == "bundle":
-			_write("LOOT_MOVE_COLLISION_BLOCK reason=%s pos=(%.2f,%.2f) next=(%.2f,%.2f) direction=(%.3f,%.3f) distance=%.3f start_check=%s" % [reason, _position.x, _position.z, next.x, next.z, direction.x, direction.z, distance, str(_move_start_check)])
 		if _debug_skill:
 			_write("CARPISMA %s: (%.1f, %.1f) -> (%.1f, %.1f)"
 				%[reason, _position.x, _position.z, next.x, next.z])
@@ -4069,7 +3772,7 @@ func _recv_warp(reader: PacketReader) -> void :
 	var before: = _position
 	_init_player_position(Vector3(x, y, z))
 
-	_genie_on_warp(before, Vector3(x, y, z))
+	_33bbd73432(before, Vector3(x, y, z))
 
 
 	if _fx != null:
@@ -4083,7 +3786,7 @@ func send_home() -> void :
 	if _stunned:
 		return
 
-	if not KoGenieRules.health_lets_go_home(hp, max_hp):
+	if not KoGenieRules._e32d60f0e3(hp, max_hp):
 
 		_system_message(GameData.text(IDS_ERR_GOTO_TOWN_OUT_OF_HP), 
 			Color(1.0, 0.0, 1.0))
@@ -4628,9 +4331,9 @@ func _on_left_press(screen_position: Vector2, double_click: bool) -> void :
 		_target_before_left_press = target_id
 
 
-	var box: = _pick_item_box_at(screen_position)
+	var box: = _f102f53989(screen_position)
 	if box >= 0:
-		send_bundle_open(box)
+		_538349eb29(box)
 		return
 
 	var picked: = _pick_character_at(screen_position)
@@ -4650,7 +4353,7 @@ func _on_left_press(screen_position: Vector2, double_click: bool) -> void :
 		if _object_target_id <= 0:
 			var corpse: = _pick_corpse_at(screen_position)
 			if corpse >= 0:
-				send_bundle_open(corpse)
+				_538349eb29(corpse)
 				found_corpse = true
 
 
@@ -4670,7 +4373,7 @@ func _on_left_press(screen_position: Vector2, double_click: bool) -> void :
 				_attack_or_approach(picked)
 			elif _target_or_pos_move and _move_target_id != picked:
 				_command_move_stop()
-		elif not found_corpse and not _genie_holds_place():
+		elif not found_corpse and not _6c2504b129():
 
 
 
@@ -4819,9 +4522,9 @@ func _on_right_press(screen_position: Vector2, double_click: bool) -> void :
 		return
 
 
-	var box: = _pick_item_box_at(screen_position)
+	var box: = _f102f53989(screen_position)
 	if box >= 0:
-		send_bundle_open(box)
+		_538349eb29(box)
 		return
 
 	if seller >= 0:
@@ -4835,7 +4538,7 @@ func _on_right_press(screen_position: Vector2, double_click: bool) -> void :
 
 		var corpse: = _pick_corpse_at(screen_position)
 		if corpse >= 0:
-			send_bundle_open(corpse)
+			_538349eb29(corpse)
 			return
 
 		var event: = _pick_object_event(screen_position)
@@ -5259,13 +4962,13 @@ func _pick_corpse_at(screen_position: Vector2) -> int:
 			continue
 		var hit: = avatar != null and _ray_hits_body(origin, direction, avatar)
 		if not hit:
-			hit = _ray_hits_item_box(origin, direction, id)
+			hit = _bc980f677c(origin, direction, id)
 		if not hit:
 			continue
 
 		var reference: Node3D = avatar
 		if reference == null:
-			reference = _item_boxes.get(id)
+			reference = _17683e1654.get(id)
 		if reference == null:
 			continue
 
@@ -5281,8 +4984,8 @@ func _pick_corpse_at(screen_position: Vector2) -> int:
 
 
 
-func _pick_item_box_at(screen_position: Vector2) -> int:
-	if _camera == null or _item_boxes.is_empty():
+func _f102f53989(screen_position: Vector2) -> int:
+	if _camera == null or _17683e1654.is_empty():
 		return -1
 
 	var ray: = _viewport_to_ray(screen_position)
@@ -5293,12 +4996,12 @@ func _pick_item_box_at(screen_position: Vector2) -> int:
 	var best_id: = -1
 	var best_distance: = INF
 	var camera_origin: = _camera.global_position
-	for id: int in _item_boxes:
+	for id: int in _17683e1654:
 		if int(_record_of(id).get("bundle", 0)) <= 0:
 			continue
-		if not _ray_hits_item_box(ray[0], direction, id):
+		if not _bc980f677c(ray[0], direction, id):
 			continue
-		var distance: = camera_origin.distance_to((_item_boxes[id] as Node3D).global_position)
+		var distance: = camera_origin.distance_to((_17683e1654[id] as Node3D).global_position)
 		if distance < best_distance:
 			best_distance = distance
 			best_id = id
@@ -5307,8 +5010,8 @@ func _pick_item_box_at(screen_position: Vector2) -> int:
 
 
 
-func _ray_hits_item_box(origin: Vector3, direction: Vector3, id: int) -> bool:
-	var box: Node3D = _item_boxes.get(id)
+func _bc980f677c(origin: Vector3, direction: Vector3, id: int) -> bool:
+	var box: Node3D = _17683e1654.get(id)
 	return box != null and _ray_hits_shape(origin, direction, box)
 
 
@@ -5792,7 +5495,7 @@ func _start_auto_attack(id: int) -> void :
 	if _stunned:
 		return
 
-	if _ui != null and not _genie_acting:
+	if _ui != null and not _77b0aa3d44:
 		_ui.user_move_hide()
 
 	_face_selected(id)
@@ -5800,14 +5503,14 @@ func _start_auto_attack(id: int) -> void :
 		return
 
 
-	if not _is_attackable(id) and not genie_running:
+	if not _is_attackable(id) and not _9e05573b4f:
 		_system_message(GameData.text(IDS_MSG_ATTACK_DISABLE), NOTICE_COLOR)
 
 	attacking = true
 
 	Cursor.set_cursor(Cursor.Id.ATTACK)
 	var entry: Dictionary = npcs.get(id, users.get(id, {}))
-	if not genie_running:
+	if not _9e05573b4f:
 		_system_message(GameData.text(IDS_MSG_ATTACK_START)
 			%str(entry.get("name", "")), ATTACK_MESSAGE_COLOR)
 
@@ -5832,7 +5535,7 @@ func _stop_auto_attack(keep_stance: = false) -> void :
 	attacking = false
 
 	Cursor.set_cursor(Cursor.normal_for_nation())
-	if not genie_running:
+	if not _9e05573b4f:
 		_system_message(GameData.text(IDS_MSG_ATTACK_STOP), ATTACK_MESSAGE_COLOR)
 
 	if _player is KoCharacter and not keep_stance:
@@ -5887,18 +5590,15 @@ func _command_move_forward_start() -> bool:
 		return false
 
 
-	if _genie_holds_place():
-		_write("LOOT_MOVE_BLOCKED reason=genie_holds_place genie=%s movement=%d" % [str(genie_running), int(genie_settings.get("movement", -1))])
+	if _6c2504b129():
 		return false
 
-	if _ui != null and not _genie_acting:
+	if _ui != null and not _77b0aa3d44:
 		_ui.user_move_hide()
 	_command_sit_down(false, false, true)
 	if _move_held():
-		_write("LOOT_MOVE_BLOCKED reason=move_held stunned=%s event_hold=%s" % [str(_stunned), str(_event_modules.holds_in_place())])
 		return false
 	_move_start_check = true
-	_write("LOOT_MOVE_START_ACCEPTED")
 	return true
 
 
@@ -5988,7 +5688,7 @@ func _toggle_move_continuous() -> void :
 
 func _on_move_key_pressed() -> void :
 
-	_genie_manual_until = _now() + KoGenieRules.MANUAL_PAUSE_SECONDS
+	_cc04d07192 = _now() + KoGenieRules._0147bb465c
 
 
 	_move_start_check = _viewpoint != ViewPoint.THIRD_PERSON or not _target_or_pos_move
@@ -6037,7 +5737,7 @@ func _move_key_pressed() -> void :
 		return
 	if (_move_keys_held & MOVE_KEY_BITS) == 0 and KoSkillRules.casting_holds_move_tap(_move_tap_window, _magic_id > 0, 
 			_reading_arrow(), _reading_warp(), KoSkillRules.move_tap_free_class(GameData.represent_class(my_class)), 
-			genie_running):
+			_9e05573b4f):
 		_move_tap_since = _now()
 		if _debug_skill:
 			_write("BUYU hareket dokunusu bekletiliyor (okunan=%d)" % _magic_id)
@@ -6130,9 +5830,9 @@ func _tick_hold_move() -> void :
 		_lb_world_down = false
 	if not _lb_world_down or dead or _viewpoint != ViewPoint.THIRD_PERSON\
 	or _per_trading() or _merchant_locked()\
-	or _key_held(KEY_W) or _genie_holds_place()\
+	or _key_held(KEY_W) or _6c2504b129()\
 	or typing_stops_held_walk(_is_typing(), KoTouchControls.finger_pointer)\
-	or KoSkillRules.held_walk_waits_for_read(_magic_id > 0, genie_running)\
+	or KoSkillRules.held_walk_waits_for_read(_magic_id > 0, _9e05573b4f)\
 	or _now() - _lb_click_time <= HOLD_MOVE_DELAY:
 		return
 
@@ -6163,39 +5863,6 @@ func _rotate_toward(point: Vector3) -> void :
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
-
-
-
-func _select_nearest_npc() -> void :
-	var best_id: = -1
-	var best_distance: = INF
-
-
-
-
-	for id in npcs:
-		var entry: Dictionary = npcs[id]
-		if not entry.has("position") or entry.get("npc_type", -1) not in [0, 3]:
-			continue
-
-		var position: Vector3 = entry["position"]
-		var distance: = Vector2(position.x - _position.x, 
-			position.z - _position.z).length()
-		if distance < best_distance:
-			best_distance = distance
-			best_id = id
-
-	if best_id < 0:
-		return
-
-	target_id = best_id
-	target_name = npcs[best_id].get("name", "")
-	attacking = true
-	_face_my_target()
-	_attack_time_recent = 0.0
-	_update_target_bar()
-	_play_battle_music()
-	_write("Otomatik hedef: %s (%.1f m) - hedefe yuruluyor" % [target_name, best_distance])
 
 func _clear_target(keep_stance: = false) -> void :
 	if target_id >= 0:
@@ -6292,6 +5959,14 @@ func _recv_dead(reader: PacketReader) -> void :
 		_siege_finalize()
 		_my_death()
 	_character_dying(id)
+
+
+
+
+
+
+
+
 func _my_death() -> void :
 	if KoTransformRules.ends_on_death(transform_kind):
 		_transform_clear(my_id)
@@ -6478,7 +6153,7 @@ func _on_message_box_confirmed(action: String) -> void :
 		"exit":
 			_quit_game()
 		PARTY_INVITE_BOX:
-			send_party_permit(true)
+			_5bf7e50375(true)
 
 		"party_promote":
 			send_party_promote()
@@ -6547,6 +6222,9 @@ func _on_message_box_confirmed(action: String) -> void :
 		CLAN_HANDOVER_BOX:
 			_clan_handover_confirmed()
 
+		ALLY_BAN_BOX:
+			_ally_ban_confirmed()
+
 		MAGIC_BAG_ACTIVATE_BOX:
 			_magic_bag_activate_confirmed()
 
@@ -6569,8 +6247,10 @@ func _on_message_box_cancelled(action: String) -> void :
 			_premium_char_confirm_open = false
 		CLAN_HANDOVER_BOX:
 			_clan_handover_choice = ""
+		ALLY_BAN_BOX:
+			_ally_ban_choice = 0
 		PARTY_INVITE_BOX:
-			send_party_permit(false)
+			_5bf7e50375(false)
 
 		"trade_permit":
 			_per_trade_leave(PerTradeResult.MY_DISAGREE)
@@ -6661,16 +6341,8 @@ func _update_combat(delta: float) -> void :
 		return
 
 
-	if _pending_npc_type >= 0:
-		_approach_npc(delta)
+	if _82847b8479(delta):
 		return
-
-	if _pending_warp >= 0:
-		_approach_warp_gate()
-		return
-
-	if _auto_attack_test and target_id < 0 and not npcs.is_empty():
-		_select_nearest_npc()
 
 	if target_id < 0:
 		return
@@ -6681,8 +6353,7 @@ func _update_combat(delta: float) -> void :
 		return
 
 
-
-	if not attacking or _stand_still:
+	if not attacking or _77a8f14c9f():
 		return
 
 
@@ -6709,9 +6380,7 @@ func _update_combat(delta: float) -> void :
 
 
 	if not _is_attackable(target_id):
-		var tracker_holds_position: bool = _tracker_auto_enabled \
-			and _tracker_stay_in_place and target_id == _tracker_auto_target_id
-		if _viewpoint == ViewPoint.THIRD_PERSON and not tracker_holds_position:
+		if _viewpoint == ViewPoint.THIRD_PERSON:
 			_face_my_target()
 			var goal: Vector3 = _chr_position(target_id)
 			if (goal - _position).length() > _attackable_distance(target_id)\
@@ -6778,7 +6447,7 @@ func _bow_auto_attack_skill() -> int:
 
 
 func _archery_skill() -> int:
-	return KoSkillRules.fitted_skill(ARCHERY_SKILL, my_class, _genie_need_skill_of)
+	return KoSkillRules.fitted_skill(ARCHERY_SKILL, my_class, _349766ec3f)
 
 
 func _archery_interval() -> float:
@@ -6868,7 +6537,6 @@ func _send_attack(distance: float) -> void :
 	writer.i16(target_id)
 	writer.i16(int((_attack_interval() + 0.1) * 100.0))
 	writer.i16(int(distance * 10.0))
-	_write("ATTACK_PACKET_SEND opcode=%d target=%d distance=%.2f" % [int(Op.WIZ_ATTACK), target_id, distance])
 	Net.send(writer)
 
 
@@ -6897,10 +6565,7 @@ func _recv_attack(reader: PacketReader) -> void :
 	var attacker: = reader.i16()
 	var victim: = reader.i16()
 
-	if attacker == my_id:
-		_write("ATTACK_PACKET_RESULT tip=%d sonuc=%d saldiran=%d kurban=%d"
-			%[type, result, attacker, victim])
-	elif _debug_skill and victim == my_id:
+	if _debug_skill and (attacker == my_id or victim == my_id):
 		_write("VURUS al tip=%d sonuc=%d saldiran=%d kurban=%d"
 			%[type, result, attacker, victim])
 
@@ -6953,7 +6618,7 @@ func _recv_attack(reader: PacketReader) -> void :
 		_face_avatar(attacker_body, victim)
 		attacker_body.target_id = victim
 
-		_genie_on_monster_hit(attacker, victim)
+		_46701a52ab(attacker, victim)
 		if type == 1:
 			if _is_hostile_between(attacker, victim):
 				attacker_body.play_attack()
@@ -7050,6 +6715,8 @@ func _process_attack(attacker_id: int, attacker: KoCharacter) -> void :
 
 
 
+
+	var loosing: = attacker.looses_arrow()
 	if body != null and body.time_after_death > 0.0 and not body.is_dead():
 		var state: = KoCharacter.DyingState.KEEP_POSITION
 		var right_class: = attacker.hand_class(true)
@@ -7061,9 +6728,9 @@ func _process_attack(attacker_id: int, attacker: KoCharacter) -> void :
 			state = KoCharacter.DyingState.KNOCK_DOWN
 
 
-		if body != null:
+		if not loosing:
 			body.play_blow_sound()
-		_strike_fx(attacker, victim_id, world_point)
+			_strike_fx(attacker, victim_id, world_point)
 
 		body.play_dying(state, (attacker.position - victim.position).normalized())
 		if _debug_skill:
@@ -7076,6 +6743,9 @@ func _process_attack(attacker_id: int, attacker: KoCharacter) -> void :
 	if body != null and body.guard_success:
 		return
 
+	if loosing:
+		return
+
 	if body != null:
 		body.play_blow_sound()
 	_strike_fx(attacker, victim_id, world_point)
@@ -7084,6 +6754,30 @@ func _process_attack(attacker_id: int, attacker: KoCharacter) -> void :
 
 		body.play_struck_sound()
 		body.play_struck()
+
+
+var _arrow_struck_at: = -1000.0
+
+
+
+
+
+func _arrow_struck_me(archer: Node3D, result: int) -> void :
+	if not (_player is KoCharacter):
+		return
+	var body: = _player as KoCharacter
+	var now: = _now()
+	if not KoSkillRules.arrow_struck_shows(result == Op.SKILLMAGIC_FAIL_ATTACKZERO, dead or body.is_dying(), now, 
+			_arrow_struck_at):
+		return
+	_arrow_struck_at = now
+	if _fx != null and archer != null:
+
+		var center: = body.root_position()
+		var hit = _body_hit_point(archer.position + Vector3(0.0, _avatar_height(archer) / 2.0, 0.0), center, body)
+		_fx.trigger_at(my_id, 0, KoFx.FXID_BLOOD, KoWorld.to_world(center if hit == null else hit))
+	body.set_duration_color(HIT_COLOR, HIT_COLOR_TIME)
+	body.play_struck_sound()
 
 
 
@@ -7885,7 +7579,7 @@ func _free_corpse(id: int) -> void :
 	(_corpses[id]["avatar"] as Node).queue_free()
 	_corpses.erase(id)
 	_fx_owner_gone(id)
-	_remove_item_box(id)
+	_5698beba2f(id)
 
 
 
@@ -7899,7 +7593,7 @@ func _tick_corpses() -> void :
 		var record: Dictionary = corpse["record"]
 
 		body.release_sound()
-		_tick_item_box(id, body, record)
+		_4c1de1c57d(id, body, record)
 		_tick_corpse_body(body, record)
 		if not body.corpse_hidden:
 			_cull_avatar(body)
@@ -7945,15 +7639,15 @@ func _release_sound() -> void :
 
 
 
-func _tick_item_box(id: int, body: KoCharacter, record: Dictionary) -> void :
+func _4c1de1c57d(id: int, body: KoCharacter, record: Dictionary) -> void :
 	var elapsed: = body.time_after_death
 	var wanted: = KoCharacter.item_box_shown(int(record.get("bundle", 0)) > 0, body.is_dead(), elapsed)
-	if wanted and not _item_boxes.has(id):
-		_add_item_box(id)
+	if wanted and not _17683e1654.has(id):
+		_d294492fc2(id)
 		if _debug_skill:
 			_write("SANDIK kuruldu id=%d sure=%.1f" % [id, elapsed])
-	elif not wanted and _item_boxes.has(id):
-		_remove_item_box(id)
+	elif not wanted and _17683e1654.has(id):
+		_5698beba2f(id)
 		if _debug_skill:
 			_write("SANDIK kalkti id=%d sure=%.1f" % [id, elapsed])
 
@@ -7994,22 +7688,6 @@ func _nameplate_color(id: int, entry: Dictionary, is_player: bool) -> Color:
 
 func _is_party_leader(entry: Dictionary) -> bool:
 	return int(entry.get("party_leader", 0)) != 0
-
-
-func _tracker_party_leader_position() -> Dictionary:
-	if party_members.size() < 2 or _my_party_leader:
-		return {"valid": false}
-	for member: Dictionary in party_members:
-		var id: int = int(member.get("id", -1))
-		if id < 0 or id == my_id:
-			continue
-		var entry: Dictionary = users.get(id, {})
-		if entry.is_empty() or not _is_party_leader(entry):
-			continue
-		if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
-			return {"valid": false}
-		return {"valid": true, "id": id, "position": _chr_position(id)}
-	return {"valid": false}
 
 
 
@@ -8071,6 +7749,16 @@ func _refresh_rank_symbol(id: int) -> void :
 	if plate != null:
 		plate.set_rank_symbol(_rank_symbol_of(id))
 
+
+
+
+func _refresh_name_clan_symbol(id: int) -> void :
+	var plate: KoNameplate = _nameplates.get(id)
+	if plate == null or not plate.player or _clan_symbols == null:
+		return
+	var clan_id: = knights_id if id == my_id else int(users.get(id, {}).get("knights", 0))
+	plate.set_clan_symbol(_clan_symbols.texture_of(clan_id) if clan_id > 0 else null)
+
 func _add_nameplate(id: int, entry: Dictionary) -> void :
 	var character_name: String = entry.get("name", "")
 	if character_name == "" or _ui == null:
@@ -8088,8 +7776,9 @@ func _add_nameplate(id: int, entry: Dictionary) -> void :
 	_ui.world_layer.add_child(plate)
 	_nameplates[id] = plate
 	_refresh_info_line(id)
-	_refresh_genie_mark(id)
+	_227398e3f3(id)
 	_refresh_rank_symbol(id)
+	_refresh_name_clan_symbol(id)
 
 
 
@@ -8303,6 +7992,7 @@ func _refresh_own_nameplate() -> void :
 	_ui.world_layer.add_child(plate)
 	_nameplates[my_id] = plate
 	_refresh_rank_symbol(my_id)
+	_refresh_name_clan_symbol(my_id)
 
 
 
@@ -8360,6 +8050,7 @@ func _update_nameplates(delta: float) -> void :
 
 
 
+
 		if id != my_id:
 
 			var player_distance: = avatar.position.distance_to(_player.position)
@@ -8367,7 +8058,8 @@ func _update_nameplates(delta: float) -> void :
 				plate.in_sound_range = true
 			elif player_distance > KoClanChiefMarkRules.reach(SOUND_RANGE_TO_RELEASE, plate.chief):
 				plate.in_sound_range = false
-			plate.enabled = plate.in_sound_range or _is_party_member(id)
+			plate.party = _is_party_member(id)
+			plate.enabled = plate.in_sound_range or plate.party
 			if not plate.enabled:
 				plate.visible = false
 				continue
@@ -9039,7 +8731,7 @@ func _sync_avatars(source: Dictionary, avatars: Dictionary, delta: float) -> voi
 			var world: = KoWorld.to_world(avatar.position)
 			avatar.position.y = _terrain.height_at(world.x, world.z)
 			entry["position"] = KoWorld.to_world(avatar.position)
-			_tick_item_box(id, dying, entry)
+			_4c1de1c57d(id, dying, entry)
 			_tick_corpse_body(dying, entry)
 			_cull_avatar(dying)
 
@@ -9163,6 +8855,8 @@ func _fx_owner_gone(id: int) -> void :
 
 
 func _on_disconnected() -> void :
+
+	_66bd7bf5ac(0)
 
 
 	if _name_change != null and _name_change.leaving:
@@ -9338,13 +9032,7 @@ func _on_packet(opcode: int, reader: PacketReader) -> void :
 				return
 			if _npc_event_window != null:
 				_npc_event_window.open_repair(repair_trade_id)
-
-			if _pending_repair_slot >= 0:
-				_on_repair_open()
-
-
-			elif not _pending_buy.is_empty():
-				_on_shop_open()
+			_d6a32b9ff3()
 		Op.WIZ_STATE_CHANGE:
 			_recv_user_state(reader)
 		Op.WIZ_STEALTH:
@@ -9428,11 +9116,11 @@ func _on_packet(opcode: int, reader: PacketReader) -> void :
 		Op.WIZ_WARP_LIST:
 			_recv_warp_list(reader)
 		Op.WIZ_ITEM_DROP:
-			_recv_item_bundle_drop(reader)
+			_c059be92ae(reader)
 		Op.WIZ_BUNDLE_OPEN_REQ:
-			_recv_bundle_open(reader)
+			_5a3c854379(reader)
 		Op.WIZ_ITEM_GET:
-			_recv_item_get(reader)
+			_8ba246e1c5(reader)
 		Op.WIZ_HP_CHANGE:
 			_recv_hp_change(reader)
 		Op.WIZ_MSP_CHANGE:
@@ -9566,97 +9254,6 @@ func _recv_notice(reader: PacketReader) -> void :
 	_notice_window.open(lines)
 
 
-func _approach_warp_gate() -> void :
-	if _objects == null:
-		return
-
-
-
-
-	if _warp_gate_id == 0 and _goto_target != Vector3.ZERO:
-		if Vector2(_goto_target.x - _position.x, 
-				_goto_target.z - _position.z).length() > 15.0:
-			return
-		_goto_target = Vector3.ZERO
-
-	var goal: = Vector3.ZERO
-	var best_distance: = INF
-	var best: Dictionary = {}
-
-	for event in _objects.events:
-		if int(event["type"]) != Op.OBJECT_TYPE_WARP_GATE:
-			continue
-
-		var center: = KoWorld.to_world((event["aabb"] as AABB).get_center())
-		var distance: = Vector2(center.x - _position.x, 
-			center.z - _position.z).length()
-		if distance < best_distance:
-			best_distance = distance
-			goal = center
-			best = event
-
-	if best.is_empty():
-		_write("Bolgede warp kapisi yok.")
-		_pending_warp = -1
-		return
-
-	_warp_gate_id = int(best["id"])
-	_goto_target = Vector3(goal.x, 0.0, goal.z)
-
-	var event_id: = int(best["id"])
-	if _shape_event_distance(event_id) > _shape_event_limit(event_id):
-		return
-
-	_write("Warp kapisi aciliyor (olay %d)." % int(best["id"]))
-	_goto_target = Vector3.ZERO
-	send_object_event(int(best["id"]))
-
-
-
-func _approach_npc(_delta: float) -> void :
-
-
-	if _goto_target != Vector3.ZERO and target_id < 0:
-		var to_goal: = Vector2(_goto_target.x - _position.x, 
-			_goto_target.z - _position.z)
-		if to_goal.length() > 15.0:
-			return
-
-	if target_id < 0 or not npcs.has(target_id):
-		var best: = -1
-		var best_distance: = INF
-
-		for id in npcs:
-			var entry: Dictionary = npcs[id]
-			if entry.get("npc_type", -1) != _pending_npc_type\
-			or not entry.has("position"):
-				continue
-
-			var position: Vector3 = entry["position"]
-			var distance: = Vector2(position.x - _position.x, 
-				position.z - _position.z).length()
-			if distance < best_distance:
-				best_distance = distance
-				best = id
-
-		if best < 0:
-			return
-
-		target_id = best
-		target_name = npcs[best].get("name", "")
-		_write("NPC bulundu: %s (tur %d, %.1f m)" % [
-			target_name, _pending_npc_type, best_distance])
-
-	var goal: Vector3 = npcs[target_id]["position"]
-	if (_ground_position(goal) - _position).length()\
-	> _npc_event_limit(target_id) - 0.5:
-		return
-
-	_write("NPC ile konusuluyor: " + target_name)
-	_interact_with_target()
-	_pending_npc_type = -1
-
-
 func _interact_with_target() -> void :
 
 
@@ -9667,7 +9264,7 @@ func _interact_with_target() -> void :
 
 
 	if int(npcs.get(target_id, {}).get("bundle", 0)) > 0:
-		send_bundle_open(target_id)
+		_538349eb29(target_id)
 		return
 
 
@@ -9756,8 +9353,7 @@ func _recv_trade_npc(reader: PacketReader) -> void :
 		return
 
 	_npc_event_window.open_trade(trade_id)
-	if _auto_confirm:
-		_on_shop_open()
+	_db9ce1470f()
 
 
 func _on_shop_open() -> void :
@@ -9777,25 +9373,7 @@ func _on_shop_open() -> void :
 		_skill_tree_window.close()
 	_shop_window.open_shop(_npc_event_window.trade_id, _npc_event_id, inventory, gold)
 
-
-
-
-
-
-	if not _pending_buy.is_empty():
-		_shop_test_buy(int(_pending_buy.pop_front()))
-		return
-
-	if _auto_confirm and not _shop_window.offers.is_empty():
-		var choice: int = _shop_window.offers[0]
-		if _auto_equip:
-			for offer in _shop_window.offers:
-				var entry = GameData.item(int(offer))
-				if entry != null and int(entry.get("attach", -1)) >= 5\
-				and int(entry.get("attach", -1)) <= 9:
-					choice = offer
-					break
-		_shop_test_buy(int(choice))
+	_d96bd723c8()
 
 
 
@@ -9850,14 +9428,7 @@ func _recv_item_trade(reader: PacketReader) -> void :
 	_update_inventory()
 	_update_shop()
 
-
-	if result == Op.ITEM_TRADE_OK and _auto_equip and job["kind"] == "buy" and int(job["slot"]) < inventory.size():
-		_inv_ops_something(KoInventory.AREA_BAG, int(job["slot"]), "", -1)
-
-
-	if result == Op.ITEM_TRADE_OK and not _pending_buy.is_empty()\
-	and _shop_window != null and _shop_window.visible:
-		_shop_test_buy(int(_pending_buy.pop_front()))
+	_769f394473(result, job)
 
 
 
@@ -9899,8 +9470,6 @@ func _update_shop() -> void :
 
 
 var _shop_job: Dictionary = {}
-
-var _shop_auto_answer: = false
 
 var _shop_move: Dictionary = {}
 
@@ -9973,9 +9542,7 @@ func _on_shop_buy_dropped(item_id: int, drop_index: int) -> void :
 	if GameData.is_stackable(item_id) and _countable_edit != null:
 		_countable_edit.open_for(_shop_window, KoCountableItemEdit.Caller.TRANSACTION, 
 			"TRADE_NPC", false)
-		if _shop_auto_answer:
-			_countable_edit.set_quantity(1)
-			_shop_count_answered(true)
+		_a4e5e9945c()
 		return
 	_shop_ask_buy()
 
@@ -10159,10 +9726,7 @@ func _shop_ask_buy() -> void :
 	else GameData.text(IDS_TRANSACTION_BUY_CONFIRM) % [GameData.item_trade_name(item_id), total]
 	_shop_window.ask_confirm(message)
 	_write("DUKKAN onay: " + message)
-	if _shop_auto_answer:
-		_shop_window.child_ui.visible = false
-		_shop_window.close_child()
-		_on_shop_confirm_answered(true)
+	_3c4ca36e5a()
 
 
 func _on_shop_confirm_answered(accepted: bool) -> void :
@@ -10251,12 +9815,6 @@ func _shop_cancel_pending() -> void :
 		_shop_count_answered(false)
 	if not _shop_job.is_empty():
 		_on_shop_confirm_answered(false)
-
-
-func _shop_test_buy(item_id: int) -> void :
-	_shop_auto_answer = true
-	_on_shop_buy_dropped(item_id, 0)
-	_shop_auto_answer = false
 
 
 
@@ -10393,8 +9951,8 @@ func _merchant_secure_code_begin() -> void :
 
 	if _inventory_window != null and _inventory_window.visible:
 		_inventory_window.close()
-	if _dropped_item_window != null and _dropped_item_window.visible:
-		_dropped_item_window.close()
+	if _381d737f7e != null and _381d737f7e.visible:
+		_381d737f7e.close()
 	if _skill_tree_window != null and _skill_tree_window.visible:
 		_skill_tree_window.close()
 
@@ -10474,7 +10032,7 @@ func _merchant_request_open() -> void :
 	if _merchant_state == MerchantState.SELLING:
 		_merchant_show_sell_window()
 		return
-	if _merchant_kind_window == null or _pending_stall.size() == 2:
+	if _merchant_kind_window == null or _dc7a6a42c5():
 		_merchant_request_sell_open()
 		return
 	if _merchant_busy():
@@ -10724,24 +10282,7 @@ func _recv_merchant_open(reader: PacketReader) -> void :
 	_set_merchant_state(MerchantState.SETUP)
 	_merchant_window.open_setup(inventory, gold)
 
-
-	if _pending_stall.size() == 2:
-		var slot_index: = _pending_stall[0]
-		var price: = _pending_stall[1]
-		_pending_stall.clear()
-
-
-		if slot_index < 0:
-			for index in inventory.size():
-				if int(inventory[index].get("id", 0)) > 0:
-					slot_index = index
-					break
-
-		if slot_index >= 0 and slot_index < inventory.size():
-			var slot: Dictionary = inventory[slot_index]
-			_merchant_window.offer_for_test(slot_index, 0, 
-				maxi(int(slot.get("count", 1)), 1), price)
-			_on_merchant_ok()
+	_7d5d00bb86()
 
 
 func _recv_merchant_insert(reader: PacketReader) -> void :
@@ -10820,14 +10361,7 @@ func _recv_merchant_item_list(reader: PacketReader) -> void :
 	_merchant_view_opened = _merchant_view_action
 	_merchant_buy_window.open_stall(stall, inventory, gold)
 
-
-	if _pending_merchant_buy >= 0:
-		var stall_slot: = _pending_merchant_buy
-		_pending_merchant_buy = -1
-		var listing: = _merchant_buy_window.listing_at(stall_slot)
-		if int(listing.get("id", 0)) > 0:
-			send_merchant_item_buy(stall_slot, int(listing["id"]), 
-				int(listing.get("count", 1)))
+	_ac39dfae7d()
 
 
 func _recv_merchant_item_buy(reader: PacketReader) -> void :
@@ -10887,10 +10421,7 @@ func _recv_merchant_in_out(reader: PacketReader) -> void :
 		return
 	_set_merchant(id, stall)
 
-
-	if _merchant_auto and not _merchant_requested and id != my_id:
-		_merchant_requested = true
-		_merchant_request_item_list(id)
+	_85d2d03510(id)
 
 
 
@@ -11059,8 +10590,9 @@ func _update_merchants() -> void :
 
 
 
-static func merchant_sign_follows_name(sign: CanvasItem, plate: CanvasItem) -> bool:
-	sign.visible = plate != null and plate.visible
+
+static func merchant_sign_follows_name(sign: CanvasItem, plate: KoNameplate) -> bool:
+	sign.visible = plate != null and plate.visible and plate.within_reach
 	return sign.visible
 
 
@@ -11409,21 +10941,25 @@ func _recv_quest_list(reader: PacketReader) -> void :
 		var quest_id: = reader.u16()
 		list[quest_id] = reader.u8()
 
+	_quest_states = list.duplicate()
+	_apply_level70_quest()
+
 	if _various_frame == null or _various_frame.quest_page == null:
 		return
 
 	_various_frame.quest_page.set_quests(list)
 
-
-	if _auto_confirm and not list.is_empty():
-		var first: int = list.keys().min()
-		_on_quest_opened(first, int(list[first]))
+	_20b3353b39(list)
 
 
 
 func _recv_quest_update(reader: PacketReader) -> void :
 	var quest_id: = reader.u16()
 	var state: = reader.u8()
+
+	_quest_states[quest_id] = state
+	if KoLevel70QuestRules.is_level70_quest(quest_id):
+		_apply_level70_quest()
 
 	if _various_frame != null and _various_frame.quest_page != null:
 		_various_frame.quest_page.update_quest(quest_id, state)
@@ -11462,14 +10998,7 @@ func _recv_select_msg(reader: PacketReader) -> void :
 
 	_quest_menu_window.open_menu(str(entry.get("name", "")), title_id, menu_ids)
 
-
-	if _pending_menu_choices.is_empty():
-		return
-
-	var choice: int = _pending_menu_choices.pop_front()
-	if choice < menu_ids.size():
-		_quest_menu_window.close()
-		send_select_menu(choice)
+	_3724676717(menu_ids)
 
 
 
@@ -11560,10 +11089,14 @@ func _recv_knights(reader: PacketReader) -> void :
 			_recv_knights_mark(reader)
 		Op.N3_SP_KNIGHTS_MARK_VERSION_NOTIFY:
 			_recv_knights_mark_version_notify(reader)
+		Op.N3_SP_KNIGHTS_NAME_NOTIFY:
+			_recv_knights_name_notify(reader)
 		Op.N3_SP_KNIGHTS_ALLY_CREATE, Op.N3_SP_KNIGHTS_ALLY_REQ, \
 		Op.N3_SP_KNIGHTS_ALLY_INSERT, Op.N3_SP_KNIGHTS_ALLY_REMOVE, \
 		Op.N3_SP_KNIGHTS_ALLY_PUNISH, Op.N3_SP_KNIGHTS_ALLY_DESTROY:
 			_recv_knights_ally(sub, reader)
+		Op.N3_SP_KNIGHTS_ALLY_LIST:
+			_recv_knights_ally_list(reader)
 
 
 
@@ -11603,17 +11136,9 @@ func _recv_knights_mark_version_req(reader: PacketReader) -> void :
 
 
 func _on_clan_symbol_preview_requested() -> void :
-	if _pending_clan_symbol_file == "":
-		Platform.pick_clan_symbol_file()
+	if _7c10a3ff9f():
 		return
-
-	var file: = FileAccess.open(_pending_clan_symbol_file, FileAccess.READ)
-	if file == null:
-		_on_clan_symbol_file_picked(PackedByteArray(), KoClanSymbolRules.FileError.NOT_IMAGE)
-	elif file.get_length() > KoClanSymbolRules.MAX_FILE_BYTES:
-		_on_clan_symbol_file_picked(PackedByteArray(), KoClanSymbolRules.FileError.TOO_BIG)
-	else:
-		_on_clan_symbol_file_picked(file.get_buffer(file.get_length()), KoClanSymbolRules.FileError.NONE)
+	Platform.pick_clan_symbol_file()
 
 
 
@@ -11705,6 +11230,27 @@ func _recv_knights_mark_version_notify(reader: PacketReader) -> void :
 
 
 
+
+
+func _recv_knights_name_notify(reader: PacketReader) -> void :
+	var told: = KoKnightsNameNotify.parse(reader)
+	if told.is_empty():
+		return
+
+	var clan_id: = int(told["clan"])
+	var clan_name: = str(told["name"])
+	for id: int in KoKnightsNameNotify.apply(users, clan_id, clan_name):
+		if id != my_id and _nameplates.has(id):
+			(_nameplates[id] as KoNameplate).set_clan(clan_name, false)
+	if knights_id == clan_id and knights_name != clan_name:
+		knights_name = clan_name
+		_refresh_own_nameplate()
+		_update_knights_info()
+	if _various_frame != null and _various_frame.ally_page != null and _various_frame.ally_page.has_clan(clan_id):
+		_ally_page_refresh()
+
+
+
 func _tick_clan_symbols() -> void :
 	if not in_world:
 		return
@@ -11724,8 +11270,10 @@ func _on_clan_symbol_changed(clan_id: int) -> void :
 	for id: int in users:
 		if int(users[id].get("knights", 0)) == clan_id:
 			_apply_cape_symbol(_built_avatar_of(id), clan_id)
+			_refresh_name_clan_symbol(id)
 	if clan_id == knights_id:
 		_apply_own_clan_symbol()
+		_refresh_name_clan_symbol(my_id)
 
 
 func _apply_own_clan_symbol() -> void :
@@ -12091,6 +11639,7 @@ func _set_user_knights(id: int, clan_id: int, clan_name: String,
 		var plate: = _nameplates[id] as KoNameplate
 		plate.set_clan(clan_name, id == my_id)
 		plate.set_chief(_is_clan_chief(id))
+	_refresh_name_clan_symbol(id)
 
 	var avatar: Node3D = _user_avatars.get(id)
 	_apply_cape_symbol(avatar, clan_id)
@@ -12130,6 +11679,8 @@ func _update_knights_info() -> void :
 	page.update_name(knights_name)
 	page.update_duty(knights_duty)
 	page.update_grade(knights_grade)
+	page.update_clan(knights_id)
+	_ally_page_update()
 	_apply_own_clan_symbol()
 
 
@@ -12251,6 +11802,7 @@ func _recv_level_change(reader: PacketReader) -> void :
 	_update_state_bar(false, true)
 	_update_inventory()
 	_update_skill_tree()
+
 	if new_level > previous:
 		_write("Seviye atlandi: %d" % new_level)
 		_play_levelup_fx(my_id, Session.nation)
@@ -12464,7 +12016,7 @@ func _recv_class_promotion(reader: PacketReader) -> void :
 		_update_state_page()
 		_class_change_hotkey_flush()
 		_update_skill_tree()
-		_genie_fit_slots_to_class()
+		_7d544ec012()
 	elif users.has(id):
 		users[id]["class"] = class_id
 	if _fx != null:
@@ -12596,12 +12148,7 @@ func _recv_market_bbs(reader: PacketReader) -> void :
 		else Op.MARKET_BBS_SELL
 		_market_bbs_window.set_kind(_market_bbs_kind)
 
-
-		if _pending_bbs_post != "":
-			var title: = _pending_bbs_post
-			_pending_bbs_post = ""
-			_write("Ilan veriliyor: " + title)
-			send_market_bbs_register(title, "test", 1234)
+		_636128457e()
 	elif sub == Op.MARKET_BBS_TRADE:
 		_per_trade_bbs_request(str(_market_bbs_partner.get("name", "")), 
 			int(_market_bbs_partner.get("id", -1)))
@@ -13065,21 +12612,7 @@ func _recv_warehouse(reader: PacketReader) -> void :
 			else:
 				send_warehouse_open()
 
-
-			if _pending_inn_action == "market":
-				_pending_inn_action = ""
-				if _inn_window != null:
-					_inn_window.close()
-				send_market_bbs_open(Op.MARKET_BBS_SELL)
-			elif _pending_inn_action == "ware" or _pending_inn_action == "clan":
-				var inn_action: = _pending_inn_action
-				_pending_inn_action = ""
-				if _inn_window != null:
-					_inn_window.close()
-				if inn_action == "ware":
-					send_warehouse_open()
-				else:
-					_on_clan_requested()
+			_6309fd3a15()
 		Op.SP_WARE_OPEN:
 			_recv_warehouse_open(reader)
 		Op.SP_WARE_GET_IN:
@@ -13181,15 +12714,7 @@ func _recv_warehouse_open(reader: PacketReader) -> void :
 
 	_write("Depo: %d altin, cantada %d altin" % [warehouse_gold, gold])
 
-
-	if _pending_ware_gold > 0:
-		var amount: = _pending_ware_gold
-		_pending_ware_gold = 0
-		_write("Depoya yatiriliyor: %d altin" % amount)
-		_open_ware_gold_edit("TRADE_MY")
-		if _countable_edit != null:
-			_countable_edit.set_quantity(amount)
-			_on_countable_edit_answered(true)
+	_f38bc78658()
 
 
 func send_warehouse_open() -> void :
@@ -13443,7 +12968,7 @@ func _per_trade_enter_wait_my_decision(other_id: int) -> void :
 	_per_trade_other_id = other_id
 	_per_trade_other_name = str(users[other_id].get("name", ""))
 	_per_trade_state = PerTradeState.WAIT_FOR_MY_DECISION_AGREE_OR_DISAGREE
-	_per_trade_post(GameData.text(IDS_PERSONAL_TRADE_PERMIT)
+	_per_trade_post(GameData.text(_3e4645de87)
 		%[my_name, str(users[other_id].get("name", ""))], 
 		KoMessageBox.MB_YESNO, "trade_permit")
 	_per_trade_secure_code_begin()
@@ -13500,8 +13025,8 @@ func _per_trade_secure_code_begin() -> void :
 		_toggle_move_continuous()
 	if _inventory_window != null and _inventory_window.visible:
 		_inventory_window.close()
-	if _dropped_item_window != null and _dropped_item_window.visible:
-		_dropped_item_window.close()
+	if _381d737f7e != null and _381d737f7e.visible:
+		_381d737f7e.close()
 	if _trade_window != null:
 		_trade_window.reset_view()
 
@@ -13549,15 +13074,7 @@ func _per_trade_core_start() -> void :
 	if _skill_tree_window != null and _skill_tree_window.visible:
 		_skill_tree_window.close()
 
-
-
-	if _trade_auto_offer and _trade_window != null:
-		_trade_auto_offer = false
-		for index in KoTradeWindow.INVENTORY_SLOTS:
-			if not _trade_window.inventory_items[index].is_empty():
-				_write("Takasa sunuluyor: yuva %d" % index)
-				_trade_window.offer_for_test(index)
-				break
+	_0919555c3d()
 
 
 func _empty_item_slot() -> Dictionary:
@@ -13843,7 +13360,7 @@ func send_trade_cancel() -> void :
 func _recv_party(reader: PacketReader) -> void :
 	match reader.u8():
 		Op.SP_PARTY_PERMIT:
-			_recv_party_permit(reader)
+			_d604bff77a(reader)
 		Op.SP_PARTY_INSERT:
 			_recv_party_insert(reader)
 		Op.SP_PARTY_REMOVE:
@@ -13879,9 +13396,10 @@ func _recv_party_buff_end(reader: PacketReader) -> void :
 	var reason: = reader.u8()
 	if _debug_skill:
 		_write("PARTI etki bitti id=%d tur=%d neden=%d" % [member, buff_type, reason])
-	_tracker_party_buff_until.erase("%d:%d" % [member, buff_type])
-	_genie_on_party_buff_end(member, buff_type, reason)
-func _recv_party_permit(reader: PacketReader) -> void :
+	_4b7008f223(member, buff_type, reason)
+
+
+func _d604bff77a(reader: PacketReader) -> void :
 	var id: = reader.i16()
 	if id == KoPartyRules.INVITE_WITHDRAWN:
 
@@ -13895,7 +13413,7 @@ func _recv_party_permit(reader: PacketReader) -> void :
 		return
 
 	_party_invite_pending = true
-	_ask(PARTY_INVITE_BOX, name + GameData.text(IDS_PARTY_PERMIT), KoMessageBox.MB_YESNO)
+	_ask(PARTY_INVITE_BOX, name + GameData.text(_c7ed7a9ad3), KoMessageBox.MB_YESNO)
 
 
 
@@ -13914,7 +13432,7 @@ func _recv_party_insert(reader: PacketReader) -> void :
 
 		_party_invites_out = maxi(_party_invites_out - 1, 0)
 		_update_party_buttons()
-		_send_next_party_invite()
+		_405b197443()
 		return
 
 	reader.u8()
@@ -13944,7 +13462,7 @@ func _recv_party_insert(reader: PacketReader) -> void :
 		_party_invites_out = maxi(_party_invites_out - 1, 0)
 
 
-	_genie_forget_member(id)
+	_3568a67f6b(id)
 
 
 
@@ -13957,19 +13475,7 @@ func _recv_party_insert(reader: PacketReader) -> void :
 	if id != my_id:
 		_system_message(name + GameData.text(IDS_PARTY_INSERT))
 	_update_party()
-	_send_next_party_invite()
-
-
-
-
-
-func _send_next_party_invite() -> void :
-	if _pending_party_invites.is_empty():
-		return
-	var name: = _pending_party_invites[0]
-	_pending_party_invites.remove_at(0)
-	send_party_create(name)
-	_write("Parti daveti gonderildi: " + name)
+	_405b197443()
 
 
 
@@ -13982,7 +13488,7 @@ func _recv_party_remove(reader: PacketReader) -> void :
 		return
 
 
-	_genie_forget_member(id)
+	_3568a67f6b(id)
 
 	for index in party_members.size():
 		if party_members[index]["id"] == id:
@@ -14012,6 +13518,8 @@ func _recv_party_hp(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_member_health(party_members.find(member), 
 			hp, max_hp, mp, max_mp)
+
+
 const SUFFER_KEYS: = {
 	KoStatusRules.STATUS_DAMAGE_OVER_TIME: "suffer_hp", 
 	KoStatusRules.STATUS_CURSED: "suffer_etc", 
@@ -14037,6 +13545,8 @@ func _recv_party_status(reader: PacketReader) -> void :
 	if _party_window != null:
 		_party_window.update_members(party_members)
 	_refresh_target_suffering()
+
+
 var _my_suffering: Array[bool] = [false, false, false]
 
 
@@ -14134,6 +13644,10 @@ func _recv_party_field(reader: PacketReader, field: String, is_byte: bool) -> vo
 
 		if field == "class" and _party_window != null:
 			_party_window.update_members(party_members)
+
+
+
+
 func _party_member(id: int, first_only: bool = false) -> Dictionary:
 	for index in party_members.size():
 		if first_only and index >= Op.MAX_PARTY_SIZE:
@@ -14207,7 +13721,7 @@ func send_request_block(kind: KoRequestBlockRules.Kind, blocked: bool) -> void :
 func _clear_party_members() -> void :
 	party_members.clear()
 
-	_genie_forget_party()
+	_1a25450e04()
 	_update_party()
 
 
@@ -14221,13 +13735,20 @@ func _update_party() -> void :
 	_refresh_party_name_colors()
 	_update_party_buttons()
 	_refresh_target_suffering()
+
+
+
+
+
+
+
 func _on_party_member_clicked(index: int) -> void :
 	var id: = int(party_members[index].get("id", -1))\
 	if index < party_members.size() else -1
 	_target_select(-1 if id == my_id else id)
 
 
-func send_party_permit(accept: bool) -> void :
+func _5bf7e50375(accept: bool) -> void :
 	if not _party_invite_pending:
 		return
 
@@ -14303,112 +13824,16 @@ func _recv_game_start(_reader: PacketReader) -> void :
 
 	in_world = true
 	_write("Dunyaya girildi.")
+
+
+	send_quest_list()
+
 	_write("Ses: %d kayit." % SoundMgr.sound_count())
 	if _fx != null:
 		_write("Efekt: %d paket yuklendi." % _fx.bundle_count())
 
 
-
-	if _pending_weather.size() == 2:
-		var weather: = _pending_weather.duplicate()
-		_pending_weather.clear()
-		_write("Hava: tur %d, yuzde %d" % [weather[0], weather[1]])
-		if _sky != null:
-			_sky.set_weather(weather[0], weather[1])
-		if _weather != null:
-			_weather.set_weather(weather[0], weather[1])
-
-
-
-	if _pending_game_time.size() == 2:
-		var game_time: = _pending_game_time.duplicate()
-		_pending_game_time.clear()
-		_write("Oyun saati: %02d:%02d" % [game_time[0], game_time[1]])
-		if _sky != null:
-			_sky.set_game_time(0, 0, 0, game_time[0], game_time[1])
-
-
-	if _pending_bag_move.size() == 2:
-		var swap: = _pending_bag_move.duplicate()
-		_pending_bag_move.clear()
-		_write("Canta: yuva %d -> %d (esya %d)" % [swap[0], swap[1], 
-			int(inventory[swap[0]].get("id", 0))])
-		_inv_ops_something(KoInventory.AREA_BAG, swap[0], 
-			KoInventory.AREA_BAG, swap[1])
-
-
-	if _pending_stat > 0:
-		var stat_type: = _pending_stat
-		_pending_stat = 0
-		_write("Ozellik puani: %s (%d puan kaldi)" % [
-			STAT_ORDER[stat_type - 1], bonus_points])
-		send_point_change(stat_type)
-
-
-	if _pending_clan_create != "":
-		var clan_name: = _pending_clan_create
-		_pending_clan_create = ""
-		_write("Klan kuruluyor: " + clan_name)
-		send_knights_create(clan_name)
-
-
-	if _pending_friend != "":
-		var friend_name: = _pending_friend
-		_pending_friend = ""
-		_write("Arkadas ekleniyor: " + friend_name)
-		_send_friend_name(Op.FRIEND_ADD, friend_name)
-
-	_send_next_party_invite()
-
-	if _pending_trade_request >= 0:
-		_target_select(_pending_trade_request)
-		_request_trade_with_target()
-		_write("Takas istegi gonderildi: id %d" % _pending_trade_request)
-		_pending_trade_request = -1
-
-	if _pending_chat != "":
-
-
-		if _chat_window != null:
-			_chat_window.submit(_pending_chat)
-		else:
-			send_chat(Op.CHAT_NORMAL, _pending_chat)
-		_write("Sohbete yazildi: " + _pending_chat)
-		_pending_chat = ""
-
-	if not _pending_mall_buys.is_empty() and _mall_buy_test_done:
-		_mall_buy_next()
-
-	if _pending_clan_symbol_file != "":
-		send_knights_mark_version_req()
-	if _pending_whisper != "":
-		var parts: = _pending_whisper.split(":", false)
-		var whisper_test: = _whisper_open(parts[0])
-		if whisper_test != null:
-			_whisper_activate(whisper_test)
-		_write("PM penceresi acildi: " + parts[0])
-		if parts.size() > 1 and whisper_test != null:
-
-			whisper_test.send_text(parts[1])
-			_write("PM gonderildi: " + parts[1])
-		_pending_whisper = ""
-
-	if not _pending_open.is_empty():
-
-		for window_name in _pending_open:
-			_on_command(window_name)
-		_pending_open.clear()
-
-
-
-	if _goto_target != Vector3.ZERO and not _stand_still:
-		_set_move_target_pos(Vector3(_goto_target.x, 
-			_terrain.height_at(_goto_target.x, _goto_target.z), _goto_target.z))
-
-	if not _pending_acts.is_empty():
-		var acts: = _pending_acts.duplicate()
-		_pending_acts.clear()
-		_run_acts(acts)
+	_f4590caccb()
 
 
 
@@ -14655,9 +14080,6 @@ func _apply_player_model() -> void :
 
 	for slot in equipped.size():
 		character.set_durability(slot, int(equipped[slot].get("durability", 0)))
-
-	for spec in _pending_durability:
-		character.set_durability(int(spec[0]), int(spec[1]))
 	character.play_animation(character.idle_animation())
 	add_child(character)
 
@@ -14668,8 +14090,7 @@ func _apply_player_model() -> void :
 
 	_sync_ani_deltas()
 
-	if _plug_dump:
-		_dump_plugs.call_deferred(character)
+	_32e6a618a5(character)
 
 
 
@@ -14749,19 +14170,6 @@ func _dress_copy(character: KoCharacter, race: int) -> void :
 
 
 
-func _dump_plugs(character: KoCharacter) -> void :
-	await get_tree().process_frame
-	for attachment in character.get_plugs():
-		var instance: = attachment.get_child(0) as MeshInstance3D
-		var box: AABB = instance.global_transform * instance.mesh.get_aabb()
-		_write("PLUG kemik=%d %s" % [attachment.bone_idx, 
-			character.skeleton.get_bone_name(attachment.bone_idx)])
-		_write("  yerel=%s" % instance.transform)
-		_write("  dunya kutu konum=%s boyut=%s" % [box.position, box.size])
-		_write("  karakter=%s" % character.global_transform.origin)
-
-
-
 
 static func _look_item(items: Array, index: int) -> int:
 	if index < 0 or index >= items.size():
@@ -14778,6 +14186,7 @@ func _equip_hands(character: KoCharacter, items: Array,
 		var item_id: int = items[index].get("id", 0)
 		if item_id > 0 and character.attach_plug(item_id, plug_position):
 			_apply_weapon_fx(character, plug_position, item_id)
+
 
 
 
@@ -14807,6 +14216,15 @@ func _apply_weapon_fx(character: KoCharacter, plug_position: int, item_id: int) 
 		element = KoItemGlowRules.Element.NONE
 	if not WEAPON_PLUG_FX.has(element):
 		character.clear_plug_fx(plug_position)
+
+		var own_fx: = KoItemGlowRules.own_fx(item_id)
+		if own_fx != KoItemGlowRules.NO_OWN_FX:
+			var own_source: Dictionary = _fx.plug_fx_source(own_fx)
+			if not own_source.is_empty():
+				character.set_plug_fx(plug_position, own_source["part"], own_source["texture"])
+				if _debug_skill:
+					_write("SILAH FX esya=%d yuva=%d kendi efekti=%d" % [item_id, plug_position, own_fx])
+				return
 		if _debug_skill and item_id != 0:
 			_write("SILAH FX esya=%d yuva=%d element yok: efekt kaldirildi" % [item_id, plug_position])
 		return
@@ -15149,7 +14567,7 @@ var _move_tap_window: = 0.0
 
 
 func _arrow_tail_held() -> bool:
-	return KoSkillRules.move_in_arrow_chain(_arrow_window, _magic_id > 0 and _arrow_chain_read) and not genie_running
+	return KoSkillRules.move_in_arrow_chain(_arrow_window, _magic_id > 0 and _arrow_chain_read) and not _9e05573b4f
 
 
 
@@ -15185,8 +14603,6 @@ func _reading_warp() -> bool:
 func _note_step(was_moving: bool, delta: float, path_move: = false) -> void :
 	if not _moving or was_moving:
 		return
-	if _magic_id == 107515:
-		return
 	if _magic_id > 0 and not _stunned and GameData.skill_tables(_magic_id).has(2):
 		var entry: = GameData.skill(_magic_id)
 		if KoSkillRules.step_comes_after_release(_casting_time, _read_seconds(entry, _attack_delta), delta):
@@ -15214,7 +14630,7 @@ func _note_step(was_moving: bool, delta: float, path_move: = false) -> void :
 
 
 func _release_drawn_arrow(cause: String) -> void :
-	if _magic_id <= 0 or _stunned or genie_running or not (_player is KoCharacter):
+	if _magic_id <= 0 or _stunned or _9e05573b4f or not (_player is KoCharacter):
 		return
 	var entry: = GameData.skill(_magic_id)
 	if not GameData.skill_tables(_magic_id).has(2):
@@ -15265,7 +14681,7 @@ func _arrow_press_lock_left() -> float:
 
 
 func _reading_auto_shot() -> bool:
-	return _magic_id > 0 and _magic_auto_shot and not _stunned and not genie_running and _player is KoCharacter
+	return _magic_id > 0 and _magic_auto_shot and not _stunned and not _9e05573b4f and _player is KoCharacter
 
 
 
@@ -15521,7 +14937,7 @@ func _recv_magic_casting(skill_id: int, source: int, target: int) -> void :
 			_face_avatar(npc, my_id)
 			npc.target_id = target
 
-			_genie_on_monster_hit(source, target)
+			_46701a52ab(source, target)
 			npc.apply_movement_state(false)
 			npc.magic_animation = int(entry.get("anim_start", -1))
 			if _is_hostile_between(source, my_id):
@@ -15556,22 +14972,18 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 	_note_slow_mark(skill_id, target, data)
 
-	var entry: = GameData.skill(skill_id)
-	if entry.is_empty():
-		if source != my_id and _avatar_of(source) == null and target == my_id:
-			_effecting_unseen_caster(skill_id, data)
-		return
-	var tables: = GameData.skill_tables(skill_id)
-	if tables.has(4) and KoSkillRules.type4_landed(
-			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
-		var landed_buff_type: int = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
-		var landed_duration: float = float(data[KoSkillRules.TYPE4_DATA_DURATION])
-		if landed_buff_type > 0 and not _party_member(target).is_empty():
-			_tracker_party_buff_until["%d:%d" % [target, landed_buff_type]] = _now() + landed_duration
+	_63431663ec(skill_id, source, target, data)
+
+
+
 
 	if source != my_id and _avatar_of(source) == null:
 		if target == my_id:
 			_effecting_unseen_caster(skill_id, data)
+		return
+
+	var entry: = GameData.skill(skill_id)
+	if entry.is_empty():
 		return
 
 
@@ -15591,6 +15003,11 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 		_stop_cast_fx(entry, source)
 
 	var avatar: = _avatar_of(source) if source != my_id else _player
+	var tables: = GameData.skill_tables(skill_id)
+
+
+	if target == my_id and tables.has(2):
+		_arrow_struck_me(avatar, data[3])
 
 
 
@@ -15629,7 +15046,7 @@ func _recv_magic_effecting(skill_id: int, source: int, target: int,
 
 	if source == my_id and tables.has(4) and KoSkillRules.type4_landed(
 			data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
-		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_LANDED,
+		_d421d8ef2a(skill_id, target, KoGenieRules._8927eae3e1, 
 			float(data[KoSkillRules.TYPE4_DATA_DURATION]))
 
 
@@ -15712,19 +15129,6 @@ func _recv_magic_fail(skill_id: int, source: int, target: int,
 	var entry: = GameData.skill(skill_id)
 	var reason: = data[3]
 
-	# Tracker diagnostics: isolate only the server's rejection of skill 107515.
-	if source == my_id and skill_id == 107515:
-		var fail_path := "user://skill_107515_fail.log"
-		var fail_file := FileAccess.open(fail_path, FileAccess.WRITE_READ)
-		if fail_file != null:
-			fail_file.seek_end()
-			fail_file.store_line("ticks=%d source=%d target=%d reason=%d detail=%d magic_id=%d casting_time=%.3f sent_casts=%d data=%s" % [
-				Time.get_ticks_msec(), source, target, reason,
-				data[4] if data.size() > 4 else -1,
-				_magic_id, _casting_time, _sent_casts.count_of(skill_id), str(data)
-			])
-			fail_file.close()
-
 	if entry.is_empty() or (source != my_id and _avatar_of(source) == null):
 		return
 
@@ -15771,17 +15175,20 @@ func _recv_magic_fail(skill_id: int, source: int, target: int,
 
 
 	var held: = source == my_id\
-	and (reason == Op.SKILLMAGIC_FAIL_NOEFFECT or data[4] == KoSkillRules.FAIL_DETAIL_SAME_EFFECT)
+	and KoGenieRules._7c810a2063(reason == Op.SKILLMAGIC_FAIL_NOEFFECT, data[4])
 
 
 
 
 
-	if source == my_id and genie_running and not held and not hit_broke\
-	and (reason == Op.SKILLMAGIC_FAIL_CASTING or reason == Op.SKILLMAGIC_FAIL_UNUSED)\
-	and KoGenieRules.refusal_counts(reason == Op.SKILLMAGIC_FAIL_CASTING, echo_at >= 0)\
-	and not KoGenieRules.mana_refusal(reason == Op.SKILLMAGIC_FAIL_CASTING, _mana_left(), int(entry.get("mp", 0))):
-		_genie_skill_refused(skill_id)
+
+	if source == my_id and _9e05573b4f and not held and not hit_broke\
+	and not KoGenieRules._9710b82798(_a883c14f1e(skill_id), 
+			KoBlinkRules.area_skill_reaches(_my_blink()))\
+			and (reason == Op.SKILLMAGIC_FAIL_CASTING or reason == Op.SKILLMAGIC_FAIL_UNUSED)\
+			and KoGenieRules._ef8352ce76(reason == Op.SKILLMAGIC_FAIL_CASTING, echo_at >= 0)\
+			and not KoGenieRules._89bd726ab0(reason == Op.SKILLMAGIC_FAIL_CASTING, _mana_left(), int(entry.get("mp", 0))):
+		_e904e6867f(skill_id)
 
 
 
@@ -15789,15 +15196,15 @@ func _recv_magic_fail(skill_id: int, source: int, target: int,
 	if held:
 		var held_tables: = GameData.skill_tables(skill_id)
 		if held_tables.has(4):
-			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_ALREADY_HELD)
+			_d421d8ef2a(skill_id, target, KoGenieRules._079adabdfb)
 		elif held_tables.has(3):
-			_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_HEAL_HELD, 
+			_d421d8ef2a(skill_id, target, KoGenieRules._423da97c88, 
 				float(GameData.skill_type(skill_id, 3).get("duration", 0)))
 
 
 
 	if hit_broke and reason == Op.SKILLMAGIC_FAIL_UNUSED and GameData.skill_tables(skill_id).has(4):
-		_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_BROKEN)
+		_d421d8ef2a(skill_id, target, KoGenieRules._e12ed6426e)
 
 
 
@@ -15880,7 +15287,7 @@ func _end_read_broken_by_hit(skill_id: int, entry: Dictionary) -> void :
 	_stop_cast_fx(entry, my_id)
 
 	if GameData.skill_tables(skill_id).has(4):
-		_genie_support_answer(skill_id, _magic_target, KoGenieRules.SUPPORT_BROKEN)
+		_d421d8ef2a(skill_id, _magic_target, KoGenieRules._e12ed6426e)
 	_stand_up()
 	_system_message(GameData.text(IDS_SKILL_FAIL_CASTING), ERROR_COLOR)
 
@@ -16581,10 +15988,9 @@ func _begin_cast(source: int, caster: KoCharacter, skill_id: int, entry: Diction
 			_rest_watch.erase(source)
 		if source == my_id:
 			_stance_debug_since = -1.0
-	var silent_three_arrow: = source == my_id and skill_id == 107515
-	caster.begin_cast(animation_id, read_seconds, KoSkillRules.spell_clip_fits_read(skill_id,
-		int(entry.get("type1", 0)), int(entry.get("target", 0)), int(entry.get("cast_time", 0)), animation_id),
-		silent_three_arrow)
+	caster.begin_cast(animation_id, read_seconds, KoSkillRules.spell_clip_fits_read(skill_id, 
+		int(entry.get("type1", 0)), int(entry.get("target", 0)), int(entry.get("cast_time", 0)), animation_id))
+	caster.arrow_clip = GameData.skill_tables(skill_id).has(2)
 	_spell_debug(source, "okuma", caster)
 
 
@@ -16799,7 +16205,7 @@ static func fx_preload_requests(main: Dictionary, character_class: int, level: i
 	for key in main:
 		var entry: Dictionary = main[key]
 		var need_skill: = int(entry.get("need_skill", 0))
-		if need_skill != 0 and KoGenieRules.class_may_cast(need_skill, character_class)\
+		if need_skill != 0 and KoGenieRules._efc3e81a64(need_skill, character_class)\
 		and int(entry.get("need_level", 0)) <= level:
 			for field in ["self_fx1", "self_fx2", "target_fx"]:
 				if int(entry.get(field, 0)) > 0:
@@ -17111,6 +16517,10 @@ func _check_valid_skill_magic(skill_id: int) -> bool:
 	if entry.is_empty():
 		return true
 
+
+	if not KoLevel70QuestRules.entry_open(skill_id, entry, _level70_done()):
+		return false
+
 	if mp < int(entry.get("mp", 0)):
 		return false
 
@@ -17362,416 +16772,6 @@ func _skill_cooldown_state(skill_id: int) -> Vector3:
 
 func use_skill(skill_id: int) -> void :
 	_msg_send_magic_process(target_id, skill_id, true)
-
-
-var _tracker_skill_queue: Array[Dictionary] = []
-var _tracker_attack_skills: Array[int] = []
-var _tracker_timed_skills: Array[int] = []
-var _tracker_timed_enabled: bool = false
-var _tracker_attack_skill_index: int = 0
-var _tracker_timed_skill_index: int = 0
-var _tracker_party_buff_until: Dictionary = {}
-var _tracker_party_settings: Dictionary = {}
-var _tracker_survival_settings: Dictionary = {}
-var _tracker_support_pending: Dictionary = {}
-var _tracker_survival_pending_item: int = 0
-var _tracker_survival_pending_count: int = 0
-var _tracker_survival_pending_until: float = 0.0
-const TRACKER_SKILL_QUEUE_LIMIT: int = 8
-const TRACKER_SKILL_QUEUE_MAX_AGE: float = 3.0
-
-
-func tracker_set_support_automation(party_settings: Dictionary, survival_settings: Dictionary) -> Dictionary:
-	_tracker_party_settings = party_settings.duplicate(true)
-	_tracker_survival_settings = survival_settings.duplicate(true)
-	_tracker_support_pending.clear()
-	_tracker_survival_pending_item = 0
-	_tracker_survival_pending_count = 0
-	_tracker_survival_pending_until = 0.0
-	return {"party_enabled": bool(_tracker_party_settings.get("enabled", false)), "survival_enabled": bool(_tracker_survival_settings.get("hp_enabled", false)) or bool(_tracker_survival_settings.get("mp_enabled", false))}
-
-
-func _tracker_find_support_skill(skill_name: String) -> int:
-	var wanted := skill_name.strip_edges().to_lower().replace(" ", "").replace("_", "")
-	var class_prefix := str(my_class)
-	var rows: Variant = GameData.skills.get("main", {})
-	if not rows is Dictionary or wanted.is_empty():
-		return 0
-	var found := 0
-	for raw_id in rows:
-		if not str(raw_id).begins_with(class_prefix):
-			continue
-		var entry: Variant = rows[raw_id]
-		if not entry is Dictionary:
-			continue
-		var candidate := str(entry.get("name", "")).strip_edges().to_lower().replace(" ", "").replace("_", "")
-		if candidate != wanted:
-			continue
-		if found > 0 and found != int(raw_id):
-			return 0
-		found = int(raw_id)
-	return found
-
-
-func _tracker_try_support_skill(skill_name: String, member_id: int) -> bool:
-	var skill_id := _tracker_find_support_skill(skill_name)
-	if skill_id <= 0 or member_id < 0:
-		return false
-	var entry: Dictionary = GameData.skill(skill_id)
-	if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0 or _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
-		return false
-	var key := "%d:%d" % [skill_id, member_id]
-	if float(_tracker_support_pending.get(key, 0.0)) > _now():
-		return false
-	if _msg_send_magic_process(member_id, skill_id, true):
-		_tracker_support_pending[key] = _now() + 1.0
-		return true
-	return false
-
-
-func _tracker_try_support_buff(skill_name: String, member_id: int) -> bool:
-	var skill_id := _tracker_find_support_skill(skill_name)
-	if skill_id <= 0:
-		return false
-	var tables: Array[int] = GameData.skill_tables(skill_id)
-	if tables.has(4):
-		var buff_type := int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
-		if buff_type > 0 and _tracker_party_buff_active(member_id, buff_type):
-			return false
-	return _tracker_try_support_skill(skill_name, member_id)
-
-
-func _tracker_party_buff_active(member_id: int, buff_type: int) -> bool:
-	if member_id == my_id:
-		if _type4_skills.has(buff_type) or (_buff_bar != null and _buff_bar.has_type(buff_type)):
-			return true
-	return float(_tracker_party_buff_until.get("%d:%d" % [member_id, buff_type], 0.0)) > _now()
-
-
-func _tracker_select_priest_buff(kind: String, member: Dictionary, points: int) -> String:
-	var hp_sixty := int(int(member.get("max_hp", 0)) * 0.60)
-	var candidates: Array[String] = []
-	if kind == "hp":
-		if points >= 78:
-			candidates = ["Undying"] if hp_sixty >= 2500 else ["Superioris", "Massiveness"]
-		elif points >= 70:
-			candidates = ["Undying"] if hp_sixty >= 2000 else ["Imposingness", "Massiveness"]
-		elif points >= 57:
-			candidates = ["Undying"] if hp_sixty >= 1500 else ["Massiveness"]
-		elif points >= 54:
-			candidates = ["Undying"] if hp_sixty >= 1200 else ["Heapness"]
-		elif points >= 42:
-			candidates = ["Mightness"]
-		elif points >= 33:
-			candidates = ["Hardness"]
-		elif points >= 24:
-			candidates = ["Strong"]
-		elif points >= 15:
-			candidates = ["Brave"]
-		else:
-			candidates = ["Grace"]
-	elif kind == "ac":
-		if points >= 76:
-			candidates = ["Insensibility Guard", "Insensibility Peel"]
-		elif points >= 60:
-			candidates = ["Insensibility Peel"]
-		elif points >= 51:
-			candidates = ["Insensibility Protector"]
-		elif points >= 39:
-			candidates = ["Insensibility Barrier"]
-		elif points >= 30:
-			candidates = ["Insensibility Shield"]
-		elif points >= 21:
-			candidates = ["Insensibility Armor"]
-		elif points >= 12:
-			candidates = ["Insensibility Shell"]
-		else:
-			candidates = ["Insensibility Skin"]
-	elif kind == "mind":
-		if points >= 45:
-			candidates = ["Fresh Mind"]
-		elif points >= 36:
-			candidates = ["Calm Mind"]
-		elif points >= 27:
-			candidates = ["Bright Mind"]
-		else:
-			candidates = ["Resist All"]
-	for candidate in candidates:
-		if _tracker_find_support_skill(candidate) > 0:
-			return candidate
-	return ""
-
-
-func _tracker_tick_party_automation() -> void:
-	if not in_world or dead or _zone_loading or not bool(_tracker_party_settings.get("enabled", false)):
-		return
-	var class_id := int(my_class)
-	var job := "Other"
-	if class_id in [104, 111, 112, 204, 211, 212]:
-		job = "Priest"
-	elif class_id in [102, 107, 108, 202, 207, 208]:
-		job = "Rogue"
-	elif class_id in [103, 109, 110, 203, 209, 210]:
-		job = "Mage"
-	else:
-		return
-	var allowed: Array = _tracker_party_settings.get("allowed_names", [])
-	var heal_limit := int(_tracker_party_settings.get("heal_threshold", 70))
-	var group_limit := int(_tracker_party_settings.get("group_threshold", 60))
-	var group_count := int(_tracker_party_settings.get("group_count", 3))
-	var skill_points_value := int(skill_points[1]) if skill_points.size() > 1 else 0
-	for member: Dictionary in party_members:
-		var id := int(member.get("id", -1))
-		if id < 0:
-			continue
-		if not allowed.is_empty():
-			var allowed_member := false
-			var normalized_member_name := str(member.get("name", "")).strip_edges().to_lower()
-			for allowed_name in allowed:
-				if str(allowed_name).strip_edges().to_lower() == normalized_member_name:
-					allowed_member = true
-					break
-			if not allowed_member:
-				continue
-		var max_member_hp := int(member.get("max_hp", 0))
-		if max_member_hp <= 0:
-			continue
-		var hp_percent := int(round(float(member.get("hp", 0)) * 100.0 / float(max_member_hp)))
-		if job == "Priest":
-			if bool(_tracker_party_settings.get("heal_enabled", false)) and hp_percent <= heal_limit:
-				if _tracker_try_support_skill(str(_tracker_party_settings.get("heal_skill", "Complete Healing")), id):
-					return
-			if bool(_tracker_party_settings.get("group_heal_enabled", false)) and hp_percent <= group_limit and party_members.size() >= group_count:
-				if _tracker_try_support_skill("Group Complete Healing", id) or _tracker_try_support_skill("Group Massive Healing", id):
-					return
-			if bool(_tracker_party_settings.get("cure_enabled", false)) and bool(member.get("suffer_etc", false)):
-				if _tracker_try_support_skill("Cure Curse", id):
-					return
-			if bool(_tracker_party_settings.get("cure_disease_enabled", false)) and bool(member.get("suffer_hp", false)):
-				if _tracker_try_support_skill("Cure Disease", id):
-					return
-			for spec in [
-				{"setting": "hp_buff_enabled", "selected": "hp_buff_skill", "type": 1},
-				{"setting": "ac_enabled", "selected": "ac_skill", "type": 2},
-				{"setting": "mind_enabled", "selected": "mind_skill", "type": 8},
-				{"setting": "strength_enabled", "selected": "", "type": 7}
-			]:
-				if not bool(_tracker_party_settings.get(str(spec.setting), false)) or _tracker_party_buff_active(id, int(spec.type)):
-					continue
-				if int(spec.type) == 7 and id != my_id and int(member.get("class", 0)) not in [101, 105, 106, 201, 205, 206]:
-					continue
-				var name := "Strength" if str(spec.selected).is_empty() else str(_tracker_party_settings.get(str(spec.selected), "auto"))
-				if name == "auto":
-					var kind := "hp" if int(spec.type) == 1 else ("ac" if int(spec.type) == 2 else "mind")
-					name = _tracker_select_priest_buff(kind, member, skill_points_value)
-				if not name.is_empty() and _tracker_try_support_skill(name, id):
-					return
-		elif job == "Rogue":
-			if bool(_tracker_party_settings.get("swift_enabled", false)) and not _tracker_party_buff_active(id, 6):
-				if _tracker_try_support_skill("Swift", id):
-					return
-			if bool(_tracker_party_settings.get("minor_enabled", false)) and hp_percent <= heal_limit:
-				var minor_id := int(str(class_id) + "705")
-				var minor: Dictionary = GameData.skill(minor_id)
-				if not minor.is_empty() and _tracker_try_support_skill(str(minor.get("name", "Minor Healing")), id):
-					return
-		elif job == "Mage":
-			var base_found: bool = id == my_id or (users.has(id) and users[id].has("position") and not _is_avatar_dead(id) and not _unseen(id))
-			var distance := _genie_flat_distance(_chr_position(id), _position) if base_found and id != my_id else 0.0
-			if id != my_id and bool(_tracker_party_settings.get("pull_enabled", false)) and (not base_found or distance > 50.0):
-				if _tracker_try_support_skill("Summon Friend", id):
-					return
-			if id == my_id or (base_found and distance < 30.0):
-				for setting in [{"key":"lightning_enabled","name":"Immunity Lightning"},{"key":"fire_enabled","name":"Immunity Fire"},{"key":"cold_enabled","name":"Immunity Cold"}]:
-					if bool(_tracker_party_settings.get(str(setting.key), false)) and _tracker_try_support_buff(str(setting.name), id):
-						return
-
-
-func _tracker_select_survival_item(kind: String) -> int:
-	var ids: Variant = _tracker_survival_settings.get("hp_items" if kind == "hp" else "mp_items", [])
-	if not ids is Array:
-		return 0
-	for raw_id in ids:
-		var item_id := int(raw_id)
-		if item_id > 0 and _inventory_count(item_id) > 0:
-			return item_id
-	return 0
-
-
-func _tracker_tick_survival_automation() -> void:
-	if not in_world or dead or _zone_loading or max_hp <= 0 or max_mp <= 0:
-		return
-	var hp_on := bool(_tracker_survival_settings.get("hp_enabled", false))
-	var mp_on := bool(_tracker_survival_settings.get("mp_enabled", false))
-	if not hp_on and not mp_on:
-		return
-	if _is_skill_locked() or _non_action_casting or _potion_group_time > 0.0:
-		return
-	if _tracker_survival_pending_item > 0:
-		if _inventory_count(_tracker_survival_pending_item) < _tracker_survival_pending_count or _now() >= _tracker_survival_pending_until:
-			_tracker_survival_pending_item = 0
-		else:
-			return
-	var item_id := 0
-	if hp_on and float(hp) * 100.0 / float(max_hp) <= float(_tracker_survival_settings.get("hp_threshold", 75)):
-		item_id = _tracker_select_survival_item("hp")
-	if item_id <= 0 and mp_on and float(mp) * 100.0 / float(max_mp) <= float(_tracker_survival_settings.get("mp_threshold", 25)):
-		item_id = _tracker_select_survival_item("mp")
-	if item_id <= 0:
-		return
-	var before := _inventory_count(item_id)
-	var result := tracker_use_item(item_id)
-	if bool(result.get("accepted", false)):
-		_tracker_survival_pending_item = item_id
-		_tracker_survival_pending_count = before
-		_tracker_survival_pending_until = _now() + 2.0
-
-
-func tracker_send_stage3(skill_id: int, requested_target_id: int) -> Dictionary:
-	# Deneysel: normal cast akisini calistirmadan dogrudan MAGIC_EFFECTING gonder.
-	# Bu yalnizca istemci tarafinda gonderim denemesidir; sunucu kabulunu/hasari kanitlamaz.
-	if not in_world or dead or _zone_loading:
-		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
-	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
-		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
-	if requested_target_id < 0:
-		return {"accepted": false, "reason": "Beceri icin hedef ID gerekli."}
-
-	if _debug_skill:
-		_write("TRACKER DIRECT EFFECTING dene beceri=%d hedef=%d" % [skill_id, requested_target_id])
-	send_magic(Op.MAGIC_EFFECTING, skill_id, requested_target_id)
-	return {
-		"accepted": true,
-		"queued": false,
-		"skill_id": skill_id,
-		"target_id": requested_target_id,
-		"reason": "MAGIC_EFFECTING dogrudan Net.send akisina verildi; sunucu sonucu henuz bilinmiyor."
-	}
-
-
-func tracker_use_skill(skill_id: int, requested_target_id: int) -> Dictionary:
-	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
-		return {"accepted": false, "reason": "Beceri ID'si istemcinin beceri tablosunda yok."}
-	if dead:
-		return {"accepted": false, "reason": "Karakter olu."}
-
-	# -1: hedefi Python telemetry'den degil, Godot'un gercek secili hedefinden al.
-	var use_selected_target: bool = requested_target_id < 0
-	if use_selected_target:
-		requested_target_id = target_id
-	if requested_target_id < 0:
-		return {"accepted": false, "reason": "Oyunda secili hedef yok."}
-
-	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	var target_mode: String = "selected" if use_selected_target else ("pve" if npcs.has(requested_target_id) else "pvp")
-	if not target_is_self_or_party:
-		if use_selected_target:
-			var selected_record: Dictionary = npcs.get(requested_target_id, users.get(requested_target_id, {}))
-			if selected_record.is_empty() or not selected_record.has("position") or _is_avatar_dead(requested_target_id) or _unseen(requested_target_id):
-				return {"accepted": false, "reason": "Oyundaki secili hedef artik mevcut/gecerli degil."}
-		elif not _tracker_is_valid_target(requested_target_id, target_mode):
-			return {"accepted": false, "reason": "Istenen hedef artik gecerli degil."}
-	if _tracker_skill_queue.size() >= TRACKER_SKILL_QUEUE_LIMIT:
-		return {"accepted": false, "reason": "Tracker beceri kuyrugu dolu."}
-
-	_tracker_skill_queue.append({
-		"skill_id": skill_id,
-		"target_id": requested_target_id,
-		"target_mode": target_mode,
-		"age": 0.0
-	})
-	if _debug_skill:
-		_write("TRACKER SIRA alindi beceri=%d hedef=%d kaynak=%s" % [skill_id, requested_target_id, "oyun_secimi" if use_selected_target else "komut"])
-	return {
-		"accepted": true,
-		"queued": true,
-		"reason": "Beceri eylemi Godot kuyruguna alindi.",
-		"skill_id": skill_id,
-		"target_id": requested_target_id,
-		"queue_size": _tracker_skill_queue.size()
-	}
-
-
-func tracker_set_area_anchor_current() -> Dictionary:
-	if not in_world or dead or _zone_loading:
-		return {"valid": false, "reason": "Oyun dunyasi/karakter aktif degil."}
-	_tracker_area_anchor = _position
-	_tracker_area_enabled = true
-	return {"valid": true, "x": _position.x, "z": _position.z}
-
-
-func tracker_use_item(item_id: int) -> Dictionary:
-	if not in_world or dead or _zone_loading:
-		return {"accepted": false, "reason": "Oyun dunyasi/karakter aktif degil."}
-	if item_id <= 0:
-		return {"accepted": false, "reason": "Gecersiz esya ID."}
-	for slot_index in inventory.size():
-		if int(inventory[slot_index].get("id", 0)) != item_id:
-			continue
-		if _inventory_count(item_id) <= 0:
-			continue
-		var effect_skill_id: int = _usable_item_skill(slot_index)
-		if effect_skill_id <= 0:
-			return {"accepted": false, "reason": "Esya istemcinin kullanilabilir esya becerisine sahip degil."}
-		var accepted: bool = _msg_send_magic_process(my_id, effect_skill_id, true)
-		return {
-			"accepted": accepted,
-			"item_id": item_id,
-			"skill_id": effect_skill_id,
-			"reason": "Esya kullanimi istemcinin normal beceri/iksir yoluna verildi." if accepted else "Istemci esya kullanma istegini reddetti."
-		}
-	return {"accepted": false, "reason": "Esya envanterde bulunamadi."}
-
-
-func _tick_tracker_skill_queue(delta: float) -> void:
-	if _tracker_skill_queue.is_empty():
-		return
-
-	var action: Dictionary = _tracker_skill_queue[0]
-	var skill_id := int(action.get("skill_id", 0))
-	var requested_target_id := int(action.get("target_id", -1))
-	var age := float(action.get("age", 0.0)) + delta
-	action["age"] = age
-	_tracker_skill_queue[0] = action
-
-	if dead or _stunned or _zone_loading or _per_trading() or _merchant_locked():
-		_tracker_skill_queue.pop_front()
-		if _debug_skill:
-			_write("TRACKER SIRA silindi: karakter/oyun durumu uygun degil")
-		return
-	if age > TRACKER_SKILL_QUEUE_MAX_AGE:
-		_tracker_skill_queue.pop_front()
-		if _debug_skill:
-			_write("TRACKER SIRA zaman asimi beceri=%d hedef=%d" % [skill_id, requested_target_id])
-		return
-	var target_is_self_or_party: bool = requested_target_id == my_id or not _party_member(requested_target_id).is_empty()
-	var target_mode: String = str(action.get("target_mode", _tracker_auto_mode))
-	var target_is_valid: bool = true
-	if not target_is_self_or_party:
-		if target_mode == "selected":
-			var selected_record: Dictionary = npcs.get(requested_target_id, users.get(requested_target_id, {}))
-			target_is_valid = not selected_record.is_empty() and selected_record.has("position") and not _is_avatar_dead(requested_target_id) and not _unseen(requested_target_id)
-		else:
-			target_is_valid = _tracker_is_valid_target(requested_target_id, target_mode)
-	if not target_is_valid:
-		_tracker_skill_queue.pop_front()
-		if _debug_skill:
-			_write("TRACKER SIRA hedef gecersiz hedef=%d" % requested_target_id)
-		return
-
-	var entry: Dictionary = GameData.skill(skill_id)
-	if entry.is_empty():
-		_tracker_skill_queue.pop_front()
-		return
-	if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
-		return
-
-	_tracker_skill_queue.pop_front()
-	if _debug_skill:
-		_write("TRACKER SIRA isleniyor beceri=%d hedef=%d" % [skill_id, requested_target_id])
-	var accepted := _msg_send_magic_process(requested_target_id, skill_id, true)
-	if _debug_skill and not accepted:
-		_write("TRACKER MAGIC reddedildi beceri=%d hedef=%d" % [skill_id, requested_target_id])
 
 
 
@@ -18168,7 +17168,7 @@ func _start_at_pos(skill_id: int, entry: Dictionary, point: Vector3) -> void :
 		_system_message(GameData.text(IDS_SKILL_USE) % entry.get("name", ""), 
 			NOTICE_COLOR)
 		send_magic(Op.MAGIC_EFFECTING, skill_id, -1, point)
-		_genie_group_support_cast(skill_id)
+		_4e42c6e3cd(skill_id)
 		_set_skill_cooldown(skill_id, entry)
 		return
 
@@ -18260,11 +17260,10 @@ func _process_casting(delta: float) -> void :
 	== KoCharacter.ActionState.SPELLMAGIC
 
 
-	var moving_three_arrow: = _magic_id == 107515 and GameData.skill_tables(_magic_id).has(2)
-	if KoSkillRules.read_done(_casting_time, needed, delta,
-			GameData.skill_tables(_magic_id).has(2)) and casting and (not _moving or moving_three_arrow):
+	if KoSkillRules.read_done(_casting_time, needed, delta, 
+			GameData.skill_tables(_magic_id).has(2)) and casting and not _moving:
 		_success_cast(entry)
-	elif not casting or (_moving and not moving_three_arrow):
+	elif not casting or _moving:
 		if _debug_skill and _player is KoCharacter:
 			_write("BUYU bozuldu okuma_durusu=%s hareket=%s gecen=%.2f animasyon=%d" % [
 				str(casting), str(_moving), _casting_time, 
@@ -18298,7 +17297,7 @@ func _success_cast(entry: Dictionary) -> void :
 		_move_tap_window = KoSkillRules.move_tap_window_after( not _cast_tail_locks)
 		send_magic(Op.MAGIC_EFFECTING, skill_id, target, _magic_target_pos)
 
-		_genie_group_support_cast(skill_id)
+		_4e42c6e3cd(skill_id)
 		_set_skill_cooldown(skill_id, entry)
 
 		_sent_casts.add(skill_id, target, _now())
@@ -18336,8 +17335,9 @@ func _success_cast(entry: Dictionary) -> void :
 	_set_skill_cooldown(skill_id, entry)
 
 
+
+	_sent_casts.add(skill_id, target, _now())
 	if archery:
-		_sent_casts.add(skill_id, target, _now())
 
 		_sent_casts.owe_mana_of_last(int(entry.get("mp", 0)))
 
@@ -18585,7 +17585,7 @@ func _tick_non_action(delta: float) -> void :
 
 	send_magic(Op.MAGIC_EFFECTING, skill_id, target, 
 		_magic_target_pos if target < 0 else Vector3.ZERO)
-	_genie_group_support_cast(skill_id)
+	_4e42c6e3cd(skill_id)
 	_system_message(GameData.text(IDS_SKILL_USE) % entry.get("name", ""), 
 		NOTICE_COLOR)
 
@@ -18615,7 +17615,7 @@ func _fail_cast(quiet: = false) -> void :
 
 
 	if GameData.skill_tables(skill_id).has(4):
-		_genie_support_answer(skill_id, _magic_target, KoGenieRules.SUPPORT_BROKEN)
+		_d421d8ef2a(skill_id, _magic_target, KoGenieRules._e12ed6426e)
 
 
 	_own_cast_fail_echoes.append([skill_id, quiet, _now()])
@@ -18633,26 +17633,18 @@ func _recv_skill_data(reader: PacketReader) -> void :
 		Op.SKILL_DATA_LOAD:
 
 			pass
-		Op.SKILL_DATA_AUTO_LOOT_STATE:
+		Op._d006eb04a0:
 
 			var state: = KoAutoLootRules.read_state(reader)
 			var server_on: = bool(state["on"])
-			var keep_local_on: = _auto_loot_window != null and _auto_loot_window.on and not server_on
 			var cli_enable_request: = _loot_test and not _loot_cli_enable_sent
-			print("[AUTO_LOOT_TRACE] STATE_RECEIVED server_on=", server_on, " local_ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " free=", state["free"], " seconds=", state["seconds"])
 			if cli_enable_request:
 				_loot_cli_enable_sent = true
 				if not server_on:
-					print("[AUTO_LOOT_TRACE] CLI_ENABLE_REQUEST on=true")
-					send_auto_loot_set(true)
-			if keep_local_on:
-				# Preserve an already enabled local UI choice; the server still controls pickup.
-				auto_loot = true
-				print("[AUTO_LOOT_TRACE] LOCAL_STATE_OVERRIDE enabled=true")
-			else:
-				auto_loot = server_on
-			_set_auto_loot_right(bool(state["free"]), int(state["seconds"]))
-			_show_auto_loot()
+					_97a3492a02(true)
+			_2790b491d6 = server_on
+			_69432c1113(bool(state["free"]), int(state["seconds"]))
+			_754c6113a0()
 			return
 		Op.SKILL_DATA_PREMIUM_COUPON:
 			_recv_premium_coupon(reader)
@@ -18661,17 +17653,17 @@ func _recv_skill_data(reader: PacketReader) -> void :
 			_recv_premium_char_ask()
 			return
 		Op.SKILL_DATA_LOOT_FILTER:
-			loot_skip = KoLootFilterRules.sanitize(reader.u16())
-			_show_auto_loot()
+			_878e8c76e2 = KoLootFilterRules.sanitize(reader.u16())
+			_754c6113a0()
 			return
-		Op.SKILL_DATA_GENIE_SETTINGS_V2:
-			_recv_genie_settings(reader)
+		Op._ae7b66297d:
+			_3123dc721e(reader)
 			return
-		Op.SKILL_DATA_GENIE_SETTINGS:
+		Op._4be61b5383:
 
 			return
-		Op.SKILL_DATA_GENIE_STATE:
-			_recv_genie_state(reader)
+		Op._669a2da35f:
+			_75cb40d249(reader)
 			return
 		_:
 			return
@@ -18686,7 +17678,7 @@ func _recv_skill_data(reader: PacketReader) -> void :
 	for _i in Op.MAX_SKILL_SHORTCUTS:
 		var skill_id: = reader.u32()
 		if skill_id != 0 and skill_id < USABLE_SKILL_ID_MIN:
-			var fitted: = KoSkillRules.fitted_skill(skill_id, my_class, _genie_need_skill_of)
+			var fitted: = KoSkillRules.fitted_skill(skill_id, my_class, _349766ec3f)
 			fitted_any = fitted_any or fitted != skill_id
 			skill_id = fitted
 		if skill_id != 0 and skill_id < USABLE_SKILL_ID_MIN\
@@ -18702,13 +17694,7 @@ func _recv_skill_data(reader: PacketReader) -> void :
 	if fitted_any:
 		send_skill_data_save()
 
-
-	for pair in _pending_set_skills:
-		if _hotkey_bar != null:
-			_hotkey_bar.set_skill(int(pair[0]), int(pair[1]))
-	if not _pending_set_skills.is_empty():
-		_pending_set_skills.clear()
-		skill_bar = _hotkey_bar.slots.duplicate()
+	_569ad2d786()
 
 	var names: = PackedStringArray()
 	for index in Op.MAX_SKILL_SHORTCUTS:
@@ -18717,488 +17703,7 @@ func _recv_skill_data(reader: PacketReader) -> void :
 				GameData.skill(skill_bar[index]).get("name", skill_bar[index])])
 	_write("Kisayollar: " + (", ".join(names) if names.size() > 0 else "bos"))
 
-
-
-
-	if _pending_learn >= 0 and _skill_tree_window != null:
-		var tree_slot: = _pending_learn
-		_pending_learn = -1
-		var picked: = _skill_tree_window.skill_at(tree_slot)
-		if picked > 0:
-			_on_skill_picked(picked)
-
-	if _pending_drag.size() == 2:
-		var drag: = _pending_drag.duplicate()
-		_pending_drag.clear()
-		_test_drag_skill(drag[0], drag[1])
-
-	if not _pending_skills.is_empty():
-		_skill_test_base = Time.get_ticks_msec()
-
-
-
-
-
-func _tick_skill_tests() -> void :
-	if _skill_test_base < 0 or _hotkey_bar == null:
-		return
-
-	var elapsed: = (Time.get_ticks_msec() - _skill_test_base) / 1000.0
-	for index in range(_pending_skills.size() - 1, -1, -1):
-		var pending: Dictionary = _pending_skills[index]
-		if elapsed < float(pending["delay"]):
-			continue
-
-		_pending_skills.remove_at(index)
-		if bool(pending.get("key", false)):
-
-
-			for pressed in [true, false]:
-				var key: = InputEventKey.new()
-				key.keycode = KEY_1 + int(pending["slot"])
-				key.physical_keycode = key.keycode
-				key.pressed = pressed
-				Input.parse_input_event(key)
-		else:
-			_hotkey_bar.use_slot(int(pending["slot"]))
-
-
-
-func _test_drag_skill(tree_slot: int, hotkey_slot: int) -> void :
-	if _skill_tree_window == null or _hotkey_bar == null:
-		return
-
-	if not _skill_tree_window.visible:
-		_toggle_window("skill")
-	await get_tree().process_frame
-
-	var skill_id: = _skill_tree_window.skill_at(tree_slot)
-	var icon: = _skill_tree_window.icon_for_skill(skill_id)
-	var target: = _hotkey_bar.slot_rect(hotkey_slot)
-	if icon == null or target.size == Vector2.ZERO:
-		_write("Surukleme testi: ikon ya da yuva bulunamadi.")
-		return
-
-	var from: = icon.get_global_rect().get_center()
-	var to: = target.get_center()
-
-	await _drag_mouse(from, to)
-	_write("Surukleme: beceri %d -> yuva %d (sonuc %d)"
-		%[skill_id, hotkey_slot, _hotkey_bar.skill_at(hotkey_slot)])
-
-
-func _drag_mouse(from: Vector2, to: Vector2, 
-		button: = MOUSE_BUTTON_LEFT) -> void :
-	Input.warp_mouse(from)
-	var press: = InputEventMouseButton.new()
-	press.button_index = button
-	press.pressed = true
-	press.position = from
-	press.global_position = from
-	Input.parse_input_event(press)
-	await get_tree().process_frame
-
-
-
-	for step in 4:
-		var point: = from.lerp(to, float(step + 1) / 4.0)
-		Input.warp_mouse(point)
-
-		var motion: = InputEventMouseMotion.new()
-		motion.button_mask = MOUSE_BUTTON_MASK_RIGHT\
-		if button == MOUSE_BUTTON_RIGHT else MOUSE_BUTTON_MASK_LEFT
-		motion.position = point
-		motion.global_position = point
-		motion.relative = point - from
-		Input.parse_input_event(motion)
-		await get_tree().process_frame
-
-	var release: = InputEventMouseButton.new()
-	release.button_index = button
-	release.pressed = false
-	release.position = to
-	release.global_position = to
-	Input.parse_input_event(release)
-	await get_tree().process_frame
-
-
-
-
-
-
-
-
-
-
-
-
-const ACT_FLAGS: = ["--tap", "--rtap", "--hold", "--swipe", "--pinch", "--key", 
-	"--toggle", "--cursor"]
-var _pending_acts: Array[Dictionary] = []
-
-var _act_delay: = 2.0
-
-
-
-var _pending_exit: = ""
-var _exit_test_delay: = 0.0
-
-func _run_acts(acts: Array[Dictionary]) -> void :
-	for act in acts:
-		await get_tree().create_timer(_act_delay).timeout
-		var parts: PackedStringArray = str(act["arg"]).split(",", false)
-		match act["kind"]:
-			"tap":
-				await _act_click(_act_point(parts[0]), parts.has("dbl"))
-			"rtap":
-				await _act_click(_act_point(parts[0]), parts.has("dbl"), MOUSE_BUTTON_RIGHT)
-			"hold":
-				var seconds: = 0.7
-				for part in parts.slice(1):
-					if part.is_valid_float():
-						seconds = float(part)
-				await _act_hold(_act_point(parts[0]), seconds)
-			"swipe":
-
-				if parts.size() >= 2:
-					await _drag_mouse(_act_point(parts[0]), _act_point(parts[1]), 
-						MOUSE_BUTTON_RIGHT if parts.has("right") else MOUSE_BUTTON_LEFT)
-			"pinch":
-				await _act_pinch(float(parts[0]))
-			"toggle":
-
-				_on_command(parts[0])
-			"cursor":
-
-				var at: = _act_point(parts[0])
-				Input.warp_mouse(at)
-				_act_motion(at)
-			"key":
-
-
-				var keycode: = OS.find_keycode_from_string(parts[0])
-				var hold: = float(parts[1]) if parts.size() > 1\
-				and parts[1].is_valid_float() else 0.0
-				for pressed in [true, false]:
-					var key: = InputEventKey.new()
-					key.keycode = keycode
-					key.physical_keycode = keycode
-					key.pressed = pressed
-
-					if pressed and parts[0].length() == 1:
-						key.unicode = parts[0].unicode_at(0)
-					Input.parse_input_event(key)
-					if pressed and hold > 0.0:
-						await get_tree().create_timer(hold).timeout
-				await get_tree().process_frame
-		await get_tree().process_frame
-		var page_slots: Array[int] = []
-		if _hotkey_bar != null:
-			for slot in _hotkey_bar.page_size:
-				page_slots.append(_hotkey_bar.skill_at(slot))
-		_write("ACT %s %s -> alan=%d okuma=%d hedef=%d can=%d/%d saldiri=%s konum=(%.1f,%.1f) yaw=%.2f kam=%.2f/%.2f sayfa=%d kurulu=%d/%d yuvalar=%s sag_el=%d canta0=%d yuru=%s kosu=%s otur=%s yaziyor=%s sersem=%s ben=%d/%d puan=%s" % [
-			act["kind"], act["arg"], _region_state, _magic_id, 
-			target_id, target_hp, target_max_hp, str(attacking), 
-			_position.x, _position.z, _yaw, _camera_yaw, _camera_distance, 
-			-1 if _hotkey_bar == null else _hotkey_bar.page, 
-			-1 if _hotkey_bar == null else _hotkey_bar.armed_page, 
-			-1 if _hotkey_bar == null else _hotkey_bar.armed_slot, 
-			str(page_slots), _equipped_id(Op.SLOT_HAND_RIGHT), 
-			0 if inventory.is_empty() else int(inventory[0].get("id", 0)), 
-			str(_target_or_pos_move), str(running), 
-			str(sitting), str(_is_typing()), str(_stunned), 
-			hp, max_hp, str(skill_points)])
-		if _target_bar != null:
-			_write("ACT hedef cubugu: " + _target_bar.debug_state())
-		if _target_symbol != null:
-			_write("ACT nesne hedefi: %d halka=%s konum=%s olcek=%s" % [_object_target_id, str(_target_symbol.visible), 
-				str(KoWorld.to_world(_target_symbol.position)), str(_target_symbol.scale)])
-		if _trade_window != null:
-			var offered: Array = []
-			var received: Array = []
-			for pair: Array in [[_trade_window.my_items, offered], 
-					[_trade_window.other_items, received]]:
-				for item: Dictionary in pair[0]:
-					if not item.is_empty():
-						pair[1].append("%d x%d" % [int(item["id"]), int(item.get("count", 0))])
-			_write("ACT takas: durum=%d kese=%d benim_altin=%d karsi_altin=%d bekleme=%s sunulan=%s karsinin=%s miktar_kutusu=%s altin_kutusu=%s" % [
-				_per_trade_state, gold, _trade_window.money_my, _trade_window.money_other, 
-				str(KoUiManager.wait_from_server), str(offered), str(received), 
-				str(_countable_edit != null and _countable_edit.visible), 
-				str(_trade_edit_dialog != null and _trade_edit_dialog.visible)])
-		if _merchant_window != null and _merchant_buy_window != null:
-			var stall: Array = []
-			for listing in _merchant_window.listings:
-				if listing != null:
-					stall.append("%d x%d @%d" % [int(listing["id"]), 
-						int(listing["count"]), int(listing["price"])])
-			var buying: Array = []
-			for listing: Dictionary in _merchant_buy_window.listings:
-				if not listing.is_empty():
-					buying.append("%d x%d" % [int(listing["id"]), int(listing.get("count", 0))])
-			_write("ACT tezgah: durum=%d kese=%d kurulan=%s alinan=%s satici_alt=%s alici_alt=%s" % [
-				_merchant_state, gold, str(stall), str(buying), 
-				"-" if _merchant_window.child_ui == null else str(_merchant_window.child_ui.name), 
-				"-" if _merchant_buy_window.child_ui == null else str(_merchant_buy_window.child_ui.name)])
-		if not _whisper_windows.is_empty():
-
-			var talks: Array = []
-			for key in _whisper_order:
-				var talk: KoWhisperWindow = _whisper_windows[key]
-				talks.append("%s:%s%s" % [talk.target, "kutu" if talk.is_open() else "cubuk", 
-					"*" if talk.has_unread() else ""])
-			_write("ACT pm: %s yaziyor=%s" % [str(talks), str(_whisper_typing())])
-		if _gender_change_window != null and _gender_change_window.visible:
-			var preview: = _gender_change_window.preview.character
-			_write("ACT gender: secilen=%d yuz=%d sac=%d liste=%s bekliyor=%s onizleme=%d" % [
-				_gender_change_window.selected_race(), _gender_change_window.face, _gender_change_window.hair, 
-				str(_gender_change_window.targets), str(_gender_change_window.waiting), 
-				0 if preview == null else preview.look_id])
-
-
-func _tick_target_name_test() -> void :
-	if _pending_target_name == "" or not in_world:
-		return
-	for id: int in users:
-		if str(users[id].get("name", "")) == _pending_target_name and users[id].has("position"):
-			_target_select(id)
-			if target_id == id:
-				var there: Vector3 = users[id]["position"]
-				_write("Test hedefi: %s (id %d, %.1f m)" % [_pending_target_name, id, 
-					Vector2(there.x - _position.x, there.z - _position.z).length()])
-				_pending_target_name = ""
-			return
-
-
-
-func _tick_trade_name_test() -> void :
-	if _pending_trade_name == "" or not in_world:
-		return
-
-
-	if _now() - _trade_name_try_time < 1.0:
-		return
-	_trade_name_try_time = _now()
-	for id: int in users:
-		if str(users[id].get("name", "")) == _pending_trade_name:
-			_target_select(id)
-			_request_trade_with_target()
-			if _per_trading():
-				_pending_trade_name = ""
-				_write("Takas istegi gonderildi: %s (id %d)" % [users[id]["name"], id])
-			return
-
-func _act_point(token: String) -> Vector2:
-	var view: = get_viewport().get_visible_rect().size
-	if token == "target":
-		return _act_layer_to_window(_act_project(
-			npcs.get(target_id, users.get(target_id, {}))))
-	if token == "npc" or token == "past":
-		var best: = -1
-		var best_distance: = INF
-		for id in npcs:
-			if _is_avatar_dead(id) or not npcs[id].has("position"):
-				continue
-			var distance: = (_ground_position(npcs[id]["position"])
-				- _position).length()
-			if distance < best_distance and _screen_distance(npcs[id], view * 0.5) >= 0.0:
-				best_distance = distance
-				best = id
-		if token == "past" and best >= 0:
-
-			var body: Vector3 = _ground_position(npcs[best]["position"])
-			var away: = (body - _position) * Vector3(1.0, 0.0, 1.0)
-			return _act_layer_to_window(_act_project(
-				{"position": body + away.normalized() * 5.0}))
-		return _act_layer_to_window(_act_project(npcs.get(best, {})))
-	if token == "ground":
-
-		return _act_viewport_to_window(view * 0.5 + Vector2(0.0, -100.0))
-	if token.begins_with("slot:") and _hotkey_bar != null:
-		return _act_layer_to_window(
-			_hotkey_bar.slot_rect(int(token.substr(5))).get_center())
-	if token.begins_with("tree:") and _skill_tree_window != null:
-		var icon: = _skill_tree_window.icon_for_skill(
-			_skill_tree_window.skill_at(int(token.substr(5))))
-		return _act_layer_to_window(icon.get_global_rect().get_center())\
-		if icon != null else Vector2.ZERO
-	if token.begins_with("bag:") and _inventory_window != null:
-		return _act_layer_to_window(_inventory_window.slot_rect(
-			KoInventory.AREA_BAG, int(token.substr(4))).get_center())
-	if token.begins_with("user:"):
-
-		for id: int in users:
-			if str(users[id].get("name", "")) == token.substr(5):
-				return _act_layer_to_window(_act_project(users[id]))
-		return Vector2.ZERO
-	if token.begins_with("menu:"):
-
-		var row: BaseButton = _player_menu.row_button(int(token.substr(5)))\
-		if _player_menu != null and _player_menu.visible else null
-		return _act_layer_to_window(row.get_global_rect().get_center()) if row != null else Vector2.ZERO
-	if token.begins_with("pm:"):
-
-		var pm: KoWhisperWindow = _whisper_windows.get(token.substr(3).to_lower())
-		if pm == null or not pm.visible:
-			return Vector2.ZERO
-		var pm_rect: = pm.get_global_rect()
-		return _act_layer_to_window(Vector2(pm_rect.get_center().x, 
-			pm_rect.position.y + 11.0 if pm.is_open() else pm_rect.get_center().y))
-	if token.begins_with("sign:"):
-
-		var ids: = merchants.keys()
-		ids.sort()
-		for id: int in ids:
-			var sign: KoMerchantSign = merchants[id].get("sign")
-			if id != my_id and sign != null and sign.visible:
-				return _act_layer_to_window(sign.slot_rect(int(token.substr(5))).get_center())
-		return Vector2.ZERO
-	if token.begins_with("equip:") and _inventory_window != null:
-		return _act_layer_to_window(_inventory_window.slot_rect(
-			KoInventory.AREA_EQUIP, int(token.substr(6))).get_center())
-	if token.begins_with("msgbox:"):
-
-		var box: KoMessageBox = null if _messages == null else _messages.focus_box()
-		var button: Node = null if box == null else UifLoader.find_node(box.form, token.substr(7))
-		return _act_layer_to_window((button as Control).get_global_rect().get_center())\
-		if button is Control else Vector2.ZERO
-	if token.begins_with("win:"):
-
-		var fields: = token.split(":")
-		var window: = _ui.window_layer.find_child(fields[1], true, false) as KoWindow\
-		if fields.size() == 3 else null
-		var node: Node = null if window == null else UifLoader.find_node(window.form, fields[2])
-		return _act_layer_to_window((node as Control).get_global_rect().get_center())\
-		if node is Control else Vector2.ZERO
-	if token.begins_with("shopmsg:"):
-
-		var box: KoWindow = null if _shop_window == null else _shop_window.child_ui
-		var node: Node = null if box == null else UifLoader.find_node(box.form, token.substr(8))
-		return _act_layer_to_window((node as Control).get_global_rect().get_center())\
-		if node is Control else Vector2.ZERO
-	if token.begins_with("anvilmsg:") or token.begins_with("ringmsg:"):
-
-		var owner_window: KoWindow = _ring_upgrade_window if token.begins_with("ringmsg:")\
-		else _item_upgrade_window
-		var box: KoWindow = null if owner_window == null else owner_window.child_ui
-		var node: Node = null if box == null else UifLoader.find_node(box.form, token.get_slice(":", 1))
-		return _act_layer_to_window((node as Control).get_global_rect().get_center())\
-		if node is Control else Vector2.ZERO
-	if token.begins_with("ptrade:") or token.begins_with("msell:")\
-	or token.begins_with("mbuy:") or token.begins_with("shop:")\
-	or token.begins_with("anvil:") or token.begins_with("ware:")\
-	or token.begins_with("ring:"):
-
-
-
-
-
-		var fields: = token.split(":")
-		var window: KoWindow = {"ptrade": _trade_window, "msell": _merchant_window, 
-			"mbuy": _merchant_buy_window, "shop": _shop_window, 
-			"anvil": _item_upgrade_window, "ware": _warehouse_window, 
-			"ring": _ring_upgrade_window}.get(fields[0])
-		if window == null or fields.size() != 3:
-			return Vector2.ZERO
-		return _act_layer_to_window(
-			window.call("slot_rect", fields[1], int(fields[2])).get_center())
-	var xy: = token.split(":")
-	return Vector2(float(xy[0]), float(xy[1])) if xy.size() == 2 else Vector2.ZERO
-
-
-
-func _act_layer_to_window(point: Vector2) -> Vector2:
-	return _act_viewport_to_window(point * _ui.ui_scale)
-
-
-func _act_viewport_to_window(point: Vector2) -> Vector2:
-	return KoTouchControls.viewport_to_window(get_viewport(), point)
-
-
-func _act_project(entry: Dictionary) -> Vector2:
-	if not entry.has("position"):
-		return Vector2.ZERO
-	var world: Vector3 = entry["position"]
-	world.y = _terrain.height_at(world.x, world.z) + 0.9
-	return _world_to_design(KoWorld.to_scene(world))
-
-func _act_click(at: Vector2, double_click: bool, 
-		button: = MOUSE_BUTTON_LEFT) -> void :
-	Input.warp_mouse(at)
-	_act_motion(at)
-	await get_tree().process_frame
-	var hovered: = get_viewport().gui_get_hovered_control()
-	_write("ACT nokta (%.0f,%.0f) ustundeki=%s" % [at.x, at.y, 
-		"-" if hovered == null else str(hovered.get_path())])
-	_act_button(at, true, double_click, button)
-	await get_tree().process_frame
-	_act_button(at, false, false, button)
-	await get_tree().process_frame
-
-func _act_hold(at: Vector2, seconds: float) -> void :
-	Input.warp_mouse(at)
-	_act_motion(at)
-	await get_tree().process_frame
-	var hovered: = get_viewport().gui_get_hovered_control()
-	_write("ACT nokta (%.0f,%.0f) ustundeki=%s" % [at.x, at.y, 
-		"-" if hovered == null else str(hovered.get_path())])
-	_act_button(at, true)
-	await get_tree().create_timer(seconds).timeout
-	_act_button(at, false)
-	await get_tree().process_frame
-
-func _act_button(at: Vector2, pressed: bool, double_click: = false, 
-		index: = MOUSE_BUTTON_LEFT) -> void :
-	var button: = InputEventMouseButton.new()
-	button.button_index = index
-	button.pressed = pressed
-	button.double_click = double_click
-	button.position = at
-	button.global_position = at
-	var mask: = MOUSE_BUTTON_MASK_RIGHT if index == MOUSE_BUTTON_RIGHT\
-	else MOUSE_BUTTON_MASK_LEFT
-	button.button_mask = mask if pressed else 0
-	Input.parse_input_event(button)
-
-func _act_motion(at: Vector2) -> void :
-	var motion: = InputEventMouseMotion.new()
-	motion.position = at
-	motion.global_position = at
-	Input.parse_input_event(motion)
-
-
-
-
-func _act_pinch(pixels: float) -> void :
-	var size: = get_viewport().get_visible_rect().size
-	var center: = _act_viewport_to_window(Vector2(size.x * 0.75, size.y * 0.5))
-	var starts: = [center + Vector2(-60.0, 0.0), center + Vector2(60.0, 0.0)]
-	for finger in 2:
-		var touch: = InputEventScreenTouch.new()
-		touch.index = finger
-		touch.position = starts[finger]
-		touch.pressed = true
-		Input.parse_input_event(touch)
-	await get_tree().process_frame
-
-	const STEPS: = 6
-	for step in STEPS:
-		var shift: = pixels * 0.5 * float(step + 1) / STEPS
-		for finger in 2:
-			var drag: = InputEventScreenDrag.new()
-			drag.index = finger
-			var direction: = -1.0 if finger == 0 else 1.0
-			drag.position = starts[finger] + Vector2(direction * shift, 0.0)
-			Input.parse_input_event(drag)
-		await get_tree().process_frame
-
-	for finger in 2:
-		var touch: = InputEventScreenTouch.new()
-		touch.index = finger
-		touch.position = starts[finger] + Vector2((-1.0 if finger == 0 else 1.0) * pixels * 0.5, 0.0)
-		touch.pressed = false
-		Input.parse_input_event(touch)
-	await get_tree().process_frame
+	_e945f42159()
 
 
 func send_skill_data_load() -> void :
@@ -19210,35 +17715,35 @@ func send_skill_data_load() -> void :
 
 
 
-var auto_loot: = false
-var loot_skip: = KoLootFilterRules.TAKE_ALL
+var _2790b491d6: = false
+var _878e8c76e2: = KoLootFilterRules.TAKE_ALL
 
 
-var auto_loot_free: = false
-var auto_loot_end_msec: = 0
-var _auto_loot_window: KoAutoLootWindow
+var _728437c587: = false
+var _9a388bd939: = 0
+var _b829427d78: KoAutoLootWindow
 
-var _auto_loot_save_in: = -1.0
+var _585206a635: = -1.0
 
-func _build_auto_loot_ui(screen: Vector2) -> void :
-	_auto_loot_window = KoAutoLootWindow.create(Session.nation)
-	if _auto_loot_window == null:
+func _9c2c7b2931(screen: Vector2) -> void :
+	_b829427d78 = KoAutoLootWindow.create(Session.nation)
+	if _b829427d78 == null:
 		return
-	_auto_loot_window.settings_changed.connect( func() -> void :
-		print("[AUTO_LOOT_TRACE] UI_CHANGE ui_on=", _auto_loot_window.on, " server_on=", auto_loot, " save_in_before=", _auto_loot_save_in, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
-		_auto_loot_save_in = KoLootFilterRules.SAVE_DELAY)
+	_b829427d78.settings_changed.connect( func() -> void :
+		_430a589b60()
+		_585206a635 = KoLootFilterRules.SAVE_DELAY)
 
-	_auto_loot_window.visibility_changed.connect( func() -> void :
-		if not _auto_loot_window.visible:
-			_flush_auto_loot())
-	_auto_loot_window.set_state(auto_loot, loot_skip)
-	_add_hud_window(_auto_loot_window, 0, _centered(screen, _auto_loot_window))
-	_show_auto_loot_right()
+	_b829427d78.visibility_changed.connect( func() -> void :
+		if not _b829427d78.visible:
+			_32ad3f4f2c())
+	_b829427d78.set_state(_2790b491d6, _878e8c76e2)
+	_add_hud_window(_b829427d78, 0, _centered(screen, _b829427d78))
+	_9c27b8a048()
 
 
-func _command_toggle_auto_loot() -> void :
-	if _auto_loot_window != null:
-		_auto_loot_window.toggle()
+func _dd6f188b00() -> void :
+	if _b829427d78 != null:
+		_b829427d78.toggle()
 
 
 func _command_toggle_drop_search() -> void :
@@ -19282,54 +17787,51 @@ func _event_list_font_px() -> int:
 	return KoEventCountdownList.DEFAULT_FONT_PX if line == null else line.get_theme_font_size("font_size")
 
 
-func _show_auto_loot() -> void :
-	if _auto_loot_window != null and _auto_loot_save_in < 0.0:
-		_auto_loot_window.set_state(auto_loot, loot_skip)
+func _754c6113a0() -> void :
+	if _b829427d78 != null and _585206a635 < 0.0:
+		_b829427d78.set_state(_2790b491d6, _878e8c76e2)
 
 
-func _tick_auto_loot(delta: float) -> void :
-	if _auto_loot_save_in < 0.0:
+func _1dc2c2a5e5(delta: float) -> void :
+	if _585206a635 < 0.0:
 		return
-	_auto_loot_save_in -= delta
-	if _auto_loot_save_in < 0.0:
-		_send_auto_loot_changes()
+	_585206a635 -= delta
+	if _585206a635 < 0.0:
+		_1bd708dfca()
 
 
-func _flush_auto_loot() -> void :
-	if _auto_loot_save_in >= 0.0:
-		_auto_loot_save_in = -1.0
-		_send_auto_loot_changes()
+func _32ad3f4f2c() -> void :
+	if _585206a635 >= 0.0:
+		_585206a635 = -1.0
+		_1bd708dfca()
 
 
 
 
-func _auto_loot_refuse_without_premium() -> void :
-	print("[AUTO_LOOT_TRACE] PREMIUM_GUARD ui_exists=", _auto_loot_window != null, " ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " server_on=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
-	if _auto_loot_window == null or not _auto_loot_window.on or auto_loot or premium_features_allowed():
+func _430a589b60() -> void :
+	if _b829427d78 == null or not _b829427d78.on or _2790b491d6 or premium_features_allowed():
 		return
-	_auto_loot_window.set_state(false, _auto_loot_window.skip)
+	_b829427d78.set_state(false, _b829427d78.skip)
 	_system_message(KoPremiumFeatureRules.notice(), ERROR_COLOR)
 
 
-func _send_auto_loot_changes() -> void :
-	print("[AUTO_LOOT_TRACE] SAVE_FLUSH ui_on=", (_auto_loot_window.on if _auto_loot_window != null else false), " local_on=", auto_loot, " skip_ui=", (_auto_loot_window.skip if _auto_loot_window != null else -1), " skip_local=", loot_skip)
-	if _auto_loot_window.on != auto_loot:
-		auto_loot = _auto_loot_window.on
-		send_auto_loot_set(auto_loot)
-	if _auto_loot_window.skip != loot_skip:
-		loot_skip = _auto_loot_window.skip
-		send_loot_filter_set(loot_skip)
+func _1bd708dfca() -> void :
+	if _b829427d78.on != _2790b491d6:
+		_2790b491d6 = _b829427d78.on
+		_97a3492a02(_2790b491d6)
+	if _b829427d78.skip != _878e8c76e2:
+		_878e8c76e2 = _b829427d78.skip
+		_acbdb44df5(_878e8c76e2)
 
 
-func send_auto_loot_set(on: bool) -> void :
-	print("[AUTO_LOOT_TRACE] SEND_SET on=", on, " server_on_before=", auto_loot, " free=", auto_loot_free, " premium_allowed=", premium_features_allowed())
+func _97a3492a02(on: bool) -> void :
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op.SKILL_DATA_AUTO_LOOT_SET)
+	writer.u8(Op._a7c32ceb62)
 	writer.u8(1 if on else 0)
 	send_premium_feature(writer)
 
 
-func send_loot_filter_set(skip: int) -> void :
+func _acbdb44df5(skip: int) -> void :
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
 	writer.u8(Op.SKILL_DATA_LOOT_FILTER_SET)
 	writer.u16(skip)
@@ -19426,6 +17928,8 @@ func _on_buff_cancel(skill_id: int, icon: Control) -> void :
 		_buff_bar.expire_icon(icon)
 	send_magic(Op.MAGIC_CANCEL, skill_id, my_id)
 
+	_4e88eca17d(skill_id)
+
 
 func _is_positive_magic(skill_id: int) -> bool:
 	if GameData.skill(skill_id).is_empty():
@@ -19496,7 +18000,17 @@ func _is_positive_magic(skill_id: int) -> bool:
 
 func _update_skill_tree(keep_tab: bool = false) -> void :
 	if _skill_tree_window != null:
+		_skill_tree_window.level70_done = _level70_done()
 		_skill_tree_window.update_tree(skill_points, my_class, my_level, keep_tab)
+
+
+func _level70_done() -> bool:
+	return KoLevel70QuestRules.quest_done(_quest_states, my_class)
+
+
+func _apply_level70_quest() -> void :
+	_update_skill_tree(true)
+	_refresh_skill_usability()
 
 
 
@@ -19970,30 +18484,19 @@ func _inv_ops_something(from_area: String, from_index: int, to_area: String,
 
 
 func _on_item_upgrade_open() -> void :
-	_open_upgrade_window(_item_upgrade_window, _pending_anvil, "Ors")
+	_open_upgrade_window(_item_upgrade_window)
 
 
 func _on_ring_upgrade_open() -> void :
-	_open_upgrade_window(_ring_upgrade_window, _pending_ring, "Taki")
+	_open_upgrade_window(_ring_upgrade_window)
 
-func _open_upgrade_window(window: KoItemUpgradeWindow, pending: Array[int], label: String) -> void :
+func _open_upgrade_window(window: KoItemUpgradeWindow) -> void :
 	if window == null or _upgrade_select_window == null:
 		return
 
 	window.open(_upgrade_select_window.npc_id, inventory, gold)
 
-
-
-	if pending.size() >= 1:
-		var slots: = pending.duplicate()
-		pending.clear()
-
-		for bag_slot in slots:
-			window.right_click_slot(bag_slot)
-
-		_write("%s: esya %d, %d malzeme" % [label, 
-			int(inventory[slots[0]].get("id", 0)), slots.size() - 1])
-		window.confirm_upgrade()
+	_d02c6c4915(window)
 
 
 func _recv_item_upgrade(reader: PacketReader) -> void :
@@ -20002,11 +18505,7 @@ func _recv_item_upgrade(reader: PacketReader) -> void :
 
 			if _upgrade_select_window != null:
 				_upgrade_select_window.open(reader.i16())
-
-			if not _pending_anvil.is_empty():
-				_on_item_upgrade_open()
-			elif not _pending_ring.is_empty():
-				_on_ring_upgrade_open()
+			_640ab3f341()
 		Op.ITEM_UPGRADE_PROCESS:
 			_recv_item_upgrade_result(reader, _item_upgrade_window)
 		Op.ITEM_UPGRADE_ACCESSORIES:
@@ -20146,20 +18645,7 @@ func _on_repair_open() -> void :
 	if _inventory_window != null:
 		_inventory_window.open_repair()
 
-
-	if _pending_repair_slot >= 0:
-		var slot_index: = _pending_repair_slot
-		_pending_repair_slot = -1
-		var slots: Array = inventory if _pending_repair_in_bag else equipped
-		var area: = KoInventory.AREA_BAG if _pending_repair_in_bag else KoInventory.AREA_EQUIP
-		var cost: = 0
-		var durability: = 0
-		if slot_index < slots.size():
-			durability = int(slots[slot_index].get("durability", 0))
-			cost = GameData.repair_cost(int(slots[slot_index].get("id", 0)), durability, premium_effective_type())
-		_write("Tamir: %s yuva %d, ucret %d, dayaniklilik %d" % ["canta" if _pending_repair_in_bag else "kusanma", 
-			slot_index, cost, durability])
-		_on_repair_requested(area, slot_index)
+	_2151da8e8a()
 
 
 
@@ -20300,6 +18786,11 @@ func _recv_item_move(reader: PacketReader) -> void :
 			_update_inventory_window()
 
 	_refresh_skill_usability()
+
+
+
+
+
 func _recv_ability_totals(reader: PacketReader) -> void :
 	attack = reader.i16()
 	defense = reader.i16()
@@ -20428,9 +18919,11 @@ func _recv_server_change(reader: PacketReader) -> void :
 
 
 
-	_open_bundle_id = 0
-	if _dropped_item_window != null:
-		_dropped_item_window.close()
+	_1123a0814e = 0
+	if _381d737f7e != null:
+		_381d737f7e.close()
+
+	_66bd7bf5ac(0)
 
 	_changing_server = true
 	Net.disconnect_now()
@@ -20521,6 +19014,7 @@ func _recv_zone_change(reader: PacketReader) -> void :
 
 
 			_send_zone_change(Op.ZONE_CHANGE_LOADED)
+			_ask_regene_after_move()
 
 
 
@@ -20551,8 +19045,12 @@ func _zone_teleport(reader: PacketReader) -> void :
 		(_player as KoCharacter).time_after_death = 0.0
 
 
+	_moved_dead = KoPkMapRules.stays_dead(dead, Session.zone_id, zone)
+	if _moved_dead:
+		_leave_map_dead()
 
-	if dead:
+
+	elif dead:
 		_clear_type4(true)
 		dead = false
 		if _player is KoCharacter:
@@ -20571,7 +19069,36 @@ func _zone_teleport(reader: PacketReader) -> void :
 			%[zone, str(reloaded), Op.CHAT_NORMAL, party_before, party_members.size(), 
 				str(_move_continuous), 0.0 if _state_bar == null
 				else _state_bar.minimap_zoom(), _position.y, y])
+	_lie_dead_after_move()
 	_send_zone_change(Op.ZONE_CHANGE_LOADING)
+
+
+var _moved_dead: = false
+
+
+
+
+func _leave_map_dead() -> void :
+	_end_own_revival(false)
+	if _messages != null:
+		_messages.close_behaviours(["regene"])
+
+
+
+func _lie_dead_after_move() -> void :
+	if not _moved_dead or not dead or not (_player is KoCharacter):
+		return
+	var body: = _player as KoCharacter
+	body.force_dead()
+	body.time_after_death = 0.1
+
+
+
+func _ask_regene_after_move() -> void :
+	if _moved_dead and dead:
+		_regene_sent = false
+		_ask_regene()
+	_moved_dead = false
 
 
 
@@ -20678,9 +19205,7 @@ func _recv_shopping_mall(reader: PacketReader) -> void :
 		Op.SHOPPING_MALL_BUY:
 			var bought: = reader.i32()
 			var balance: = reader.i32()
-			if not _mall_buy_test_done:
-				_write("Magaza alimi: sonuc=%d urun=%d bakiye=%d" % [result, bought, balance])
-				_mall_buy_next()
+			_ebb5fe5bdd(result, bought, balance)
 			if result == Op.SHOPPING_MALL_INVENTORY_FULL:
 				_system_message(GameData.text(IDS_STORE_INVENTORY_FULL), ERROR_COLOR)
 			elif result == Op.SHOPPING_MALL_NO_BALANCE:
@@ -20689,16 +19214,6 @@ func _recv_shopping_mall(reader: PacketReader) -> void :
 				_system_message(GameData.text(IDS_STORE_UNAVAILABLE), ERROR_COLOR)
 			if _shopping_mall_window != null:
 				_shopping_mall_window.on_buy_result(result)
-
-
-var _mall_buy_test_done: = true
-
-func _mall_buy_next() -> void :
-	if _pending_mall_buys.is_empty():
-		_mall_buy_test_done = true
-		return
-	_mall_buy_test_done = false
-	send_shopping_mall_buy(_pending_mall_buys.pop_front())
 
 
 
@@ -20761,7 +19276,7 @@ func _init_zone(zone: int, position: Vector3) -> bool:
 
 	_event_modules.on_zone_changed(zone)
 	SoundMgr.stop_music()
-	_send_speed_check(true)
+	_c644a1f2d3(true)
 
 	if Session.zone_id != zone:
 		if _chat_window != null:
@@ -20799,8 +19314,8 @@ func _clear_world() -> void :
 		_free_corpse(id)
 	for id in _harpy_bans.keys():
 		_end_harpy_ban(id)
-	for id in _item_boxes.keys():
-		_remove_item_box(id)
+	for id in _17683e1654.keys():
+		_5698beba2f(id)
 	for id in merchants.keys():
 		_remove_merchant(id)
 
@@ -20850,15 +19365,7 @@ func _recv_warp_list(reader: PacketReader) -> void :
 
 	_warp_window.open(list)
 
-
-	if _pending_warp >= 0:
-		var choice: = _pending_warp
-		_pending_warp = -1
-		if choice < list.size():
-			_warp_window.close()
-			_write("Isinlaniyor: %s (bolge %d)" % [list[choice]["name"], 
-				list[choice]["zone"]])
-			send_warp_select(list[choice])
+	_ef1de3f99f(list)
 
 
 
@@ -20913,25 +19420,20 @@ func _warp_message(reader: PacketReader) -> void :
 
 
 
-func _recv_item_bundle_drop(reader: PacketReader) -> void :
+func _c059be92ae(reader: PacketReader) -> void :
 	var id: = reader.i16()
 	var bundle: = reader.u32()
 
-	# Ayni entity ID'si NPC ve corpse tablolarinda birlikte bulunabilir.
-	# Bundle bilgisini her iki kayda da yaz ki _record_of() eski kaydi secmesin.
-	var found_record := false
-	if npcs.has(id):
-		var npc_entry: Dictionary = npcs[id]
-		npc_entry["bundle"] = bundle
-		found_record = true
-	if _corpses.has(id):
-		var corpse_entry: Dictionary = _corpses[id]["record"]
-		corpse_entry["bundle"] = bundle
-		found_record = true
-	var entry: Dictionary = _record_of(id) if found_record else {}
-	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", "kayit bekleniyor"), bundle])
-	if _loot_test:
-		send_bundle_open(id)
+	var entry: Dictionary = npcs.get(id, {})
+	if entry.is_empty() and _corpses.has(id):
+		entry = _corpses[id]["record"]
+	if entry.is_empty():
+		return
+
+	entry["bundle"] = bundle
+	_write("Ganimet dustu: %s (yigin %d)" % [entry.get("name", ""), bundle])
+
+	_81572921cc(id)
 
 
 
@@ -20939,10 +19441,10 @@ func _recv_item_bundle_drop(reader: PacketReader) -> void :
 
 
 
-func _add_item_box(id: int) -> void :
-	_remove_item_box(id)
+func _d294492fc2(id: int) -> void :
+	_5698beba2f(id)
 
-	var box: = KoStaticObjects.build_shape(ITEM_BOX_SHAPE)
+	var box: = KoStaticObjects.build_shape(_49c4022064)
 	if box == null:
 		return
 
@@ -20953,63 +19455,25 @@ func _add_item_box(id: int) -> void :
 	var radius: = _avatar_radius(_avatar_of(id))
 
 	var world: = origin
-	world.x += sin(angle) * (radius + ITEM_BOX_MARGIN)
-	world.z += cos(angle) * (radius + ITEM_BOX_MARGIN)
+	world.x += sin(angle) * (radius + _f9a72c0093)
+	world.z += cos(angle) * (radius + _f9a72c0093)
 	world.y = _terrain.height_at(world.x, world.z)
 
 	box.position = KoWorld.to_scene(world)
 	box.rotation.y = KoWorld.yaw_to_scene(angle)
 	add_child(box)
-	_item_boxes[id] = box
+	_17683e1654[id] = box
 
-func _remove_item_box(id: int) -> void :
-	if _item_boxes.has(id):
-		(_item_boxes[id] as Node).queue_free()
-		_item_boxes.erase(id)
-
-
-
-func _tracker_loot_find_bundle(bundle_id: int, preferred_mob_id: int = -1) -> Dictionary:
-	if bundle_id <= 0:
-		return {}
-
-	# Once komutta gelen ID'yi dene; NPC/corpse kayitlarinin ikisini de kontrol et.
-	if preferred_mob_id > 0:
-		if _corpses.has(preferred_mob_id):
-			var preferred_corpse: Dictionary = _corpses[preferred_mob_id]["record"]
-			if int(preferred_corpse.get("bundle", 0)) == bundle_id:
-				return {"mob_id": preferred_mob_id, "record": preferred_corpse}
-		if npcs.has(preferred_mob_id):
-			var preferred_npc: Dictionary = npcs[preferred_mob_id]
-			if int(preferred_npc.get("bundle", 0)) == bundle_id:
-				return {"mob_id": preferred_mob_id, "record": preferred_npc}
-
-	# Mob kaydi yenilenmis veya NPC/ceset tablolari arasinda tasinmis olabilir.
-	# Bundle ID eslesmesi, artik gecerli olmayan mob ID'sinden daha guvenilirdir.
-	for raw_id in _corpses:
-		var corpse_id: int = int(raw_id)
-		var corpse_record: Dictionary = _corpses[raw_id]["record"]
-		if int(corpse_record.get("bundle", 0)) == bundle_id:
-			return {"mob_id": corpse_id, "record": corpse_record}
-	for raw_id in npcs:
-		var npc_id: int = int(raw_id)
-		var npc_record: Dictionary = npcs[raw_id]
-		if int(npc_record.get("bundle", 0)) == bundle_id:
-			return {"mob_id": npc_id, "record": npc_record}
-	return {}
+func _5698beba2f(id: int) -> void :
+	if _17683e1654.has(id):
+		(_17683e1654[id] as Node).queue_free()
+		_17683e1654.erase(id)
 
 
-func _loot_is_within_pickup_range(dx: float, dz: float) -> bool:
-	return dx * dx + dz * dz <= LOOT_PICKUP_RANGE * LOOT_PICKUP_RANGE
 
-
-func _loot_is_within_approach_range(dx: float, dz: float) -> bool:
-	return dx * dx + dz * dz <= LOOT_APPROACH_STOP_RANGE * LOOT_APPROACH_STOP_RANGE
-
-
-func send_bundle_open(id: int) -> void :
-	var entry: Dictionary = _record_of(id)
-	var bundle: int = int(entry.get("bundle", 0))
+func _538349eb29(id: int) -> void :
+	var entry: = _record_of(id)
+	var bundle: int = entry.get("bundle", 0)
 	if bundle <= 0:
 		return
 
@@ -21017,7 +19481,7 @@ func send_bundle_open(id: int) -> void :
 
 
 	var offset: = _chr_position(id) - _position
-	if not _loot_is_within_pickup_range(offset.x, offset.z):
+	if not KoLootBoxRules.client_may_open_at(offset.x, offset.z):
 		_system_message(GameData.text(IDS_TOO_FAR_FROM_OBJECT), ERROR_COLOR)
 		return
 
@@ -21027,9 +19491,9 @@ func send_bundle_open(id: int) -> void :
 
 
 
-	_open_bundle_id = bundle
-	if _dropped_item_window != null:
-		_dropped_item_window.await_answer()
+	_1123a0814e = bundle
+	if _381d737f7e != null:
+		_381d737f7e.await_answer()
 
 
 
@@ -21039,8 +19503,8 @@ func send_bundle_open(id: int) -> void :
 
 
 
-func _recv_bundle_open(reader: PacketReader) -> void :
-	if _dropped_item_window == null:
+func _5a3c854379(reader: PacketReader) -> void :
+	if _381d737f7e == null:
 		return
 
 	var contents: Array = []
@@ -21053,40 +19517,28 @@ func _recv_bundle_open(reader: PacketReader) -> void :
 			"durability": GameData.item_max_durability(item_id)} if known else {})
 	var box: = reader.u32()
 	var result: = reader.u8()
-	if not KoLootBoxRules.is_answer_for_latest(box, _open_bundle_id):
+	if not KoLootBoxRules.is_answer_for_latest(box, _1123a0814e):
 		return
 
 	if result != KoLootBoxRules.OPEN_OPENED:
-		_open_bundle_id = 0
-		_dropped_item_window.close()
+		_1123a0814e = 0
+		_381d737f7e.close()
 		var text_id: = KoLootBoxRules.open_result_text(result)
 		if text_id != 0:
 			_system_message(GameData.text(text_id), ERROR_COLOR)
 		return
 
-	_dropped_item_window.open(_open_bundle_id, contents)
-	if _loot_test:
-		get_tree().create_timer(KoLootBoxRules.CLIENT_TAKE_WAIT_SECONDS).timeout.connect(_loot_test_take)
+	_381d737f7e.open(_1123a0814e, contents)
+
+	_12cc350b65()
 
 
-func _loot_test_take() -> void:
-	if _dropped_item_window == null:
-		return
-	while _dropped_item_window.answered and not _dropped_item_window.may_request():
-		await get_tree().process_frame
-	for index in _dropped_item_window.items.size():
-		var item_id: int = int(_dropped_item_window.items[index].get("id", 0))
-		if item_id > 0:
-			_write("Ganimet aliniyor: %s" % GameData.item_trade_name(item_id))
-			_dropped_item_window.request(index)
-
-
-func send_item_get(item_id: int) -> void :
-	if _dropped_item_window == null or _dropped_item_window.bundle_id <= 0:
+func _e059270f43(item_id: int) -> void :
+	if _381d737f7e == null or _381d737f7e.bundle_id <= 0:
 		return
 
 	var writer: = PacketWriter.new(Op.WIZ_ITEM_GET)
-	writer.u32(_dropped_item_window.bundle_id)
+	writer.u32(_381d737f7e.bundle_id)
 	writer.u32(item_id)
 	Net.send(writer)
 
@@ -21100,7 +19552,7 @@ func send_item_get(item_id: int) -> void :
 
 
 
-func _recv_item_get(reader: PacketReader) -> void :
+func _8ba246e1c5(reader: PacketReader) -> void :
 	var result: = reader.u8()
 
 	var slot_index: = 0
@@ -21124,9 +19576,9 @@ func _recv_item_get(reader: PacketReader) -> void :
 		item_id = reader.u32()
 	var box: = reader.u32()
 
-	if _dropped_item_window == null:
+	if _381d737f7e == null:
 		return
-	var window: = _dropped_item_window
+	var window: = _381d737f7e
 
 	match result:
 		0:
@@ -21144,7 +19596,7 @@ func _recv_item_get(reader: PacketReader) -> void :
 					return
 				_add_dropped_to_inventory(slot_index, item_id, amount)
 				if GameData.item(item_id) != null:
-					_system_message(GameData.text(IDS_ITEM_GET_BY_RULE)
+					_system_message(GameData.text(_89ce627eeb)
 						%GameData.item_trade_name(item_id), LOOT_COLOR)
 			else:
 				_system_message(GameData.text(IDS_DROPPED_NOAH_GET)
@@ -21171,7 +19623,7 @@ func _recv_item_get(reader: PacketReader) -> void :
 
 
 			if GameData.item(item_id) != null:
-				_system_message(GameData.text(IDS_PARTY_ITEM_GET)
+				_system_message(GameData.text(_6ead3c4beb)
 					%[taker, GameData.item_trade_name(item_id)], LOOT_COLOR)
 			if window.remove_item(box, item_id) < 0:
 				return
@@ -21179,7 +19631,7 @@ func _recv_item_get(reader: PacketReader) -> void :
 			_refresh_skill_usability()
 			return
 		4:
-			var turn_line: = party_loot_turn_line(item_id, taker)
+			var turn_line: = _8642b3ca73(item_id, taker)
 			if not turn_line.is_empty():
 				_system_message(turn_line, LOOT_COLOR)
 			window.answer_take(box, item_id, true)
@@ -21192,7 +19644,7 @@ func _recv_item_get(reader: PacketReader) -> void :
 			_add_dropped_to_inventory(slot_index, item_id, amount)
 			if GameData.item(item_id) == null:
 				return
-			_system_message(GameData.text(IDS_ITEM_GET_BY_RULE)
+			_system_message(GameData.text(_89ce627eeb)
 				%GameData.item_trade_name(item_id), LOOT_COLOR)
 			_update_inventory()
 		7:
@@ -21206,10 +19658,10 @@ func _recv_item_get(reader: PacketReader) -> void :
 
 
 
-static func party_loot_turn_line(item_id: int, taker: String) -> String:
+static func _8642b3ca73(item_id: int, taker: String) -> String:
 	if taker.is_empty() or GameData.item(item_id) == null:
 		return ""
-	return GameData.text(IDS_PARTY_LOOT_TURN) % [taker, GameData.item_trade_name(item_id)]
+	return GameData.text(_0da9f96960) % [taker, GameData.item_trade_name(item_id)]
 
 
 
@@ -21393,7 +19845,7 @@ func _recv_region_list(reader: PacketReader, request_opcode: int) -> void :
 	for id in removed:
 		known.erase(id)
 		if is_npc:
-			_remove_item_box(id)
+			_5698beba2f(id)
 		else:
 			_remove_merchant(id)
 		_drop_orphan_avatar(id)
@@ -21492,6 +19944,15 @@ func _user_in(reader: PacketReader, with_fx: bool) -> void :
 
 	if record["merchant_open"]:
 		_set_merchant(id, record)
+
+
+
+
+
+
+
+
+
 func _make_room_for_user_in(id: int) -> bool:
 
 
@@ -21521,6 +19982,9 @@ func _user_out(id: int) -> void :
 		return
 	users.erase(id)
 	_drop_orphan_avatar(id)
+
+
+
 func _recv_npc_in_out(reader: PacketReader) -> void :
 	if reader.u8() == Op.NPC_IN:
 		_npc_in(reader)
@@ -21531,7 +19995,7 @@ func _recv_npc_in_out(reader: PacketReader) -> void :
 
 func _npc_out(id: int) -> void :
 	if not _corpses.has(id):
-		_remove_item_box(id)
+		_5698beba2f(id)
 	npcs.erase(id)
 	_drop_orphan_avatar(id)
 
@@ -21555,7 +20019,7 @@ func _revive_npc_in_place(id: int, at: Vector3) -> void :
 		_write("NPCIN ayni kimlik id=%d olmekte=%s yigin=%d" % [id, str(_is_avatar_dead(id)), 
 			int(npcs[id].get("bundle", 0))])
 	npcs[id]["bundle"] = 0
-	_remove_item_box(id)
+	_5698beba2f(id)
 	var avatar: Node3D = _npc_avatars.get(id)
 	if avatar is KoCharacter:
 		(avatar as KoCharacter).revive()
@@ -21614,6 +20078,9 @@ func _recv_move(reader: PacketReader) -> void :
 		return
 
 	_apply_remote_move(users[id], id, Vector3(x, y, z), speed, flag)
+
+
+
 func _alive_record(id: int) -> Dictionary:
 	var entry: Dictionary = users.get(id, npcs.get(id, {}))
 	if entry.is_empty():
@@ -21766,7 +20233,7 @@ func _recv_system_line(reader: PacketReader) -> void :
 		_system_message(text, NOTICE_COLOR)
 
 	if text == KoSystemLineRules.text_of(KoSystemLineRules.LINE_OUT_OF_REACH):
-		_genie_out_of_area_at = _now()
+		_69bbafe6f9 = _now()
 
 
 
@@ -21817,7 +20284,7 @@ func _set_premium(type: int, seconds: int) -> void :
 		premium_end_msec = Time.get_ticks_msec() + seconds * 1000
 	_refresh_premium_hud()
 
-	_show_auto_loot_right()
+	_9c27b8a048()
 
 
 func premium_remaining_seconds() -> int:
@@ -21851,7 +20318,7 @@ func _tick_premium_hud(delta: float) -> void :
 	_premium_hud_refresh_in -= delta
 	if _premium_hud_refresh_in <= 0.0:
 		_refresh_premium_hud()
-		_show_auto_loot_right()
+		_9c27b8a048()
 
 
 
@@ -21862,24 +20329,24 @@ func _word_wrap_latest(action: String) -> void :
 	if _messages != null and _messages.latest != null and _messages.latest.behaviour == action:
 		_messages.latest.set_word_wrap(true)
 
-func _set_auto_loot_right(free: bool, seconds: int) -> void :
-	auto_loot_free = free
-	auto_loot_end_msec = Time.get_ticks_msec() + seconds * 1000 if seconds > 0 else 0
-	_show_auto_loot_right()
+func _69432c1113(free: bool, seconds: int) -> void :
+	_728437c587 = free
+	_9a388bd939 = Time.get_ticks_msec() + seconds * 1000 if seconds > 0 else 0
+	_9c27b8a048()
 
 
-func auto_loot_seconds_left() -> int:
-	if auto_loot_end_msec <= 0:
+func _6f78e4bd1a() -> int:
+	if _9a388bd939 <= 0:
 		return 0
-	return maxi(0, (auto_loot_end_msec - Time.get_ticks_msec() + 999) / 1000)
+	return maxi(0, (_9a388bd939 - Time.get_ticks_msec() + 999) / 1000)
 
-func _show_auto_loot_right() -> void :
+func _9c27b8a048() -> void :
 
 
-	var seconds: = auto_loot_seconds_left() if premium_features_allowed() else 0
-	var status: = KoAutoLootRules.status_text(auto_loot_free, seconds)
-	if _auto_loot_window != null:
-		_auto_loot_window.set_right_text(status)
+	var seconds: = _6f78e4bd1a() if premium_features_allowed() else 0
+	var status: = KoAutoLootRules.status_text(_728437c587, seconds)
+	if _b829427d78 != null:
+		_b829427d78.set_right_text(status)
 	if _state_bar != null:
 		_state_bar.set_auto_loot_tip(KoAutoLootRules.TIP % status)
 
@@ -21887,7 +20354,7 @@ func _show_auto_loot_right() -> void :
 
 
 func premium_features_allowed() -> bool:
-	return KoPremiumFeatureRules.allowed(premium_effective_type(), auto_loot_free)
+	return KoPremiumFeatureRules.allowed(premium_effective_type(), _728437c587)
 
 
 func send_premium_feature(writer: PacketWriter) -> void :
@@ -21986,6 +20453,7 @@ func _recv_premium_coupon(reader: PacketReader) -> void :
 
 
 
+
 const MAGIC_BAG_ACTIVATE_BOX: = "magic_bag_activate"
 
 const MAGIC_BAG_ANSWER_WAIT_MSEC: = 5000
@@ -22045,14 +20513,18 @@ func _update_magic_bag_window() -> void :
 		_inventory_window.set_magic_bag_slots(_magic_bag_slots())
 
 
+
 func _magic_bag_right_clicked(index: int) -> void :
 	var slots: = _magic_bag_slots()
 	if index < 0 or index >= slots.size() or int(slots[index].get("id", 0)) <= 0:
 		return
 	SoundMgr.play_item_sound(int(slots[index].get("id", 0)))
 	var dest: = _first_empty_bag_slot()
+	var expired: = _magic_bag_expired()
 	if dest >= 0:
 		_magic_bag_move(KoInventory.AREA_MBAG, index, KoInventory.AREA_BAG, dest)
+	elif expired and KoMagicBagRules.waits_for_slot(KoMagicBagRules.GET, int(slots[index].get("id", 0)), false):
+		_system_message(KoMagicBagRules.NOTICE_NEEDS_SLOT, ERROR_COLOR)
 
 
 static func _magic_bag_sub(from_area: String, to_area: String) -> int:
@@ -22063,6 +20535,8 @@ static func _magic_bag_sub(from_area: String, to_area: String) -> int:
 	if from_area == KoInventory.AREA_MBAG and to_area == KoInventory.AREA_MBAG:
 		return KoMagicBagRules.MOVE
 	return -1
+
+
 
 
 
@@ -22079,9 +20553,11 @@ func _magic_bag_move(from_area: String, from_index: int, to_area: String, to_ind
 	var item_id: = int(source_slots[from_index].get("id", 0))
 	if item_id <= 0:
 		return false
-	if _magic_bag_expired():
-		_system_message(KoMagicBagRules.EXPIRED, ERROR_COLOR)
+	if _magic_bag_expired()\
+	and not KoMagicBagRules.leaves_expired(sub, item_id, int(target_slots[to_index].get("id", 0))):
+		_system_message(KoMagicBagRules.expired_refusal(sub, item_id, _first_empty_bag_slot() >= 0), ERROR_COLOR)
 		return false
+
 
 	var entering: = item_id if from_area == KoInventory.AREA_BAG else (
 		int(target_slots[to_index].get("id", 0)) if to_area == KoInventory.AREA_BAG else 0)
@@ -22313,12 +20789,7 @@ func _recv_cape(reader: PacketReader) -> void :
 
 			_siege_npc_id = reader.i16()
 			_siege_menu_cape.set_ui_visible(true)
-			_apply_pending_siege_entry(KoSiegeMenu.KIND_CAPE)
-			if _pending_cape_buy >= 0:
-
-				_on_siege_menu_selected(KoSiegeMenu.KIND_CAPE, 0)
-				_on_cape_purchase(_pending_cape_buy)
-				_pending_cape_buy = -1
+			_cd46bfc2ba(KoSiegeMenu.KIND_CAPE)
 		Op.CAPE_BUY:
 			_recv_cape_buy(reader)
 
@@ -22561,8 +21032,8 @@ func _layout_chat(screen: Vector2) -> void :
 	_chat_window.set_resting_position(_chat_window.position)
 
 	if _message_window != null:
-		_message_window.position = Vector2(
-			_chat_window.position.x + _chat_window.size.x, _chat_window.position.y)
+		_message_window.dock_host = _chat_window
+		_message_window.position = _message_window.dock_position()
 
 
 
@@ -22570,91 +21041,15 @@ func _layout_chat(screen: Vector2) -> void :
 	_follow_folded(_chat_window, _chat_folded)
 	_follow_folded(_message_window, _message_folded)
 
-func _follow_folded(full: KoWindow, folded: KoWindow) -> void :
+static func _follow_folded(full: KoWindow, folded: KoWindow) -> void :
 	if full == null or folded == null:
 		return
 	var place: = func() -> void :
 		folded.position = Vector2(full.position.x, 
 			full.position.y + full.size.y - folded.size.y)
 	place.call()
+	folded.follow_host = full
 	full.item_rect_changed.connect(place)
-
-
-
-
-func _dump_processing_nodes() -> void :
-	if _user_avatars.is_empty():
-		return
-	var avatar: Node = _user_avatars.values()[0]
-	var counts: = {}
-	var total: = 0
-	var pending: Array[Node] = [avatar]
-	while not pending.is_empty():
-		var node: Node = pending.pop_back()
-		total += 1
-		var marks: = ""
-		if node.is_processing():
-			marks += "P"
-		if node.is_processing_internal():
-			marks += "i"
-		if node.is_physics_processing() or node.is_physics_processing_internal():
-			marks += "f"
-		var script: Script = node.get_script()
-		var kind: = node.get_class() if script == null else script.resource_path.get_file()
-		var key: = "%s[%s]" % [kind, marks]
-		counts[key] = int(counts.get(key, 0)) + 1
-		for child in node.get_children():
-			pending.append(child)
-	var parts: = PackedStringArray()
-	for key in counts:
-		parts.append("%s x%d" % [key, counts[key]])
-	parts.sort()
-	_write("OYUNCU DUGUMLERI toplam=%d (P betik, i motor ici, f fizik): %s" % [total, ", ".join(parts)])
-
-
-
-
-
-func _dump_performance() -> void :
-	_write("--- CIZIM BUTCESI --- esik=%d  nesne grubu=%d"
-		%[int(_chr_lod_cull), 0 if _objects == null else _objects.get_child_count()])
-	_dump_growth()
-
-
-	var bounds: = [7.0, 16.0, 32.0, 48.0, 64.0, 128.0]
-	var histogram: = [0, 0, 0, 0, 0, 0, 0]
-	for group in [_user_avatars, _npc_avatars]:
-		for id in group:
-			var avatar = group[id]
-			if not (avatar is KoCharacter):
-				continue
-			var character: = avatar as KoCharacter
-			var radius: = maxf(maxf(character.joint_radius, 0.1) * character.scale.x, 0.1)
-			var lod_value: = character.position.distance_to(_camera.global_position) * CHR_LOD_FOV / radius
-			var bucket: = bounds.size()
-			for index in bounds.size():
-				if lod_value < float(bounds[index]):
-					bucket = index
-					break
-			histogram[bucket] += 1
-	_write("fLOD: <7=%d  <16=%d  <32=%d  <48=%d  <64=%d  <128=%d  >=128=%d"
-		%histogram)
-	_dump_processing_nodes()
-	if not _cull_sweep.is_empty():
-		_cull_sweep_index = (_cull_sweep_index + 1) % _cull_sweep.size()
-		_chr_lod_cull = _cull_sweep[_cull_sweep_index]
-
-
-
-
-func _dump_growth() -> void :
-	var sample: = KoMemoryLog.engine_sample()
-	_write("BUYUME dugum=%d nesne=%d kaynak=%d sahipsiz=%d kare=%.1f ms fizik=%.1f ms ses=%d"
-		%[sample["nodes"], sample["objects"], sample["resources"], sample["orphans"], 
-			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 
-			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 
-			0 if SoundMgr == null else SoundMgr.get_child_count()])
-	_write("BUYUME liste " + _growth_members_text())
 
 
 func _growth_members_text() -> String:
@@ -23299,7 +21694,7 @@ const HELP_TIP_COLOR: = Color(1.0, 1.0, 0.0)
 const HELP_TIP_COUNT: = 33
 
 
-const SPEED_CHECK_INTERVAL: = 10.0
+const _e268fe496c: = 10.0
 
 const CONTINUE_MSG_INTERVAL: = 5.0
 
@@ -23316,7 +21711,7 @@ func _tick_main_timers() -> void :
 	_tick_exit_after_battle(elapsed)
 
 	Session.data_save_elapsed += elapsed
-	Session.speed_check_elapsed += elapsed
+	Session._4699fbeeaa += elapsed
 	Session.help_tip_elapsed += elapsed
 	Session.continue_msg_elapsed += elapsed
 	Session.request_game_save += elapsed
@@ -23329,9 +21724,9 @@ func _tick_main_timers() -> void :
 			_write("KAYIT otomatik")
 
 
-	if Session.speed_check_elapsed > SPEED_CHECK_INTERVAL:
-		Session.speed_check_elapsed = 0.0
-		_send_speed_check(false)
+	if Session._4699fbeeaa > _e268fe496c:
+		Session._4699fbeeaa = 0.0
+		_c644a1f2d3(false)
 
 
 	if Session.continue_msg_elapsed > CONTINUE_MSG_INTERVAL:
@@ -23406,10 +21801,13 @@ func _battle_delays_exit() -> void :
 
 
 
-func _send_speed_check(init: bool) -> void :
-	var writer: = PacketWriter.new(Op.WIZ_SPEEDHACK_CHECK)
+func _c644a1f2d3(init: bool) -> void :
+	var writer: = PacketWriter.new(Op._fe00481a04)
 	writer.u8(1 if init else 0)
 	writer.f32(float(Time.get_ticks_msec()) / 1000.0)
+	for field in KoGenieRules._f1f639f9e0(randi(), _04c94f9542, _563979002e):
+		writer.u32(field)
+	_563979002e = 0
 	Net.send(writer)
 	if _debug_skill:
 		_write("HIZ %s (%.1f sn)" % ["taban" if init else "denetim", 
@@ -23522,12 +21920,12 @@ func _recv_user_state(reader: PacketReader) -> void :
 		return
 
 
-	if sub == Op.SP_STATE_CHANGE_GENIE:
+	if sub == Op._016b8ab91e:
 		if id != my_id and users.has(id):
 			users[id]["genie"] = 1 if state != 0 else 0
 		if _debug_skill:
 			print("GENIE isaret: id ", id, " durum ", state, " plaka ", _nameplates.has(id))
-		_refresh_genie_mark(id)
+		_227398e3f3(id)
 		return
 
 
@@ -23938,7 +22336,7 @@ func _recv_siege_npc_menu(reader: PacketReader) -> void :
 
 	if menu == Op.SIEGE_MENU_ADMIN:
 		_siege_menu_admin.set_ui_visible(true)
-		_apply_pending_siege_entry(KoSiegeMenu.KIND_ADMIN)
+		_cd46bfc2ba(KoSiegeMenu.KIND_ADMIN)
 		return
 
 	if _siege_menu_war == null:
@@ -23947,15 +22345,7 @@ func _recv_siege_npc_menu(reader: PacketReader) -> void :
 
 	_siege_menu_war.set_entry_enabled(2, can_guerrilla)
 	_siege_menu_war.set_ui_visible(true)
-	_apply_pending_siege_entry(KoSiegeMenu.KIND_WAR)
-
-
-
-func _apply_pending_siege_entry(kind: int) -> void :
-	if _pending_siege_entries.is_empty():
-		return
-
-	_on_siege_menu_selected(kind, _pending_siege_entries.pop_front())
+	_cd46bfc2ba(KoSiegeMenu.KIND_WAR)
 
 
 
@@ -24069,7 +22459,7 @@ func _recv_siege_tax_info(reader: PacketReader) -> void :
 	match _tax_info_purpose:
 		TAX_INFO_TARIFF:
 			_siege_menu_tariff.set_ui_visible(true)
-			_apply_pending_siege_entry(KoSiegeMenu.KIND_TARIFF)
+			_cd46bfc2ba(KoSiegeMenu.KIND_TARIFF)
 		TAX_INFO_COLLECT:
 			if _siege_tax_collect != null:
 				_siege_tax_collect.open(
@@ -24308,6 +22698,8 @@ func _recv_knights_ally(sub: int, reader: PacketReader) -> void :
 	var result: = reader.u8()
 	if result != Op.N3_SP_KNIGHTS_COMMON_SUCCESS:
 		_output_knights_failure(result, reader, KNIGHTS_ALLY_FAIL_TEXTS)
+		if sub == Op.N3_SP_KNIGHTS_ALLY_PUNISH:
+			_ally_page_refresh()
 		return
 
 	match sub:
@@ -24322,6 +22714,61 @@ func _recv_knights_ally(sub: int, reader: PacketReader) -> void :
 		Op.N3_SP_KNIGHTS_ALLY_DESTROY:
 			_recv_ally_destroy(reader)
 
+	if sub != Op.N3_SP_KNIGHTS_ALLY_REQ:
+		_ally_page_refresh()
+
+
+
+
+
+
+
+const ALLY_BAN_BOX: = "ally_ban"
+
+var _ally_ban_choice: = 0
+
+
+func send_knights_ally_list() -> void :
+	Net.send(KoAllyListRules.list_request())
+
+func _open_ally_page() -> void :
+	if knights_id <= 0:
+		return
+	_ally_page_update()
+	_various_frame.show_ally_page()
+
+
+func _ally_page_update() -> void :
+	if _various_frame == null or _various_frame.ally_page == null:
+		return
+	var page: = _various_frame.ally_page
+	page.update_info(knights_id, knights_name, knights_duty, knights_grade)
+	if knights_id <= 0 and page.visible:
+		_various_frame.show_page("btn_clan")
+
+
+func _ally_page_refresh() -> void :
+	if _various_frame != null and _various_frame.ally_page != null and _various_frame.ally_page.is_visible_in_tree():
+		_various_frame.ally_page.refresh(true)
+
+func _recv_knights_ally_list(reader: PacketReader) -> void :
+	var answer: = KoAllyListRules.read_list(reader)
+	if _various_frame != null and _various_frame.ally_page != null:
+		_various_frame.ally_page.show_answer(answer)
+
+func _on_ally_ban_requested(target_clan: int, clan_name: String) -> void :
+	_ally_ban_choice = target_clan
+	_ask(ALLY_BAN_BOX, KoAllyListRules.confirm_text(clan_name), KoMessageBox.MB_YESNO)
+	if _messages != null and _messages.latest != null and _messages.latest.behaviour == ALLY_BAN_BOX:
+		_messages.latest.set_word_wrap(true)
+
+
+func _ally_ban_confirmed() -> void :
+	var target_clan: = _ally_ban_choice
+	_ally_ban_choice = 0
+	if target_clan != 0 and _various_frame != null and _various_frame.ally_page != null\
+	and _various_frame.ally_page.may_ban(target_clan):
+		send_knights_ally(Op.N3_SP_KNIGHTS_ALLY_PUNISH, target_clan)
 
 
 
@@ -24576,16 +23023,16 @@ func _on_disguise_chosen(row: Dictionary) -> void :
 
 
 
-func _on_genie_disguise_chosen(slot: int, row: Dictionary) -> void :
+func _50199dfe68(slot: int, row: Dictionary) -> void :
 	var skill_id: = int(row.get("skill", 0))
-	if _genie_transform_row(skill_id).is_empty():
+	if _7c72d4d134(skill_id).is_empty():
 		return
-	var unfit: = _genie_transform_unfit(skill_id)
+	var unfit: = _a0a7b39392(skill_id)
 	if unfit != "":
 		_system_message(unfit, NOTICE_COLOR)
 		return
-	if _genie_window != null:
-		_genie_window.put_transform(slot, skill_id)
+	if _6ec97e2e58 != null:
+		_6ec97e2e58.put_transform(slot, skill_id)
 
 
 
@@ -24593,13 +23040,13 @@ func _on_genie_disguise_chosen(slot: int, row: Dictionary) -> void :
 func _on_disguise_window_visibility() -> void :
 	if _disguise_window == null or _disguise_window.visible or _disguise_window.genie_slot() < 0:
 		return
-	_reopen_genie_window_on_support.call_deferred()
+	_c9e2ad509b.call_deferred()
 
-func _reopen_genie_window_on_support() -> void :
-	if _genie_window == null or _genie_window.visible or not _genie_entitled():
+func _c9e2ad509b() -> void :
+	if _6ec97e2e58 == null or _6ec97e2e58.visible or not _c0b5f34471():
 		return
-	_genie_window.set_ui_visible(true)
-	_genie_window.select_tab(KoGenieWindow.TAB_SUPPORT)
+	_6ec97e2e58.set_ui_visible(true)
+	_6ec97e2e58.select_tab(KoGenieWindow.TAB_SUPPORT)
 
 
 
@@ -24621,7 +23068,7 @@ func _recv_fail_transformation(reader: PacketReader) -> void :
 	reader.i16()
 	var reason: = reader.u8()
 
-	_genie_transform_refused(skill_id)
+	_1b66642273(skill_id)
 	_system_message(GameData.text(KoTransformRules.fail_text(reason)), NOTICE_COLOR)
 
 
@@ -24933,7 +23380,7 @@ const IDS_CMD_NOTICE: = 9007
 const IDS_CMD_ARREST: = 9008
 const IDS_CMD_FORBIDCONNECT: = 9009
 const IDS_CMD_FORBIDCHAT: = 9010
-const IDS_CMD_PERMITCHAT: = 9011
+const _212a229dc9: = 9011
 const IDS_CMD_SUMMONUSER: = 9017
 const IDS_CMD_HARPYBAN: = KoHarpyBanRules.TEXT_COMMAND
 
@@ -24971,7 +23418,7 @@ func _gm_command(name: String, parts: PackedStringArray, rest: String) -> bool:
 		send_operator(Op.N3_SP_ADMINISTRATOR_FORBID_CONNECT, parts)
 	elif name == GameData.text(IDS_CMD_FORBIDCHAT).to_lower():
 		send_operator(Op.N3_SP_ADMINISTRATOR_CHAT_FORBID, parts)
-	elif name == GameData.text(IDS_CMD_PERMITCHAT).to_lower():
+	elif name == GameData.text(_212a229dc9).to_lower():
 		send_operator(Op.N3_SP_ADMINISTRATOR_CHAT_PERMIT, parts)
 	elif name == GameData.text(IDS_CMD_SUMMONUSER).to_lower():
 
@@ -25042,236 +23489,263 @@ func send_operator(sub: int, parts: PackedStringArray) -> void :
 
 
 
-const IDS_GENIE_STARTED: = 13727
-const IDS_GENIE_STOPPED: = 13728
-const IDS_GENIE_NOT_ENTITLED: = 13729
-const IDS_GENIE_CANNOT_START: = 13730
-const IDS_GENIE_ZONE: = 13731
+const _acbc92efd9: = 13727
+const _82647a41a3: = 13728
+const _3d354633d2: = 13729
+const _246f1bdade: = 13730
+const _25a1052e7d: = 13731
 
-const IDS_GENIE_TOWN: = 13734
-const IDS_GENIE_DEAD: = 13735
-const IDS_GENIE_LEFT_AREA: = 13736
-const IDS_GENIE_BUSY: = 13737
-const IDS_GENIE_HIDDEN: = 13752
-const IDS_GENIE_SLOT_REFUSED: = 13738
-const IDS_GENIE_STUCK: = 13739
-
-
-const GENIE_SAVE_DELAY: = 1.0
-
-var _genie_window: KoGenieWindow
-var _genie_bar: KoGenieBar
-
-var genie_settings: Dictionary = KoGenieRules.default_settings()
-
-var genie_running: = false
-var _genie_local_control: = false
-var genie_seconds: = 0
-var _genie_seconds_at: = 0.0
-var _genie_save_in: = -1.0
-var _genie_brain_in: = 0.0
-var _genie_bar_in: = 0.0
-
-var _genie_acting: = false
+const _b905f343dd: = 13734
+const _ffdfb83a9e: = 13735
+const _307ff24f63: = 13736
+const _95890fc95f: = 13737
+const _224d3c088a: = 13752
+const _d3950a8d3c: = 13738
+const _c90ed60758: = 13739
 
 
+const _8413749ecd: = 1.0
 
-var _genie_anchor: = Vector3.ZERO
+var _6ec97e2e58: KoGenieWindow
+var _bc4f4498df: KoGenieBar
+
+var _11bb96032f: Dictionary = KoGenieRules._6e8ff0de3c()
 
 
-var _genie_start: = Vector3.ZERO
-var _genie_manual_until: = 0.0
+var _04c94f9542: = 0
 
-var _genie_retry_at: = 0.0
 
-var _genie_given_up: Dictionary = {}
+var _563979002e: = 0
 
-var _genie_hit_us: Dictionary = {}
+var _9e05573b4f: bool:
+	get:
+		return _04c94f9542 != 0
+var _b2345a79fe: = 0
+var _30601eafe2: = 0.0
+var _4026690428: = -1.0
+var _e8a0379b77: = 0.0
+var _d43d846057: = 0.0
 
-var _genie_walk: Dictionary = KoGenieRules.no_walk()
-
-var _genie_block: Dictionary = KoGenieRules.no_block()
-var _genie_party_at_start: = false
+var _77b0aa3d44: = false
 
 
 
-var _genie_support_next: Dictionary = {}
+var _ff81dcf777: = Vector3.ZERO
+
+
+var _efea2fde1d: = Vector3.ZERO
+var _cc04d07192: = 0.0
+
+var _65b77c8c01: = 0.0
+
+var _84b951d2ed: Dictionary = {}
+
+var _90b6f216ec: Dictionary = {}
+
+var _80875c092c: Dictionary = KoGenieRules._82ca34e7a8()
+
+var _421469d841: Dictionary = KoGenieRules._e81499276b()
+var _d9de28554b: = false
 
 
 
-var _genie_group_lost: Dictionary = {}
-
-var _genie_refused: Dictionary = {}
+var _7ee5976f2e: Dictionary = {}
 
 
-var _genie_transform_wait: Dictionary = {}
 
 
-var _genie_attack_skill_at: = -1.0
-
-var _genie_targets_in: = 0.0
-
-var _pending_genie: Dictionary = {}
-var _pending_genie_in: = 0.0
-var _genie_last_action: Array = []
+var _7fabd727ee: Dictionary = {}
 
 
-var _genie_wait: Dictionary = KoGenieRules.no_wait()
-var _genie_wait_log: Dictionary = KoGenieRules.no_wait_log()
-var _genie_out_of_area_at: = -1.0
+var _6f52ea25e7: Dictionary = {}
 
-func _build_genie_ui() -> void :
-	_genie_window = KoGenieWindow.create(Session.nation)
-	if _genie_window != null:
-		_genie_window.accepts = _genie_slot_accepts
-		_genie_window.hotkey_skill_of = func(index: int) -> int:
+
+var _8386ca5064: Dictionary = {}
+
+
+var _cacc5b2493: Dictionary = {}
+
+var _1d75f4c010: Dictionary = {}
+
+
+var _c3d26fecb2: Dictionary = {}
+
+
+var _5035b6c0bb: Dictionary = {}
+
+var _e74eaa5982: Dictionary = {}
+
+var _f87e893bd7: Dictionary = {}
+
+var _ee7744158e: Dictionary = {}
+
+
+var _d2e0affade: Dictionary = {}
+
+
+var _553b5cbe9b: = -1.0
+
+var _82ae010a08: = 0.0
+
+var _1fe7b24023: Array = []
+
+
+var _510e9efd60: Dictionary = KoGenieRules._39606f5683()
+var _34b060d299: Dictionary = KoGenieRules._3da8f4717c()
+var _69bbafe6f9: = -1.0
+
+func _eff6b8b1d5() -> void :
+	_6ec97e2e58 = KoGenieWindow.create(Session.nation)
+	if _6ec97e2e58 != null:
+		_6ec97e2e58.accepts = _e8b8a084b5
+		_6ec97e2e58.hotkey_skill_of = func(index: int) -> int:
 			return 0 if _hotkey_bar == null else _hotkey_bar.skill_at(index)
-		_genie_window.bag_skill_of = _usable_item_skill
-		_genie_window.party_applies = func(skill_id: int) -> bool:
-			return KoGenieRules.party_tick_applies(int(GameData.skill(skill_id).get("target", 0)))
-		_genie_window.transform_pick = _genie_transform_pick
-		_genie_window.transform_unfit = _genie_transform_unfit
-		_genie_window.settings_changed.connect(_on_genie_settings_changed)
-		_genie_window.drop_refused.connect( func() -> void :
-			_system_message(GameData.text(IDS_GENIE_SLOT_REFUSED), NOTICE_COLOR))
-		_genie_window.set_settings(genie_settings)
-		_add_hud_window(_genie_window, 0, Vector2(220.0, 90.0))
+		_6ec97e2e58.bag_skill_of = _usable_item_skill
+		_6ec97e2e58.party_applies = func(skill_id: int) -> bool:
+			return KoGenieRules._34b6a7c677(int(GameData.skill(skill_id).get("target", 0)))
+		_6ec97e2e58.transform_pick = _fd90070f51
+		_6ec97e2e58.transform_unfit = _a0a7b39392
+		_6ec97e2e58.settings_changed.connect(_2f9c6bfc12)
+		_6ec97e2e58.drop_refused.connect( func() -> void :
+			_system_message(GameData.text(_d3950a8d3c), NOTICE_COLOR))
+		_6ec97e2e58.set_settings(_11bb96032f)
+		_add_hud_window(_6ec97e2e58, 0, Vector2(220.0, 90.0))
 
-	_genie_bar = KoGenieBar.create(Session.nation)
-	if _genie_bar != null:
-		_genie_bar.start_requested.connect(send_genie_start)
-		_genie_bar.stop_requested.connect(send_genie_stop)
-		_genie_bar.open_requested.connect(_command_toggle_genie)
+	_bc4f4498df = KoGenieBar.create(Session.nation)
+	if _bc4f4498df != null:
+		_bc4f4498df.start_requested.connect(_d15f79f3f3)
+		_bc4f4498df.stop_requested.connect(_0c5e02dc64)
+		_bc4f4498df.open_requested.connect(_33ed3adc56)
 		var state_right: = 0.0 if _state_bar == null else _state_bar.size.x
-		_add_hud_window(_genie_bar, FOCUS_UNABLE | HIDE_UNABLE, 
+		_add_hud_window(_bc4f4498df, FOCUS_UNABLE | HIDE_UNABLE, 
 			Vector2(state_right + KoGenieBar.STATE_BAR_GAP, 4.0), Settings.WND_GENIE_BAR)
 
 		if _state_bar != null:
-			_genie_bar.keep_clear_of(_state_bar.get_rect())
-		_genie_bar.set_ui_visible(false)
+			_bc4f4498df.keep_clear_of(_state_bar.get_rect())
+		_bc4f4498df.set_ui_visible(false)
 
 
-func _genie_entitled() -> bool:
-	return KoGenieRules.is_entitled(my_level, my_class)
+func _c0b5f34471() -> bool:
+	return KoGenieRules._9bf813f8f8(my_level, my_class)
 
 
-func _command_toggle_genie() -> void :
-	if not _genie_entitled():
-		_system_message(GameData.text(IDS_GENIE_NOT_ENTITLED), NOTICE_COLOR)
+func _33ed3adc56() -> void :
+	if not _c0b5f34471():
+		_system_message(GameData.text(_3d354633d2), NOTICE_COLOR)
 		return
-	if _genie_window != null:
-		_genie_window.toggle()
+	if _6ec97e2e58 != null:
+		_6ec97e2e58.toggle()
 
 
 
-func _genie_seconds_now() -> int:
-	return maxi(0, genie_seconds - int(_now() - _genie_seconds_at))
+func _49e230e9b7() -> int:
+	return maxi(0, _b2345a79fe - int(_now() - _30601eafe2))
 
-func _on_genie_settings_changed() -> void :
-	genie_settings = _genie_window.settings
-	_genie_save_in = GENIE_SAVE_DELAY
+func _2f9c6bfc12() -> void :
+	_11bb96032f = _6ec97e2e58.settings
+	_4026690428 = _8413749ecd
 
 
-func send_genie_settings() -> void :
+func _5981ca9d1e() -> void :
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op.SKILL_DATA_GENIE_SETTINGS_SAVE_V2)
-	for byte in KoGenieRules.encode(genie_settings):
+	writer.u8(Op._6e14dff121)
+	for byte in KoGenieRules.encode(_11bb96032f):
 		writer.u8(byte)
 	Net.send(writer)
 
 
-func send_genie_start() -> void :
-	if not _genie_entitled():
-		_system_message(GameData.text(IDS_GENIE_NOT_ENTITLED), NOTICE_COLOR)
+func _d15f79f3f3() -> void :
+	if not _c0b5f34471():
+		_system_message(GameData.text(_3d354633d2), NOTICE_COLOR)
 		return
-	if genie_running:
-		return
-	if _genie_save_in >= 0.0:
-		_genie_save_in = -1.0
-		send_genie_settings()
-
-	_genie_local_control = true
-	_genie_apply_state(true, 0, KoGenieRules.START_OK, KoGenieRules.STOP_NONE)
-
-
-func send_genie_stop() -> void :
-	_genie_local_control = true
-	_genie_apply_state(false, 0, KoGenieRules.START_OK, KoGenieRules.STOP_PLAYER)
-
-
-func send_genie_town(reason: int) -> void :
+	if _4026690428 >= 0.0:
+		_4026690428 = -1.0
+		_5981ca9d1e()
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op.SKILL_DATA_GENIE_TOWN)
+	writer.u8(Op._bf5d11fa1e)
+	send_premium_feature(writer)
+
+
+func _0c5e02dc64() -> void :
+	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
+	writer.u8(Op._b1aba51694)
+	Net.send(writer)
+
+
+func _c24f77d9a7(reason: int) -> void :
+	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
+	writer.u8(Op._66b647914a)
 	writer.u8(reason)
 	Net.send(writer)
 
-func _recv_genie_settings(reader: PacketReader) -> void :
+func _3123dc721e(reader: PacketReader) -> void :
 	var block: = PackedByteArray()
-	for _i in KoGenieRules.SETTINGS_BYTES:
+	for _i in KoGenieRules._45eb84bf8d:
 		block.append(reader.u8())
-	genie_settings = KoGenieRules.decode(block)[1]
-	_genie_save_in = -1.0
-	if _genie_window != null:
-		_genie_window.set_settings(genie_settings)
+	_11bb96032f = KoGenieRules.decode(block)[1]
+	_4026690428 = -1.0
+	if _6ec97e2e58 != null:
+		_6ec97e2e58.set_settings(_11bb96032f)
 
-	_genie_fit_slots_to_class()
-
-
+	_7d544ec012()
 
 
 
-func _genie_fit_slots_to_class() -> void :
-	if not KoGenieRules.fit_slots_to_class(genie_settings, my_class, _genie_need_skill_of):
+
+
+func _7d544ec012() -> void :
+	if not KoGenieRules._c41f860378(_11bb96032f, my_class, _349766ec3f):
 		return
 	if _debug_skill:
-		print("GENIE yuvalar sinifa uydu: sinif ", my_class, " ", genie_settings)
-	_genie_save_in = -1.0
-	if _genie_window != null:
-		_genie_window.set_settings(genie_settings)
-	send_genie_settings()
+		print("GENIE yuvalar sinifa uydu: sinif ", my_class, " ", _11bb96032f)
+	_4026690428 = -1.0
+	if _6ec97e2e58 != null:
+		_6ec97e2e58.set_settings(_11bb96032f)
+	_5981ca9d1e()
 
 
-func _genie_need_skill_of(skill_id: int) -> int:
+func _349766ec3f(skill_id: int) -> int:
 	var entry: = GameData.skill(skill_id)
 	return -1 if entry.is_empty() else int(entry.get("need_skill", 0))
 
-func _recv_genie_state(reader: PacketReader) -> void :
+func _75cb40d249(reader: PacketReader) -> void :
 	var running: = reader.u8() != 0
 	var seconds: = reader.i32()
 	var refusal: = reader.u8()
 	var reason: = reader.u8()
-	if _genie_local_control:
-		return
-	_genie_apply_state(running, seconds, refusal, reason)
+	var _e8e26c95da: = reader.u32()
 
-
-func _genie_apply_state(running: bool, seconds: int, refusal: int, reason: int) -> void :
+	var was_running: = _9e05573b4f
+	_66bd7bf5ac(_e8e26c95da if running else 0)
+	running = _9e05573b4f
 	if _debug_skill:
 		print("GENIE durum: calisiyor ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason)
-	var was_running: = genie_running
-	genie_running = running
-	genie_seconds = seconds
-	_genie_seconds_at = _now()
+	_b2345a79fe = seconds
+	_30601eafe2 = _now()
 
-	if refusal != KoGenieRules.START_OK and refusal != KoGenieRules.START_RUNNING:
-		_system_message(_genie_refusal_text(refusal), NOTICE_COLOR)
+	if refusal != KoGenieRules._92777467f4 and refusal != KoGenieRules._a77eac3bf9:
+		_system_message(_267136e3c5(refusal), NOTICE_COLOR)
 	elif running and not was_running:
-		_genie_anchor_at(_position)
-		_genie_party_at_start = party_members.size() >= 2
-		_genie_support_next.clear()
-		_genie_group_lost.clear()
-		_genie_refused.clear()
-		_genie_transform_wait.clear()
-		_genie_manual_until = 0.0
-		_genie_brain_in = 0.0
-		_system_message(GameData.text(IDS_GENIE_STARTED), NOTICE_COLOR)
+		_e284704c9f(_position)
+		_d9de28554b = party_members.size() >= 2
+		_7ee5976f2e.clear()
+		_7fabd727ee.clear()
+		_6f52ea25e7.clear()
+		_8386ca5064.clear()
+		_cacc5b2493.clear()
+		_f87e893bd7.clear()
+		_ee7744158e.clear()
+		_d2e0affade.clear()
+		_cc04d07192 = 0.0
+		_e8a0379b77 = 0.0
+		_system_message(GameData.text(_acbc92efd9), NOTICE_COLOR)
 	elif not running and was_running:
-		_system_message(GameData.text(_genie_stop_text(reason)), NOTICE_COLOR)
+		_system_message(GameData.text(_6bd8fea8cf(reason)), NOTICE_COLOR)
 
-		var stopped: = KoGenieRules.stop_log(_genie_wait_log, _now())
-		_genie_wait_log = stopped[0]
+		var stopped: = KoGenieRules._ba95a2e71c(_34b060d299, _now())
+		_34b060d299 = stopped[0]
 		if not (stopped[1] as Array).is_empty():
-			_genie_send_wait_log(KoGenieRules.LOG_STOP, int(stopped[1][0]), float(stopped[1][1]), reason)
+			_4c97c68599(KoGenieRules._62d80636ff, int(stopped[1][0]), float(stopped[1][1]), reason)
 
 		if not dead:
 			if _target_or_pos_move:
@@ -25279,133 +23753,148 @@ func _genie_apply_state(running: bool, seconds: int, refusal: int, reason: int) 
 			if attacking:
 				_stop_auto_attack()
 
-	_refresh_genie_mark(my_id)
-	_refresh_genie_bar()
+	_227398e3f3(my_id)
+	_d517ea2d0d()
 
 
 
-func _genie_refusal_text(refusal: int) -> String:
+
+func _66bd7bf5ac(_e8e26c95da: int) -> void :
+	if _e8e26c95da == _04c94f9542:
+		return
+	_04c94f9542 = _e8e26c95da
+	_563979002e = 0
+
+
+
+func _267136e3c5(refusal: int) -> String:
 	match refusal:
-		KoGenieRules.START_LEVEL, KoGenieRules.START_JOB:
-			return GameData.text(IDS_GENIE_NOT_ENTITLED)
-		KoGenieRules.START_ZONE:
-			return GameData.text(IDS_GENIE_ZONE)
-		KoGenieRules.START_PREMIUM:
+		KoGenieRules._55093fd449, KoGenieRules._08477df58a:
+			return GameData.text(_3d354633d2)
+		KoGenieRules._1fdb407b24:
+			return GameData.text(_25a1052e7d)
+		KoGenieRules._9ef503784f:
 			return KoPremiumFeatureRules.notice()
-		KoGenieRules.START_NOT_PREMIUM_CHAR:
+		KoGenieRules._9eb44e07f2:
 			return KoPremiumFeatureRules.NOTICE_NOT_PREMIUM_CHAR
-	return GameData.text(IDS_GENIE_CANNOT_START)
+	return GameData.text(_246f1bdade)
 
-func _genie_stop_text(reason: int) -> int:
+func _6bd8fea8cf(reason: int) -> int:
 	match reason:
-		KoGenieRules.STOP_DEAD:
-			return IDS_GENIE_DEAD
-		KoGenieRules.STOP_ZONE:
-			return IDS_GENIE_LEFT_AREA
-		KoGenieRules.STOP_BUSY:
-			return IDS_GENIE_BUSY
-		KoGenieRules.STOP_TOWN:
-			return IDS_GENIE_TOWN
-		KoGenieRules.STOP_HIDDEN:
-			return IDS_GENIE_HIDDEN
-		KoGenieRules.STOP_PREMIUM:
+		KoGenieRules._ed7dbf0a60:
+			return _ffdfb83a9e
+		KoGenieRules._70d32def38:
+			return _307ff24f63
+		KoGenieRules._0ee19d1e1b:
+			return _95890fc95f
+		KoGenieRules._ffa5188494:
+			return _b905f343dd
+		KoGenieRules._a171c5fa3f:
+			return _224d3c088a
+		KoGenieRules._f9af59db35:
 			return KoPremiumFeatureRules.TEXT_NOTICE
-	return IDS_GENIE_STOPPED
+
+		KoGenieRules._8911c2e809:
+			return _25a1052e7d
+	return _82647a41a3
 
 
 
 
-func _genie_anchor_at(at: Vector3) -> void :
-	_genie_move_anchor(at)
-	_genie_given_up.clear()
-	_genie_hit_us.clear()
-	_genie_walk = KoGenieRules.no_walk()
-	_genie_block = KoGenieRules.no_block()
-	_genie_start = at
+func _e284704c9f(at: Vector3) -> void :
+	_14bb76fb68(at)
+	_84b951d2ed.clear()
+	_90b6f216ec.clear()
+	_80875c092c = KoGenieRules._82ca34e7a8()
+	_421469d841 = KoGenieRules._e81499276b()
+	_efea2fde1d = at
 
 
 
 
-func _genie_move_anchor(to: Vector3) -> void :
-	if _target_or_pos_move and _move_target_id < 0 and _move_target_pos == _genie_anchor:
+func _14bb76fb68(to: Vector3) -> void :
+	if _target_or_pos_move and _move_target_id < 0 and _move_target_pos == _ff81dcf777:
 		_set_move_target_pos(to)
-	_genie_walk = KoGenieRules.walk_after_place_shift(_genie_walk, _genie_flat_distance(_genie_anchor, to))
-	_genie_anchor = to
+	_80875c092c = KoGenieRules._31151c196f(_80875c092c, _75244bd493(_ff81dcf777, to))
+	_ff81dcf777 = to
 
 
 
 
-func _genie_update_anchor() -> void :
+func _3989b3e8c9() -> void :
 	var leader: = int(party_members[0].get("id", -1)) if not party_members.is_empty() else -1
 	var leader_in_sight: bool = users.has(leader) and users[leader].has("position") and not _unseen(leader)
-	match KoGenieRules.anchor_source_of(int(genie_settings["movement"]), party_members.size() >= 2, leader == my_id, 
+	match KoGenieRules._71b33efd71(int(_11bb96032f["movement"]), party_members.size() >= 2, leader == my_id, 
 			leader_in_sight):
-		KoGenieRules.ANCHOR_SELF:
-			_genie_move_anchor(_position)
-		KoGenieRules.ANCHOR_LEADER:
-			_genie_move_anchor(_chr_position(leader))
+		KoGenieRules._150cedbe7c:
+			_14bb76fb68(_position)
+		KoGenieRules._2e93e5ebce:
+			_14bb76fb68(_chr_position(leader))
 
 
 
-func _genie_holds_place() -> bool:
-	return KoGenieRules.holds_place(genie_running, int(genie_settings["movement"]))
-
-
-
-
-func _genie_on_warp(before: Vector3, after: Vector3) -> void :
-	if genie_running and KoGenieRules.reanchors_after_warp(_genie_flat_distance(before, after)):
-		_genie_anchor_at(after)
+func _6c2504b129() -> bool:
+	return KoGenieRules._8a508f5557(_9e05573b4f, int(_11bb96032f["movement"]))
 
 
 
 
+func _33bbd73432(before: Vector3, after: Vector3) -> void :
+	if _9e05573b4f and KoGenieRules._a62e8f5ffa(_75244bd493(before, after)):
+		_e284704c9f(after)
 
-func _genie_on_monster_hit(npc_id: int, victim: int) -> void :
-	if not genie_running or not npcs.has(npc_id):
+
+
+
+
+func _46701a52ab(npc_id: int, victim: int) -> void :
+	if not _9e05573b4f or not npcs.has(npc_id):
 		return
 	if victim == my_id or _in_my_party(victim):
-		_genie_hit_us[npc_id] = _now()
+		_90b6f216ec[npc_id] = _now()
 
-func _refresh_genie_bar() -> void :
-	if _genie_bar == null:
+func _d517ea2d0d() -> void :
+	if _bc4f4498df == null:
 		return
 
-	if _genie_bar.visible != _genie_entitled():
-		_genie_bar.set_ui_visible(_genie_entitled())
-	_genie_bar.set_state(genie_running, _genie_seconds_now())
+	if _bc4f4498df.visible != _c0b5f34471():
+		_bc4f4498df.set_ui_visible(_c0b5f34471())
+	_bc4f4498df.set_state(_9e05573b4f, _49e230e9b7())
 
 
-func _refresh_genie_mark(id: int) -> void :
+func _227398e3f3(id: int) -> void :
 	var plate: KoNameplate = _nameplates.get(id)
 	if plate == null:
 		return
 	if id == my_id:
-		plate.set_genie(genie_running)
+		plate.set_genie(_9e05573b4f)
 	elif users.has(id):
 		plate.set_genie(int(users[id].get("genie", 0)) != 0)
 
 
 
-func _genie_slot_accepts(kind: int, skill_id: int) -> bool:
+func _e8b8a084b5(kind: int, skill_id: int) -> bool:
 
 
-	if not _genie_transform_row(skill_id).is_empty():
-		return kind == KoGenieRules.SLOT_SUPPORT
+	if not _7c72d4d134(skill_id).is_empty():
+		return kind == KoGenieRules._6f6b08b7c7
 	var entry: = GameData.skill(skill_id)
 	if entry.is_empty():
 		return false
-	if not KoGenieRules.class_may_cast(int(entry.get("need_skill", 0)), my_class):
+	if not KoGenieRules._efc3e81a64(int(entry.get("need_skill", 0)), my_class):
+		return false
+
+	if not KoLevel70QuestRules.entry_open(skill_id, entry, _level70_done()):
 		return false
 	var type3: = GameData.skill_type(skill_id, 3)
 	var recovery: = _is_recovery_item(skill_id, entry)
 	var item_skill: = skill_id >= GameData.ITEM_MAGIC_ID_MIN
-	return KoGenieRules.slot_accepts(kind, item_skill, 
+	return KoGenieRules._a10a1e2cc7(kind, item_skill, 
 		int(entry.get("type1", 0)), int(entry.get("type2", 0)), int(entry.get("target", 0)), 
-		KoGenieRules.skill_gives_health(item_skill, recovery, int(type3.get("dd_type", 0)), 
+		KoGenieRules._9ff0a12bc4(item_skill, recovery, int(type3.get("dd_type", 0)), 
 			int(type3.get("start_damage", 0)), int(type3.get("dura_damage", 0))), 
 		recovery and int(type3.get("dd_type", 0)) == 2, 
-		KoGenieRules.skill_costs_health(int(entry.get("hp", 0))), 
+		KoGenieRules._ebc693a9c2(int(entry.get("hp", 0))), 
 		int(GameData.skill_type(skill_id, 4).get("buff_type", 0)))
 
 
@@ -25414,9 +23903,9 @@ func _genie_slot_accepts(kind: int, skill_id: int) -> bool:
 
 
 
-func _genie_transform_pick(slot: int, skill_id: int) -> bool:
+func _fd90070f51(slot: int, skill_id: int) -> bool:
 	var opener_item: = int(GameData.skill(skill_id).get("exhaust_item", 0))
-	if not KoGenieRules.opens_transform_pick(skill_id, opener_item):
+	if not KoGenieRules._2692497dd6(skill_id, opener_item):
 		return false
 	if _disguise_window != null:
 		_disguise_window.open(opener_item, slot)
@@ -25424,23 +23913,23 @@ func _genie_transform_pick(slot: int, skill_id: int) -> bool:
 
 
 
-func _genie_transform_row(skill_id: int) -> Dictionary:
+func _7c72d4d134(skill_id: int) -> Dictionary:
 	if not KoTransformRules.is_disguise_family(skill_id) or KoTransformRules.is_opener(skill_id):
 		return {}
 	for row: Dictionary in GameData.disguise_rows(KoTransformRules.ITEM_SCROLL):
 		if int(row.get("skill", 0)) == skill_id:
-			return row if KoGenieRules.is_transform_slot(skill_id, int(row.get("item", 0))) else {}
+			return row if KoGenieRules._79b29aba1e(skill_id, int(row.get("item", 0))) else {}
 	return {}
 
 
 
 
-func _genie_transform_unfit(skill_id: int) -> String:
-	var row: = _genie_transform_row(skill_id)
+func _a0a7b39392(skill_id: int) -> String:
+	var row: = _7c72d4d134(skill_id)
 	if row.is_empty():
 		return ""
 	var class_mask: = int(GameData.skill_type(skill_id, 6).get("class_mask", 0))
-	var text_id: = KoGenieRules.transform_slot_unfit_text(my_level, int(row.get("level", 0)), 
+	var text_id: = KoGenieRules._d972706044(my_level, int(row.get("level", 0)), 
 		KoTransformRules.class_allowed(class_mask, KoTransformRules.family_of_class(my_class)))
 	if text_id == 0:
 		return ""
@@ -25456,95 +23945,54 @@ func _disguise_allowed_here() -> bool:
 
 
 
-func _genie_transform_ready(skill_id: int) -> bool:
-	return KoGenieRules.transform_slot_ready(transform_look != 0, 
-		float(_genie_transform_wait.get(skill_id, 0.0)) > _now(), 
+func _a2def05a2c(skill_id: int) -> bool:
+	return KoGenieRules._071b02f110(transform_look != 0, 
+		float(_d2e0affade.get(skill_id, 0.0)) > _now(), 
 		_inventory_count(KoTransformRules.ITEM_SCROLL), _disguise_allowed_here(), 
-		_genie_transform_unfit(skill_id) == "")
+		_a0a7b39392(skill_id) == "")
 
 
 
-func _genie_put_on_transform(skill_id: int) -> void :
-	_genie_transform_wait[skill_id] = _now() + KoGenieRules.TRANSFORM_ANSWER_SECONDS
+func _e8fd1fc3ea(skill_id: int) -> void :
+	_d2e0affade[skill_id] = _now() + KoGenieRules._8ba29d7d8b
 	send_magic(Op.MAGIC_EFFECTING, skill_id, my_id)
 
 
 
-func _genie_transform_refused(skill_id: int) -> void :
-	if float(_genie_transform_wait.get(skill_id, 0.0)) > _now():
-		_genie_transform_wait[skill_id] = _now() + KoGenieRules.TRANSFORM_REFUSED_SECONDS
+func _1b66642273(skill_id: int) -> void :
+	if float(_d2e0affade.get(skill_id, 0.0)) > _now():
+		_d2e0affade[skill_id] = _now() + KoGenieRules._cf32fd4cae
 
 
-func _apply_pending_genie() -> void :
-	var spec: = _pending_genie
-	_pending_genie = {}
-	var lists: = {"attack": "attack", "recover": "recover", "support": "support"}
-	var singles: = {"hp": "hp_potion", "mp": "mp_potion"}
-	for key: String in spec:
-		var value: = str(spec[key])
-		if lists.has(key):
-			var ids: = value.split(",", false)
-			for index in mini(ids.size(), (genie_settings[lists[key]] as Array).size()):
-				genie_settings[lists[key]][index] = int(ids[index])
-		elif singles.has(key):
-			genie_settings[singles[key]] = int(value)
-		elif key == "targets":
-			var names: = value.split(",", false)
-			for index in mini(names.size(), KoGenieRules.TARGET_SLOTS):
-				genie_settings["targets"][index] = names[index]
-		elif genie_settings.has(key) and not (genie_settings[key] is Array):
-			genie_settings[key] = int(value)
-	KoGenieRules.sanitize(genie_settings)
-	if _genie_window != null:
-		_genie_window.set_settings(genie_settings)
-	print("GENIE deneme ayar: ", genie_settings)
-	send_genie_settings()
+func _8d3a049d5b(delta: float) -> void :
+	if _4026690428 >= 0.0:
+		_4026690428 -= delta
+		if _4026690428 < 0.0:
+			_5981ca9d1e()
 
-	if spec.has("open") and _genie_window != null:
-		_command_toggle_genie()
-		_genie_window.select_tab(int(str(spec["open"])))
-	if int(str(spec.get("start", 1))) != 0:
-		send_genie_start()
+	_d43d846057 -= delta
+	if _d43d846057 <= 0.0:
+		_d43d846057 = 0.5
+		_d517ea2d0d()
 
 
-func _tick_genie(delta: float) -> void :
-	if not _pending_genie.is_empty() and in_world and not _zone_loading:
-		_pending_genie_in -= delta
-		if _pending_genie_in <= 0.0:
-			_pending_genie_in = float(_pending_genie.get("at", 6.0))
-			if _pending_genie.has("armed"):
-				_apply_pending_genie()
-			else:
-				_pending_genie["armed"] = 1
-
-	if _genie_save_in >= 0.0:
-		_genie_save_in -= delta
-		if _genie_save_in < 0.0:
-			send_genie_settings()
-
-	_genie_bar_in -= delta
-	if _genie_bar_in <= 0.0:
-		_genie_bar_in = 0.5
-		_refresh_genie_bar()
-
-
-	if _genie_window != null and _genie_window.visible and _genie_window.shows_targets():
-		_genie_targets_in -= delta
-		if _genie_targets_in <= 0.0:
-			_genie_targets_in = KoGenieRules.TARGET_LIST_SECONDS
-			_genie_window.set_targets_in_sight(_genie_names_in_sight())
+	if _6ec97e2e58 != null and _6ec97e2e58.visible and _6ec97e2e58.shows_targets():
+		_82ae010a08 -= delta
+		if _82ae010a08 <= 0.0:
+			_82ae010a08 = KoGenieRules._1e1f91271a
+			_6ec97e2e58.set_targets_in_sight(_8de03d2cf2(), _0af6c6705a())
 	else:
-		_genie_targets_in = 0.0
+		_82ae010a08 = 0.0
 
 
-	if not genie_running or _harpy_held:
-		_genie_show_wait(KoGenieRules.WAIT_NONE)
+	if not _9e05573b4f or _harpy_held:
+		_f048252422(KoGenieRules._6c3ca5a038)
 		return
 
-	_genie_brain_in -= delta
-	if _genie_brain_in > 0.0:
+	_e8a0379b77 -= delta
+	if _e8a0379b77 > 0.0:
 		return
-	_genie_brain_in = KoGenieRules.BRAIN_SECONDS
+	_e8a0379b77 = KoGenieRules._d2f6dd0d67
 
 
 
@@ -25552,174 +24000,367 @@ func _tick_genie(delta: float) -> void :
 		return
 
 
-	_genie_update_anchor()
-	var seen: = _genie_snapshot()
-	var action: = KoGenieRules.decide(seen)
+	_3989b3e8c9()
+	var seen: = _741168767e()
+	var action: = KoGenieRules._b0a598e4d5(seen)
 
-	_genie_walk = KoGenieRules.walk_after(_genie_walk, int(action[0]))
+	_80875c092c = KoGenieRules._f6341d7082(_80875c092c, int(action[0]))
 
-	_genie_block = KoGenieRules.block_after(_genie_block, int(action[0]))
-	if _debug_skill and action != _genie_last_action:
-		_genie_last_action = action
+	_421469d841 = KoGenieRules._d958fccb54(_421469d841, int(action[0]))
+	if _debug_skill and action != _1fe7b24023:
+		_1fe7b24023 = action
 		var aimed: = int(action[2])
 		print("GENIE karar: ", action, " konum ", _position.snapped(Vector3.ONE * 0.1), 
 			" can ", hp, "/", max_hp, " mana ", mp, "/", max_mp, " hedef ", target_id, 
 			" ad ", str(npcs.get(aimed, users.get(aimed, {})).get("name", "")), 
-			" bize saldiriyor " if aimed >= 0 and _genie_attacks_us(aimed) else "")
-	_genie_acting = true
-	_genie_act(action)
-	_genie_acting = false
+			" bize saldiriyor " if aimed >= 0 and _f0b46d7af2(aimed) else "")
+	_77b0aa3d44 = true
+	_4406511da1(action)
+	_77b0aa3d44 = false
 
-	_genie_show_wait(KoGenieRules.wait_reason_of(action, seen, 
-		_genie_held_kind() if seen["held"] else KoGenieRules.WAIT_NONE, 
-		KoGenieRules.out_of_area_recent(_now() - _genie_out_of_area_at if _genie_out_of_area_at >= 0.0 else -1.0), 
-		_genie_mana_short()))
-
-
+	_f048252422(KoGenieRules._362410eeb5(action, seen, 
+		_677b9ca9b1() if seen["held"] else KoGenieRules._6c3ca5a038, 
+		KoGenieRules._e4dba59bd6(_now() - _69bbafe6f9 if _69bbafe6f9 >= 0.0 else -1.0), 
+		_597ff0e089()))
 
 
-func _genie_show_wait(reason: int) -> void :
-	if not genie_running and int(_genie_wait["shown"]) == KoGenieRules.WAIT_NONE\
-	and int(_genie_wait_log["reason"]) == KoGenieRules.WAIT_NONE:
+
+
+func _f048252422(reason: int) -> void :
+	if not _9e05573b4f and int(_510e9efd60["shown"]) == KoGenieRules._6c3ca5a038\
+	and int(_34b060d299["reason"]) == KoGenieRules._6c3ca5a038:
 		return
 	var at: = _now()
-	_genie_wait = KoGenieRules.wait_shown_after(_genie_wait, reason, at) if genie_running else KoGenieRules.no_wait()
-	var step: = KoGenieRules.wait_log_after(_genie_wait_log, int(_genie_wait["shown"]), at)
-	_genie_wait_log = step[0]
+	_510e9efd60 = KoGenieRules._8dfc47a3a6(_510e9efd60, reason, at) if _9e05573b4f else KoGenieRules._39606f5683()
+	var step: = KoGenieRules._3a286f9690(_34b060d299, int(_510e9efd60["shown"]), at)
+	_34b060d299 = step[0]
 	if not (step[1] as Array).is_empty():
-		_genie_send_wait_log(KoGenieRules.LOG_WAIT, int(step[1][0]), float(step[1][1]), KoGenieRules.STOP_NONE)
-	var text: = KoGenieRules.wait_text(int(_genie_wait["shown"]))
-	if _genie_bar != null and _genie_bar.reason != text:
-		_genie_bar.set_reason(text)
+		_4c97c68599(KoGenieRules._1e36e9c339, int(step[1][0]), float(step[1][1]), KoGenieRules._acae0a2807)
+	var text: = KoGenieRules._f39151caa9(int(_510e9efd60["shown"]))
+	if _bc4f4498df != null and _bc4f4498df.reason != text:
+		_bc4f4498df.set_reason(text)
 
 
 
-func _genie_send_wait_log(event: String, reason: int, seconds: float, stop_reason: int) -> void :
-	Platform.report_genie_wait(KoGenieRules.wait_log_query(event, 
-		KoGenieRules.class_key_of(GameData.represent_class(my_class)), reason, seconds, stop_reason, Session.zone_id, 
+func _4c97c68599(event: String, reason: int, seconds: float, stop_reason: int) -> void :
+	Platform.report_genie_wait(KoGenieRules._942dc02e3b(event, 
+		KoGenieRules._7fb36cd374(GameData.represent_class(my_class)), reason, seconds, stop_reason, Session.zone_id, 
 		Packs.build_id()))
 
 
 
-func _genie_held_kind() -> int:
-	return KoGenieRules.held_kind_of(_zone_loading or not in_world, _stunned, _per_trading() or _merchant_locked(), 
+func _677b9ca9b1() -> int:
+	return KoGenieRules._40f90c2ec5(_zone_loading or not in_world, _stunned, _per_trading() or _merchant_locked(), 
 		_region_state != REGION_NONE)
 
 
-func _genie_mana_short() -> bool:
-	for skill_id: int in genie_settings["attack"]:
+func _597ff0e089() -> bool:
+	for skill_id: int in _11bb96032f["attack"]:
 		if skill_id > 0 and _mana_left() < int(GameData.skill(skill_id).get("mp", 0)):
 			return true
 	return false
 
 
 
-func _genie_skill_refused(skill_id: int) -> void :
+func _e904e6867f(skill_id: int) -> void :
+
+	if _a883c14f1e(skill_id):
+		_abc97fa63b(skill_id)
 	var now: = _now()
 	var count: = 1
-	if _genie_refused.has(skill_id):
-		var last: Array = _genie_refused[skill_id]
-		var waited: = KoGenieRules.refused_skill_wait(int(last[0]))
+	if _ee7744158e.has(skill_id):
+		var last: Array = _ee7744158e[skill_id]
+		var waited: = KoGenieRules._f44e88bf5f(int(last[0]))
 		if now <= float(last[1]) + waited:
 			count = int(last[0]) + 1
-	_genie_refused[skill_id] = [count, now + KoGenieRules.refused_skill_wait(count)]
+	_ee7744158e[skill_id] = [count, now + KoGenieRules._f44e88bf5f(count)]
 
 
 
 
 
-func _genie_support_answer(skill_id: int, member: int, answer: int, effect_seconds: float = 0.0) -> void :
-	if not genie_running or member < 0 or member == my_id:
+
+func _d421d8ef2a(skill_id: int, member: int, answer: int, effect_seconds: float = 0.0) -> void :
+	var group: = _a883c14f1e(skill_id)
+	if group and member < 0:
+		member = my_id
+	if not _9e05573b4f or member < 0:
 		return
+	if member == my_id:
+		if group:
+			_ae2294d008(skill_id, answer)
+		var own_type: = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+		if not KoGenieRules._400647c646(group, answer, KoGenieRules._fb32cb4f87(
+				_type4_skills.has(own_type), _suspended_item_buffs.has(own_type))):
+			return
 	var cast_seconds: = int(GameData.skill(skill_id).get("cast_time", 0)) / 10.0 * _attack_delta
-	_genie_support_next["%d:%d" % [skill_id, member]] = _now()\
-	+ KoGenieRules.support_wait_after(answer, cast_seconds, effect_seconds)
+	_7ee5976f2e["%d:%d" % [skill_id, member]] = _now()\
+	+ KoGenieRules._e9fb67228b(answer, cast_seconds, effect_seconds)
 
-	if answer == KoGenieRules.SUPPORT_LANDED and GameData.skill_tables(skill_id).has(4):
-		_genie_group_lost.erase("%d:%d" % [int(GameData.skill_type(skill_id, 4).get("buff_type", 0)), member])
-
-
-func _genie_member_waits(skill_id: int, member: int) -> bool:
-	return float(_genie_support_next.get("%d:%d" % [skill_id, member], 0.0)) > _now()
+	if answer == KoGenieRules._8927eae3e1 and GameData.skill_tables(skill_id).has(4):
+		_7fabd727ee.erase("%d:%d" % [int(GameData.skill_type(skill_id, 4).get("buff_type", 0)), member])
 
 
+func _ecc6a651bc(skill_id: int, member: int) -> bool:
+	return float(_7ee5976f2e.get("%d:%d" % [skill_id, member], 0.0)) > _now()
 
 
 
 
 
-func _genie_on_party_buff_end(member: int, buff_type: int, reason: int) -> void :
+
+
+
+func _4b7008f223(member: int, buff_type: int, reason: int) -> void :
+
+	var ended: = "%d:%d" % [buff_type, member]
+	if reason == KoPartyRules.BUFF_END_TAKEN_OFF and _c3d26fecb2.has(ended):
+		_5035b6c0bb[ended] = _c3d26fecb2[ended]
+	elif reason == KoPartyRules.BUFF_END_TAKEN_OFF and member >= 0 and member != my_id:
+		_5035b6c0bb[ended] = [_now(), _e46afcd234(buff_type)]
 	if member < 0 or member == my_id or not KoPartyRules.buff_end_asks_for_recast(reason):
 		return
-	for key: String in _genie_support_next.keys():
+	for key: String in _7ee5976f2e.keys():
 		var parts: = key.split(":")
 		var skill_id: = int(parts[0])
 		if int(parts[1]) == member and GameData.skill_tables(skill_id).has(4)\
 		and int(GameData.skill_type(skill_id, 4).get("buff_type", 0)) == buff_type:
-			_genie_support_next.erase(key)
-	if genie_running:
-		_genie_group_lost["%d:%d" % [buff_type, member]] = true
+			_7ee5976f2e.erase(key)
+
+	_c3d26fecb2.erase("%d:%d" % [buff_type, member])
+
+	var row: = _party_member(member)
+	if _9e05573b4f and not row.is_empty() and KoGenieRules._a2169cbd4a(
+			KoPartyRules.buff_end_asks_for_recast(reason), int(row.get("hp", 0))):
+		_7fabd727ee["%d:%d" % [buff_type, member]] = true
 
 
 
-func _genie_forget_member(member: int) -> void :
+
+
+func _63431663ec(skill_id: int, source: int, target: int, data: Array[int]) -> void :
+	if data.size() <= KoSkillRules.TYPE4_DATA_DURATION or not GameData.skill_tables(skill_id).has(4)\
+	or not KoSkillRules.type4_landed(data[KoSkillRules.TYPE4_DATA_RESULT], data[KoSkillRules.TYPE4_DATA_DURATION]):
+		return
+	var buff_type: = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+	if target < 0 or buff_type == 0 or (target != my_id and _party_member(target).is_empty()):
+		return
+	if source == target and KoGenieRules._7076092d2c(int(GameData.skill(skill_id).get("target", 0)), buff_type):
+		_e74eaa5982[target] = _now()
+
+	if target == my_id:
+		_1d75f4c010[buff_type] = [skill_id, _now(), float(data[KoSkillRules.TYPE4_DATA_DURATION])]
+		return
+	var key: = "%d:%d" % [buff_type, target]
+	_c3d26fecb2[key] = [_now(), float(data[KoSkillRules.TYPE4_DATA_DURATION])]
+	_7fabd727ee.erase(key)
+
+
+
+func _ace71af899(buff_type: int, member: int) -> bool:
+	for record: Dictionary in [_c3d26fecb2, _5035b6c0bb]:
+		var told: Array = record.get("%d:%d" % [buff_type, member], [])
+		if not told.is_empty() and KoGenieRules._1a0adb9551(_now() - float(told[0]), float(told[1])):
+			return true
+	return false
+
+
+
+func _9753bec4e9(buff_type: int) -> float:
+	var told: Array = _1d75f4c010.get(buff_type, [])
+	if told.is_empty() or int(told[0]) != int(_type4_skills.get(buff_type, 0)):
+		return 0.0
+	return KoGenieRules._cd6c629e83(_now() - float(told[1]), float(told[2]))
+
+
+
+func _e46afcd234(buff_type: int) -> float:
+	var seconds: = 0.0
+	for skill_id: int in _11bb96032f["support"]:
+		var type4: = GameData.skill_type(skill_id, 4)
+		if skill_id > 0 and int(type4.get("buff_type", 0)) == buff_type:
+			seconds = maxf(seconds, float(type4.get("duration", 0)))
+	return seconds
+
+
+
+func _099e2cbb49(skill_id: int, id: int) -> bool:
+	var since: = _now() - float(_e74eaa5982[id]) if _e74eaa5982.has(id) else -1.0
+	return KoGenieRules._7c3e04d6e2(int(GameData.skill(skill_id).get("target", 0)), 
+		int(GameData.skill_type(skill_id, 4).get("buff_type", 0)), skill_id >= GameData.ITEM_MAGIC_ID_MIN, since)
+
+
+
+func _4e88eca17d(skill_id: int) -> void :
+	if not _9e05573b4f or not GameData.skill_tables(skill_id).has(4):
+		return
+	var type4: = GameData.skill_type(skill_id, 4)
+	var key: = "%d:%d" % [int(skill_id >= GameData.ITEM_MAGIC_ID_MIN), int(type4.get("buff_type", 0))]
+	_f87e893bd7[key] = _now() + float(type4.get("duration", 0))
+
+
+
+func _0c99445960(skill_id: int) -> bool:
+	var buff_type: = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+	for key: String in _f87e893bd7:
+		var parts: = key.split(":")
+		if float(_f87e893bd7[key]) > _now() and KoGenieRules._a5b0955bf7(
+				int(parts[0]) != 0, int(parts[1]), skill_id >= GameData.ITEM_MAGIC_ID_MIN, buff_type):
+			return true
+	return false
+
+
+
+func _3568a67f6b(member: int) -> void :
 	var tail: = ":%d" % member
-	for record: Dictionary in [_genie_support_next, _genie_group_lost]:
+	for record: Dictionary in [_7ee5976f2e, _7fabd727ee, _c3d26fecb2, 
+			_5035b6c0bb]:
 		for key: String in record.keys():
 			if key.ends_with(tail):
 				record.erase(key)
+	for notes: Array in _6f52ea25e7.values():
+		for key: String in notes.duplicate():
+			if key.ends_with(tail):
+				notes.erase(key)
+	if member != my_id:
+		_e74eaa5982.erase(member)
 
 
-func _genie_forget_party() -> void :
-	_genie_support_next.clear()
-	_genie_group_lost.clear()
+func _1a25450e04() -> void :
+	_7ee5976f2e.clear()
+	_7fabd727ee.clear()
+	_6f52ea25e7.clear()
+	_8386ca5064.clear()
+	_c3d26fecb2.clear()
+	_5035b6c0bb.clear()
+
+	for id: int in _e74eaa5982.keys():
+		if id != my_id:
+			_e74eaa5982.erase(id)
+
+
+func _a883c14f1e(skill_id: int) -> bool:
+	return GameData.skill_tables(skill_id).has(4)\
+	and KoGenieRules._7d62aed986(int(GameData.skill(skill_id).get("target", 0)))
 
 
 
 
-
-func _genie_group_support_reached(skill_id: int, buff_type: int) -> Array:
-	var keys: Array = []
-	if _genie_group_lost.is_empty():
-		return keys
+func _d0c712deff(skill_id: int) -> Array[int]:
+	var reached: Array[int] = []
 	var radius: = int(GameData.skill_type(skill_id, 4).get("radius", 0))
-	for member: Dictionary in _genie_party_in_sight():
+	for member: Dictionary in _5dcd6eae4f():
 		var id: = int(member["id"])
-		var key: = "%d:%d" % [buff_type, id]
-		if _genie_group_lost.has(key) and KoGenieRules.group_support_reaches(
+		if KoGenieRules._9db05c461c(
 				KoBlinkRules.area_skill_reaches(_blink_of_body(_avatar_of(id))), 
-				_genie_flat_distance(_chr_position(id), _position), radius):
+				_75244bd493(_chr_position(id), _position), radius):
+			reached.append(id)
+	return reached
+
+
+func _b5a6b6e254(skill_id: int) -> Array[String]:
+	var keys: Array[String] = []
+	var buff_type: = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+	for id: int in _d0c712deff(skill_id):
+		var key: = "%d:%d" % [buff_type, id]
+		if _7fabd727ee.has(key):
 			keys.append(key)
 	return keys
 
 
+func _789fbe7682(skill_id: int, own_held: bool) -> Dictionary:
+	var type4: = GameData.skill_type(skill_id, 4)
+	var buff_type: = int(type4.get("buff_type", 0))
+	var look: = KoGenieRules._8ea1d94d74()
+	look["own_held"] = own_held
+	look["own_is_party"] = own_held and not _suspended_item_buffs.has(buff_type)\
+	and _a883c14f1e(int(_type4_skills.get(buff_type, 0)))
+	look["own_taken_off"] = _0c99445960(skill_id)
+
+	look["own_caught"] = KoBlinkRules.area_skill_reaches(_my_blink())
+	look["awaited"] = _ecc6a651bc(skill_id, my_id)
+	look["members_wait"] = float(_8386ca5064.get(skill_id, 0.0)) > _now()
+	look["duration"] = int(type4.get("duration", 0))
+	look["extra_rests"] = float(_cacc5b2493.get(skill_id, 0.0)) > _now()
+	look["own_left"] = _9753bec4e9(buff_type)
+	for id: int in _d0c712deff(skill_id):
+		if _7fabd727ee.has("%d:%d" % [buff_type, id]):
+			look["risen"] = int(look["risen"]) + 1
+		if not _ace71af899(buff_type, id):
+			look["lacking"] = int(look["lacking"]) + 1
+	return look
+
+
+func _3c5b2ddb7e(skill_id: int) -> void :
+	_8386ca5064[skill_id] = _now() + float(GameData.skill_type(skill_id, 4).get("duration", 0))
 
 
 
-func _genie_group_support_cast(skill_id: int) -> void :
-	if _genie_group_lost.is_empty() or not GameData.skill_tables(skill_id).has(4)\
-	or not KoGenieRules.is_group_support(int(GameData.skill(skill_id).get("target", 0))):
+func _abc97fa63b(skill_id: int) -> void :
+	_7ee5976f2e.erase("%d:%d" % [skill_id, my_id])
+	_8386ca5064.erase(skill_id)
+	for key: String in _6f52ea25e7.get(skill_id, []):
+		var parts: = key.split(":")
+
+		if not _ace71af899(int(parts[0]), int(parts[1])):
+			_7fabd727ee[key] = true
+	_6f52ea25e7.erase(skill_id)
+
+
+func _ae2294d008(skill_id: int, answer: int) -> void :
+	match answer:
+		KoGenieRules._8b61f78d41:
+
+			_6f52ea25e7.erase(skill_id)
+		KoGenieRules._e12ed6426e:
+			_abc97fa63b(skill_id)
+		KoGenieRules._8927eae3e1:
+			_7ee5976f2e.erase("%d:%d" % [skill_id, my_id])
+		KoGenieRules._079adabdfb:
+
+			for key: String in _b5a6b6e254(skill_id):
+				_7fabd727ee.erase(key)
+			_6f52ea25e7.erase(skill_id)
+			_3c5b2ddb7e(skill_id)
+			_cacc5b2493[skill_id] = _now() + KoGenieRules._b2588318ef
+
+
+
+
+
+
+func _4e42c6e3cd(skill_id: int) -> void :
+	if not _9e05573b4f or not _a883c14f1e(skill_id):
 		return
-	for key: String in _genie_group_support_reached(skill_id, 
-			int(GameData.skill_type(skill_id, 4).get("buff_type", 0))):
-		_genie_group_lost.erase(key)
+
+	_d421d8ef2a(skill_id, my_id, KoGenieRules._8b61f78d41)
+	_3c5b2ddb7e(skill_id)
+
+	var own_type: = int(GameData.skill_type(skill_id, 4).get("buff_type", 0))
+	if KoGenieRules._fb32cb4f87(_type4_skills.has(own_type), _suspended_item_buffs.has(own_type)):
+		_cacc5b2493[skill_id] = _now() + KoGenieRules._b2588318ef
+	var keys: = _b5a6b6e254(skill_id)
+	for key: String in keys:
+		_7fabd727ee.erase(key)
+	if not keys.is_empty():
+		_6f52ea25e7[skill_id] = keys
 
 
 
-func _genie_heal_awaited(target: int) -> bool:
-	for skill_id: int in genie_settings["recover"]:
+func _d9871427b4(target: int) -> bool:
+	for skill_id: int in _11bb96032f["recover"]:
 		if skill_id <= 0:
 			continue
 		if _sent_casts.awaits(skill_id, target):
 			return true
 
-		if KoGenieRules.is_group_recover(int(GameData.skill(skill_id).get("target", 0)))\
+		if KoGenieRules._005eb0b82e(int(GameData.skill(skill_id).get("target", 0)))\
 		and _sent_casts.awaits(skill_id, -1):
 			return true
 	return false
 
 
-func _genie_held() -> bool:
+func _84e62ed6bf() -> bool:
 	if _zone_loading or not in_world or _stunned:
 		return true
 	if _per_trading() or _merchant_locked():
@@ -25738,32 +24379,35 @@ func _genie_held() -> bool:
 
 
 
-func _genie_skill_state(skill_id: int, target: int) -> int:
+func _87cf315dcd(skill_id: int, target: int) -> int:
 	if skill_id <= 0 or dead:
-		return KoGenieRules.SKILL_NO
+		return KoGenieRules._302a3a3ee4
 	var entry: = GameData.skill(skill_id)
 	if entry.is_empty():
-		return KoGenieRules.SKILL_NO
+		return KoGenieRules._302a3a3ee4
 
 
-	if not KoGenieRules.class_may_cast(int(entry.get("need_skill", 0)), my_class):
-		return KoGenieRules.SKILL_NO
-	if _genie_refused.has(skill_id) and float(_genie_refused[skill_id][1]) > _now():
-		return KoGenieRules.SKILL_NO
+	if not KoGenieRules._efc3e81a64(int(entry.get("need_skill", 0)), my_class):
+		return KoGenieRules._302a3a3ee4
+
+	if not KoLevel70QuestRules.entry_open(skill_id, entry, _level70_done()):
+		return KoGenieRules._302a3a3ee4
+	if _ee7744158e.has(skill_id) and float(_ee7744158e[skill_id][1]) > _now():
+		return KoGenieRules._302a3a3ee4
 	if transform_look != 0 and not KoTransformRules.acts_as_player(transform_kind)\
 	and not GameData.skill_tables(skill_id).has(6):
-		return KoGenieRules.SKILL_NO
+		return KoGenieRules._302a3a3ee4
 
 	var wait: = 0.0
 	if int(entry.get("anim_start", -1)) > 0:
 		if _is_skill_locked():
 
-			wait = maxf(maxf(_skill_delay, _stun_time if _stunned else 0.0), KoGenieRules.LOCK_MOMENT_SECONDS)
+			wait = maxf(maxf(_skill_delay, _stun_time if _stunned else 0.0), KoGenieRules._fca424d9fc)
 		wait = maxf(wait, float(_recast_times.get(skill_id, 0.0)))
 	else:
 		wait = maxf(wait, float(_non_action_recast_times.get(skill_id, 0.0)))
 		if _non_action_casting:
-			wait = maxf(wait, maxf(_non_action_cast_time, KoGenieRules.LOCK_MOMENT_SECONDS))
+			wait = maxf(wait, maxf(_non_action_cast_time, KoGenieRules._fca424d9fc))
 	if _is_recovery_item(skill_id, entry):
 		wait = maxf(wait, _potion_group_time)
 	if KoSkillRules.shares_hp_scroll_wait(skill_id):
@@ -25775,16 +24419,16 @@ func _genie_skill_state(skill_id: int, target: int) -> int:
 	_message_mute -= 1
 
 	if usable and target != my_id and target >= 0:
-		usable = _genie_skill_reaches(skill_id, entry, target)
-	return KoGenieRules.skill_state_of(usable, wait)
+		usable = _36a080ebbd(skill_id, entry, target)
+	return KoGenieRules._6cce75b760(usable, wait)
 
-func _genie_skill_ready(skill_id: int, target: int) -> bool:
-	return _genie_skill_state(skill_id, target) == KoGenieRules.SKILL_READY
-
-
+func _251c70f3cc(skill_id: int, target: int) -> bool:
+	return _87cf315dcd(skill_id, target) == KoGenieRules._45f8fb5ba4
 
 
-func _genie_skill_reaches(skill_id: int, entry: Dictionary, target: int) -> bool:
+
+
+func _36a080ebbd(skill_id: int, entry: Dictionary, target: int) -> bool:
 	var record: Dictionary = npcs.get(target, users.get(target, {}))
 	return _has_record(target) and not _is_avatar_dead(target) and not _unseen(target)\
 	and record.has("position")\
@@ -25794,23 +24438,23 @@ func _genie_skill_reaches(skill_id: int, entry: Dictionary, target: int) -> bool
 
 
 
-func _genie_skill_place(skill_id: int, target: int, at_state: int) -> int:
+func _1e2fc552e0(skill_id: int, target: int, at_state: int) -> int:
 	var entry: = GameData.skill(skill_id)
-	return KoGenieRules.place_of(at_state, _genie_skill_state(skill_id, -1), 
-		not entry.is_empty() and _genie_skill_reaches(skill_id, entry, target))
+	return KoGenieRules._1e46f95c47(at_state, _87cf315dcd(skill_id, -1), 
+		not entry.is_empty() and _36a080ebbd(skill_id, entry, target))
 
 
 
-func _genie_potion_count(skill_id: int) -> int:
+func _5a89335d07(skill_id: int) -> int:
 	if skill_id <= 0:
 		return 0
 	var item_id: = int(GameData.skill(skill_id).get("exhaust_item", 0))
 	if item_id <= 0:
 		return 0
-	return KoGenieRules.potion_count(_inventory_count(item_id), GameData.is_stackable(item_id))
+	return KoGenieRules._ad41137c28(_inventory_count(item_id), GameData.is_stackable(item_id))
 
 
-func _genie_out_of_arrows() -> bool:
+func _f5ee404b85() -> bool:
 	if not ((my_class % 100) in [2, 7, 8]):
 		return false
 	var shot: = _archery_skill()
@@ -25824,14 +24468,14 @@ func _genie_out_of_arrows() -> bool:
 	return not check[0] and check[1]
 
 
-func _genie_hand(slot: int) -> Array:
+func _9719172b96(slot: int) -> Array:
 	var item_id: = _equipped_id(slot)
 	if item_id <= 0 or equipped.size() <= slot or not (equipped[slot] is Dictionary):
 		return [GameData.ITEM_CLASS_UNKNOWN, 1]
 	return [GameData.item_class(item_id), int(equipped[slot].get("durability", 1))]
 
 
-func _genie_party_in_sight() -> Array:
+func _5dcd6eae4f() -> Array:
 	var found: Array = []
 	for member: Dictionary in party_members:
 		var id: = int(member.get("id", -1))
@@ -25842,44 +24486,44 @@ func _genie_party_in_sight() -> Array:
 	return found
 
 
-func _genie_reach() -> float:
+func _f85952b544() -> float:
 	var reach: = _attack_range()
-	for skill_id: int in genie_settings["attack"]:
+	for skill_id: int in _11bb96032f["attack"]:
 		if skill_id > 0:
 			reach = maxf(reach, float(int(GameData.skill(skill_id).get("range", 0))))
 	return reach
 
-func _genie_flat_distance(a: Vector3, b: Vector3) -> float:
+func _75244bd493(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 
-func _genie_attacks_us(npc_id: int) -> bool:
-	return KoGenieRules.attacks_us(_now() - float(_genie_hit_us[npc_id]) if _genie_hit_us.has(npc_id) else -1.0)
+func _f0b46d7af2(npc_id: int) -> bool:
+	return KoGenieRules._467271baea(_now() - float(_90b6f216ec[npc_id]) if _90b6f216ec.has(npc_id) else -1.0)
 
 
 
 
-func _genie_reaches_from_here(id: int) -> bool:
+func _154f35e614(id: int) -> bool:
 	var shot: = _bow_auto_attack_skill()
-	var plain: = _genie_skill_reaches(shot, GameData.skill(shot), id) if shot != 0 else _is_attackable(id, false)
+	var plain: = _36a080ebbd(shot, GameData.skill(shot), id) if shot != 0 else _is_attackable(id, false)
 	var skill: = false
-	for skill_id: int in genie_settings["attack"]:
-		skill = skill or (skill_id > 0 and _genie_skill_reaches(skill_id, GameData.skill(skill_id), id))
-	return KoGenieRules.reaches_from_here(_genie_skills_only(), plain, skill)
+	for skill_id: int in _11bb96032f["attack"]:
+		skill = skill or (skill_id > 0 and _36a080ebbd(skill_id, GameData.skill(skill_id), id))
+	return KoGenieRules._3f3e3ab9d8(_f1ce7348d7(), plain, skill)
 
 
 
 
 
 
-func _genie_pick_target() -> int:
+func _3b32baa400() -> int:
 	var now: = _now()
-	var reach: = _genie_reach()
-	var attack_range: = int(genie_settings["attack_range"])
-	var activity_range: = int(genie_settings["activity_range"])
-	var filter_on: = (int(genie_settings["switches"]) & KoGenieRules.SWITCH_TARGETS) != 0
-	var walks: = KoGenieRules.walks(int(genie_settings["movement"]))
+	var reach: = _f85952b544()
+	var attack_range: = int(_11bb96032f["attack_range"])
+	var activity_range: = int(_11bb96032f["activity_range"])
+	var filter_on: = (int(_11bb96032f["switches"]) & KoGenieRules._cfbe8ff871) != 0
+	var walks: = KoGenieRules.walks(int(_11bb96032f["movement"]))
 	var best: = -1
 	var best_distance: = INF
 	var best_attacks: = false
@@ -25890,20 +24534,20 @@ func _genie_pick_target() -> int:
 		if not entry.has("position") or _unseen(id):
 			continue
 		var at: = _chr_position(id)
-		var distance: = _genie_flat_distance(at, _position)
-		var attacks: = _genie_attacks_us(id)
-		var wanted: = KoGenieRules.target_wanted(filter_on, 
-			filter_on and KoGenieRules.target_index(genie_settings, str(entry.get("name", ""))) >= 0, 
+		var distance: = _75244bd493(at, _position)
+		var attacks: = _f0b46d7af2(id)
+		var wanted: = KoGenieRules._29cebf2974(filter_on, 
+			filter_on and KoGenieRules.target_index(_11bb96032f, str(entry.get("name", ""))) >= 0, 
 			attacks)
 
-		var quarry: = KoGenieRules.is_quarry(Op.is_monster_npc_type(int(entry.get("npc_type", -1))), 
+		var quarry: = KoGenieRules._283ffa80b7(Op.is_monster_npc_type(int(entry.get("npc_type", -1))), 
 			bool(entry.get("boss", false)))
 		var alive: = not _is_avatar_dead(id)
 		var hostile: = _is_hostile_id(id)
-		if not KoGenieRules.is_attack_candidate(quarry, alive, hostile, distance, 
-				_genie_flat_distance(at, _genie_anchor), attack_range, activity_range, reach, 
-				float(_genie_given_up.get(id, 0.0)) > now, wanted, attacks, 
-				walks, not walks and quarry and alive and hostile and _genie_reaches_from_here(id)):
+		if not KoGenieRules._4eb42b47c5(quarry, alive, hostile, distance, 
+				_75244bd493(at, _ff81dcf777), attack_range, activity_range, reach, 
+				float(_84b951d2ed.get(id, 0.0)) > now, wanted, attacks, 
+				walks, not walks and quarry and alive and hostile and _154f35e614(id)):
 			continue
 		if id == target_id:
 			if attacks:
@@ -25919,7 +24563,7 @@ func _genie_pick_target() -> int:
 
 
 
-func _genie_monsters_in_sight() -> Array:
+func _ba46b45450() -> Array:
 	var found: Array = []
 	for id: int in npcs:
 		var entry: Dictionary = npcs[id]
@@ -25927,23 +24571,23 @@ func _genie_monsters_in_sight() -> Array:
 		or not Op.is_monster_npc_type(int(entry.get("npc_type", -1)))\
 		or _is_avatar_dead(id) or not _is_hostile_id(id):
 			continue
-		var name: = KoGenieRules.clean_target_name(str(entry.get("name", "")))
+		var name: = KoGenieRules._4b943dddf1(str(entry.get("name", "")))
 		if not name.is_empty():
-			found.append([_genie_flat_distance(_chr_position(id), _position), name, id, int(entry.get("level", 0)), 
+			found.append([_75244bd493(_chr_position(id), _position), name, id, int(entry.get("level", 0)), 
 				bool(entry.get("boss", false))])
 	found.sort_custom( func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return found
 
 
 
-func _genie_names_in_sight() -> Array[String]:
+func _8de03d2cf2() -> Array[String]:
 	var names: Array[String] = []
-	for monster: Array in _genie_monsters_in_sight():
-		if not KoGenieRules.is_quarry(true, bool(monster[4])):
+	for monster: Array in _ba46b45450():
+		if not KoGenieRules._283ffa80b7(true, bool(monster[4])):
 			continue
 		var twice: = false
 		for other in names:
-			if KoGenieRules.same_target_name(other, str(monster[1])):
+			if KoGenieRules._7b84a947a5(other, str(monster[1])):
 				twice = true
 				break
 		if not twice:
@@ -25952,9 +24596,33 @@ func _genie_names_in_sight() -> Array[String]:
 
 
 
+func _0af6c6705a() -> Array[String]:
+	var names: Array[String] = []
+	for id: int in npcs:
+		var entry: Dictionary = npcs[id]
+		if not bool(entry.get("boss", false)):
+			continue
+		var name: = KoGenieRules._4b943dddf1(str(entry.get("name", "")))
+		if name.is_empty():
+			continue
+		var twice: = false
+		for other in names:
+			if KoGenieRules._7b84a947a5(other, name):
+				twice = true
+				break
+		if not twice:
+			names.append(name)
+	return names
+
+
+
+
+
 func _monster_ids_in_sight() -> Array:
 	var monsters: Array = []
-	for monster: Array in _genie_monsters_in_sight():
+	for monster: Array in _ba46b45450():
+		if not KoGenieRules._283ffa80b7(true, bool(monster[4])):
+			continue
 		monsters.append([str(monster[1]), int(monster[3]), int(monster[2])])
 	return KoDropSearchRules.nearby_ids(monsters)
 
@@ -25964,13 +24632,13 @@ func _monster_ids_in_sight() -> Array:
 
 
 
-func _genie_recover_target(skill_id: int) -> Array:
+func _745f3b213e(skill_id: int) -> Array:
 	var moral: = int(GameData.skill(skill_id).get("target", 0))
-	if KoGenieRules.is_group_recover(moral):
-		return _genie_group_recover(skill_id)
-	var threshold: = int(genie_settings["recover_percent"])
+	if KoGenieRules._005eb0b82e(moral):
+		return _133a54d81a(skill_id)
+	var threshold: = int(_11bb96032f["recover_percent"])
 	var candidates: Array = [[my_id, hp, max_hp]]
-	for member: Dictionary in _genie_party_in_sight():
+	for member: Dictionary in _5dcd6eae4f():
 		candidates.append([int(member["id"]), int(member.get("hp", 0)), int(member.get("max_hp", 0))])
 
 	var best: = -1
@@ -25979,18 +24647,18 @@ func _genie_recover_target(skill_id: int) -> Array:
 	for candidate: Array in candidates:
 		var id: int = candidate[0]
 
-		if not KoGenieRules.recover_candidate(moral, id == my_id)\
-		or not KoGenieRules.needs_recovery(candidate[1], candidate[2], threshold)\
-		or _genie_member_waits(skill_id, id):
+		if not KoGenieRules._b44bf7f604(moral, id == my_id)\
+		or not KoGenieRules._3375e6eec6(candidate[1], candidate[2], threshold)\
+		or _ecc6a651bc(skill_id, id):
 			continue
-		var percent: = KoGenieRules.percent_of(candidate[1], candidate[2])
-		var state: = KoGenieRules.recover_state_of(_genie_skill_state(skill_id, id), _genie_heal_awaited(id))
-		if state == KoGenieRules.SKILL_SOON:
+		var percent: = KoGenieRules._b3c0e37ff4(candidate[1], candidate[2])
+		var state: = KoGenieRules._c9a2073245(_87cf315dcd(skill_id, id), _d9871427b4(id))
+		if state == KoGenieRules._3b7376ec6a:
 			pending = true
-		elif state == KoGenieRules.SKILL_READY and percent < best_percent:
+		elif state == KoGenieRules._45f8fb5ba4 and percent < best_percent:
 			best = id
 			best_percent = percent
-	return [best, pending, KoGenieRules.RECOVER_SINGLE]
+	return [best, pending, KoGenieRules._0074b8f1fc]
 
 
 
@@ -25998,24 +24666,24 @@ func _genie_recover_target(skill_id: int) -> Array:
 
 
 
-func _genie_group_recover(skill_id: int) -> Array:
-	var bodies: Array = [[hp, max_hp, 0.0, KoBlinkRules.area_skill_reaches(_my_blink()), _genie_heal_awaited(my_id)]]
-	for member: Dictionary in _genie_party_in_sight():
+func _133a54d81a(skill_id: int) -> Array:
+	var bodies: Array = [[hp, max_hp, 0.0, KoBlinkRules.area_skill_reaches(_my_blink()), _d9871427b4(my_id)]]
+	for member: Dictionary in _5dcd6eae4f():
 		var id: = int(member["id"])
 		bodies.append([int(member.get("hp", 0)), int(member.get("max_hp", 0)), 
-			_genie_flat_distance(_chr_position(id), _position), 
-			KoBlinkRules.area_skill_reaches(_blink_of_body(_avatar_of(id))), _genie_heal_awaited(id)])
-	var look: = KoGenieRules.look_at_group_recover(bodies, int(GameData.skill_type(skill_id, 3).get("radius", 0)), 
-		int(genie_settings["recover_percent"]), _genie_skill_state(skill_id, my_id), my_id)
+			_75244bd493(_chr_position(id), _position), 
+			KoBlinkRules.area_skill_reaches(_blink_of_body(_avatar_of(id))), _d9871427b4(id)])
+	var look: = KoGenieRules._746be89397(bodies, int(GameData.skill_type(skill_id, 3).get("radius", 0)), 
+		int(_11bb96032f["recover_percent"]), _87cf315dcd(skill_id, my_id), my_id)
 	return [look[0], look[1], look[2]]
 
 
 
-func _genie_support_target(slot: int, skill_id: int) -> Array:
+func _952839e9f8(slot: int, skill_id: int) -> Array:
 
 
-	if not _genie_transform_row(skill_id).is_empty():
-		return [my_id if _genie_transform_ready(skill_id) else -1, false]
+	if not _7c72d4d134(skill_id).is_empty():
+		return [my_id if _a2def05a2c(skill_id) else -1, false]
 	var entry: = GameData.skill(skill_id)
 	var type4: = GameData.skill_type(skill_id, 4)
 	if entry.is_empty() or type4.is_empty():
@@ -26024,48 +24692,54 @@ func _genie_support_target(slot: int, skill_id: int) -> Array:
 
 	var pending: = false
 	var buff_type: = int(type4.get("buff_type", 0))
-	if not KoGenieRules.support_effect_held(_type4_skills.has(buff_type), _suspended_item_buffs.has(buff_type)):
-		var state: = _genie_skill_state(skill_id, my_id)
-		if state == KoGenieRules.SKILL_READY:
+	var own_held: = KoGenieRules._fb32cb4f87(_type4_skills.has(buff_type), _suspended_item_buffs.has(buff_type))
+
+
+
+
+
+	if _a883c14f1e(skill_id):
+		if not KoGenieRules._fb6aa8e870(_789fbe7682(skill_id, own_held)):
+			return [-1, false]
+		var asked_about: = KoGenieRules._3ed4c376ff(int(entry.get("target", 0)), my_id) if own_held else my_id
+		var group_state: = _87cf315dcd(skill_id, asked_about)
+		return [my_id if group_state == KoGenieRules._45f8fb5ba4 else -1, group_state == KoGenieRules._3b7376ec6a]
+
+	if KoGenieRules._1e4c43296f(own_held, _0c99445960(skill_id), _ecc6a651bc(skill_id, my_id), 
+			_099e2cbb49(skill_id, my_id)):
+		var state: = _87cf315dcd(skill_id, my_id)
+		if state == KoGenieRules._45f8fb5ba4:
 			return [my_id, false]
-		pending = state == KoGenieRules.SKILL_SOON
+		pending = state == KoGenieRules._3b7376ec6a
 
 
-
-
-
-	if KoGenieRules.is_group_support(int(entry.get("target", 0)))\
-	and not _genie_group_support_reached(skill_id, buff_type).is_empty():
-		var state: = _genie_skill_state(skill_id, KoGenieRules.support_cast_target(int(entry.get("target", 0)), my_id))
-		if state == KoGenieRules.SKILL_READY:
-			return [my_id, false]
-		pending = pending or state == KoGenieRules.SKILL_SOON
-
-
-	if (int(genie_settings["support_party"]) & (1 << slot)) == 0\
-	or not KoGenieRules.party_tick_applies(int(entry.get("target", 0))):
+	if (int(_11bb96032f["support_party"]) & (1 << slot)) == 0\
+	or not KoGenieRules._34b6a7c677(int(entry.get("target", 0))):
 		return [-1, pending]
 
-	for member: Dictionary in _genie_party_in_sight():
+	for member: Dictionary in _5dcd6eae4f():
 		var id: = int(member["id"])
-		if _genie_member_waits(skill_id, id):
+
+		if _ace71af899(buff_type, id) or _099e2cbb49(skill_id, id):
 			continue
-		var state: = _genie_skill_state(skill_id, id)
-		if state == KoGenieRules.SKILL_READY:
+		if _ecc6a651bc(skill_id, id):
+			continue
+		var state: = _87cf315dcd(skill_id, id)
+		if state == KoGenieRules._45f8fb5ba4:
 			return [id, false]
-		pending = pending or state == KoGenieRules.SKILL_SOON
+		pending = pending or state == KoGenieRules._3b7376ec6a
 	return [-1, pending]
 
 
-func _genie_snapshot() -> Dictionary:
-	var now: = KoGenieRules.empty_snapshot()
-	var settings: = genie_settings
+func _741168767e() -> Dictionary:
+	var now: = KoGenieRules._8344883c5c()
+	var settings: = _11bb96032f
 	var switches: = int(settings["switches"])
 	now["settings"] = settings
-	now["running"] = genie_running
+	now["running"] = _9e05573b4f
 	now["dead"] = dead
-	now["held"] = _genie_held()
-	now["manual"] = _now() < _genie_manual_until or _move_keys_down()
+	now["held"] = _84e62ed6bf()
+	now["manual"] = _now() < _cc04d07192 or _move_keys_down()
 
 	now["casting"] = _magic_id > 0
 	now["health"] = hp
@@ -26075,202 +24749,213 @@ func _genie_snapshot() -> Dictionary:
 
 	var hp_potion: = int(settings["hp_potion"])
 	var mp_potion: = int(settings["mp_potion"])
-	now["hp_potions"] = _genie_potion_count(hp_potion)
-	now["mp_potions"] = _genie_potion_count(mp_potion)
-	now["out_of_arrows"] = _genie_out_of_arrows()
-	now["party_broken"] = _genie_party_at_start and party_members.size() < 2
+	now["hp_potions"] = _5a89335d07(hp_potion)
+	now["mp_potions"] = _5a89335d07(mp_potion)
+	now["out_of_arrows"] = _f5ee404b85()
+	now["party_broken"] = _d9de28554b and party_members.size() < 2
 	var alive_others: = 0
 	for member: Dictionary in party_members:
 		if int(member.get("id", -1)) != my_id and int(member.get("hp", 0)) > 0:
 			alive_others += 1
 	now["only_survivor"] = party_members.size() >= 2 and alive_others == 0
 
-	now["weapon_broken"] = KoGenieRules.weapon_broken(
-		[_genie_hand(ITEM_SLOT_HAND_RIGHT), _genie_hand(ITEM_SLOT_HAND_LEFT)])
+	now["_8c7e96d74a"] = KoGenieRules._8c7e96d74a(
+		[_9719172b96(ITEM_SLOT_HAND_RIGHT), _9719172b96(ITEM_SLOT_HAND_LEFT)])
 
-	now["hp_potion_ready"] = int(now["hp_potions"]) > 0 and _genie_skill_ready(hp_potion, my_id)
-	now["mp_potion_ready"] = int(now["mp_potions"]) > 0 and _genie_skill_ready(mp_potion, my_id)
+	now["hp_potion_ready"] = int(now["hp_potions"]) > 0 and _251c70f3cc(hp_potion, my_id)
+	now["mp_potion_ready"] = int(now["mp_potions"]) > 0 and _251c70f3cc(mp_potion, my_id)
 
 
-	if (switches & KoGenieRules.SWITCH_RECOVERY) != 0:
-		for slot in KoGenieRules.RECOVER_SLOTS:
+	if (switches & KoGenieRules._cb9e346dc9) != 0:
+		for slot in KoGenieRules._597aded7a2:
 			var skill_id: = int(settings["recover"][slot])
 			if skill_id > 0:
-				var found: = _genie_recover_target(skill_id)
+				var found: = _745f3b213e(skill_id)
 				now["recover_target"][slot] = found[0]
 				now["recover_pending"] = now["recover_pending"] or found[1]
 				now["recover_use"][slot] = found[2]
 
-	if (switches & KoGenieRules.SWITCH_SUPPORT) != 0:
-		for slot in KoGenieRules.SUPPORT_SLOTS:
+	if (switches & KoGenieRules._260a3d640a) != 0:
+		for slot in KoGenieRules._663ef0f48e:
 			var skill_id: = int(settings["support"][slot])
 			if skill_id > 0:
-				var found: = _genie_support_target(slot, skill_id)
+				var found: = _952839e9f8(slot, skill_id)
 				now["support_target"][slot] = found[0]
 				now["support_pending"] = now["support_pending"] or found[1]
 
-	if (switches & KoGenieRules.SWITCH_ATTACK) != 0:
-		var target: = _genie_pick_target()
+	if (switches & KoGenieRules._becdda78a3) != 0:
+		var target: = _3b32baa400()
 		now["attack_target"] = target
 		if target >= 0:
-			for slot in KoGenieRules.ATTACK_SLOTS:
-				now["attack_state"][slot] = _genie_skill_state(int(settings["attack"][slot]), target)
+			for slot in KoGenieRules._824a926f7d:
+				now["attack_state"][slot] = _87cf315dcd(int(settings["attack"][slot]), target)
 
 
 			var shot_skill: = _bow_auto_attack_skill()
 			var attackable: = _is_attackable(target, false)
 			var awaited_skill_reads: = false
-			for slot in KoGenieRules.ATTACK_SLOTS:
+			for slot in KoGenieRules._824a926f7d:
 				var awaited: = int(settings["attack"][slot])
-				if awaited > 0 and int(now["attack_state"][slot]) != KoGenieRules.SKILL_NO\
+				if awaited > 0 and int(now["attack_state"][slot]) != KoGenieRules._302a3a3ee4\
 				and KoSkillRules.queued_skill_drops_on_move(int(GameData.skill(awaited).get("cast_time", 0))):
 					awaited_skill_reads = true
-			now["plain_attack_in_the_way"] = KoGenieRules.plain_attack_in_the_way(shot_skill != 0, attackable, 
+			now["_1441a84a0d"] = KoGenieRules._1441a84a0d(shot_skill != 0, attackable, 
 				KoGenieRules.walks(int(settings["movement"])), awaited_skill_reads)
 
 
 
-			if (switches & KoGenieRules.SWITCH_SKILLS_ONLY) != 0:
-				for slot in KoGenieRules.ATTACK_SLOTS:
+			if (switches & KoGenieRules._fcdfe637ab) != 0:
+				for slot in KoGenieRules._824a926f7d:
 					var skill_id: = int(settings["attack"][slot])
 					if skill_id > 0:
-						now["attack_place"][slot] = _genie_skill_place(skill_id, target, 
+						now["attack_place"][slot] = _1e2fc552e0(skill_id, target, 
 							int(now["attack_state"][slot]))
 			else:
-				var shot_place: = KoGenieRules.PLACE_FINE
+				var shot_place: = KoGenieRules._d62ddc3473
 				if shot_skill != 0:
-					shot_place = _genie_skill_place(shot_skill, target, _genie_skill_state(shot_skill, target))
-				now["plain_place"] = KoGenieRules.plain_place_of(shot_skill != 0, shot_place, attackable)
+					shot_place = _1e2fc552e0(shot_skill, target, _87cf315dcd(shot_skill, target))
+				now["plain_place"] = KoGenieRules._54d2295aa9(shot_skill != 0, shot_place, attackable)
 
-	now["at_anchor"] = _genie_flat_distance(_position, _genie_anchor) <= KoGenieRules.ANCHOR_REACH
-	now["can_go_home"] = KoGenieRules.health_lets_go_home(hp, max_hp)
+	now["at_anchor"] = _75244bd493(_position, _ff81dcf777) <= KoGenieRules._a8c5854c7a
+	now["can_go_home"] = KoGenieRules._e32d60f0e3(hp, max_hp)
 
 
-	now["since_attack_skill"] = -1.0 if _genie_attack_skill_at < 0.0 else _now() - _genie_attack_skill_at
+	now["since_attack_skill"] = -1.0 if _553b5cbe9b < 0.0 else _now() - _553b5cbe9b
 	return now
 
 
-func _genie_act(action: Array) -> void :
+
+func _4406511da1(action: Array) -> void :
 	var slot: int = action[1]
 	var target: int = action[2]
+	var done: = false
 	match int(action[0]):
-		KoGenieRules.ACT_TOWN:
+		KoGenieRules._fda731fa33:
 
 
-			if _now() >= _genie_retry_at:
-				_genie_retry_at = _now() + KoGenieRules.RETRY_SECONDS
-				send_genie_town(slot)
-		KoGenieRules.ACT_HP_POTION:
-			_msg_send_magic_process(my_id, int(genie_settings["hp_potion"]))
-		KoGenieRules.ACT_MP_POTION:
-			_msg_send_magic_process(my_id, int(genie_settings["mp_potion"]))
-		KoGenieRules.ACT_RECOVER:
-			_msg_send_magic_process(target, int(genie_settings["recover"][slot]))
-		KoGenieRules.ACT_SUPPORT:
-			var skill_id: = int(genie_settings["support"][slot])
+			if _now() >= _65b77c8c01:
+				_65b77c8c01 = _now() + KoGenieRules._75190e5e7f
+				_c24f77d9a7(slot)
+				done = true
+		KoGenieRules._88b56e746b:
+			done = _msg_send_magic_process(my_id, int(_11bb96032f["hp_potion"]))
+		KoGenieRules._41b9344efa:
+			done = _msg_send_magic_process(my_id, int(_11bb96032f["mp_potion"]))
+		KoGenieRules._989589be67:
+			done = _msg_send_magic_process(target, int(_11bb96032f["recover"][slot]))
+		KoGenieRules._8c1733a9fc:
+			var skill_id: = int(_11bb96032f["support"][slot])
 
-			if not _genie_transform_row(skill_id).is_empty():
-				_genie_put_on_transform(skill_id)
-				return
+			if not _7c72d4d134(skill_id).is_empty():
+				_e8fd1fc3ea(skill_id)
+				done = true
 
 
-			if _msg_send_magic_process(KoGenieRules.support_cast_target(
+			elif _msg_send_magic_process(KoGenieRules._3ed4c376ff(
 					int(GameData.skill(skill_id).get("target", 0)), target), skill_id):
-				_genie_support_answer(skill_id, target, KoGenieRules.SUPPORT_SENT)
-		KoGenieRules.ACT_ATTACK_SKILL:
-			_genie_attack_skill(target, int(genie_settings["attack"][slot]))
-		KoGenieRules.ACT_AWAIT_SKILL:
-			_genie_await_skill(target)
-		KoGenieRules.ACT_APPROACH:
-			_genie_approach(target)
-		KoGenieRules.ACT_BLOCKED:
-			_genie_blocked(target)
-		KoGenieRules.ACT_ATTACK:
-			_genie_attack(target)
-		KoGenieRules.ACT_GO_BACK:
-			_genie_go_back()
-		KoGenieRules.ACT_STAND:
+				_d421d8ef2a(skill_id, target, KoGenieRules._8b61f78d41)
+				done = true
+		KoGenieRules._3d698292ff:
+			done = _9bb19124de(target, int(_11bb96032f["attack"][slot]))
+		KoGenieRules._14b49b345f:
+			_2b4de0039f(target)
+		KoGenieRules._7140b98bde:
+			_be95c97097(target)
+			done = _target_or_pos_move
+		KoGenieRules._1846622dbd:
+			_a7716b5541(target)
+		KoGenieRules._1e5d4bcee9:
+			_59f77fa164(target)
+			done = target_id == target and (attacking or _target_or_pos_move)
+		KoGenieRules._06abad0104:
+			_44aae6293c()
+			done = _target_or_pos_move
+		KoGenieRules._386dfb1dbd:
 
 			if _target_or_pos_move:
 				_command_move_stop()
+	if done:
+		_563979002e = KoGenieRules._e2a72ca7ca(_563979002e, int(action[0]))
 
 
-func _genie_skills_only() -> bool:
-	return (int(genie_settings["switches"]) & KoGenieRules.SWITCH_SKILLS_ONLY) != 0
+func _f1ce7348d7() -> bool:
+	return (int(_11bb96032f["switches"]) & KoGenieRules._fcdfe637ab) != 0
 
 
 
 
-func _genie_clear_way() -> void :
-	if attacking and (_bow_auto_attack_skill() != 0 or _genie_skills_only()):
+func _e2c966a24a() -> void :
+	if attacking and (_bow_auto_attack_skill() != 0 or _f1ce7348d7()):
 		_stop_auto_attack()
 	if _target_or_pos_move:
 		_command_move_stop()
 
 
 
-func _genie_attack_skill(target: int, skill_id: int) -> void :
+func _9bb19124de(target: int, skill_id: int) -> bool:
 	if target_id != target:
 		_target_select(target)
 	if target_id != target:
-		return
-	_genie_clear_way()
+		return false
+	_e2c966a24a()
 	if _moving:
-		return
+		return false
 
 	if _msg_send_magic_process(target, skill_id):
-		_genie_attack_skill_at = _now()
+		_553b5cbe9b = _now()
+		return true
+	return false
 
 
 
-func _genie_await_skill(target: int) -> void :
+func _2b4de0039f(target: int) -> void :
 	if target >= 0 and target_id != target:
 		_target_select(target)
-	_genie_clear_way()
+	_e2c966a24a()
 
 
-func _genie_give_up(target: int) -> void :
+func _e357cdb3f7(target: int) -> void :
 	if _debug_skill:
 		print("GENIE vazgecti: hedef ", target, " ad ", str(npcs.get(target, {}).get("name", "")))
-	_genie_given_up[target] = _now() + KoGenieRules.BLACKLIST_SECONDS
-	_genie_walk = KoGenieRules.no_walk()
-	_genie_block = KoGenieRules.no_block()
+	_84b951d2ed[target] = _now() + KoGenieRules._1e8d137029
+	_80875c092c = KoGenieRules._82ca34e7a8()
+	_421469d841 = KoGenieRules._e81499276b()
 	_clear_target()
 	if _target_or_pos_move:
 		_command_move_stop()
 
 
-func _genie_give_up_if_stuck(target: int) -> bool:
-	var distance: = _genie_flat_distance(_chr_position(target), _position)
-	if not KoGenieRules.walk_stuck(_genie_walk, target, distance):
+func _8b85eda3c1(target: int) -> bool:
+	var distance: = _75244bd493(_chr_position(target), _position)
+	if not KoGenieRules._72a363eb1e(_80875c092c, target, distance):
 		return false
-	_genie_give_up(target)
+	_e357cdb3f7(target)
 	return true
 
 
 
 
-func _genie_blocked(target: int) -> void :
+func _a7716b5541(target: int) -> void :
 	if target_id != target:
 		_target_select(target)
-	_genie_clear_way()
-	if KoGenieRules.block_lasts(_genie_block, target, _genie_attacks_us(target)):
-		_genie_give_up(target)
+	_e2c966a24a()
+	if KoGenieRules._61b6de756e(_421469d841, target, _f0b46d7af2(target)):
+		_e357cdb3f7(target)
 
 
-func _genie_attack(target: int) -> void :
+func _59f77fa164(target: int) -> void :
 	if target_id != target:
 		_target_select(target)
 	if target_id != target:
 		return
 
 	if _is_attackable(target, false):
-		_genie_walk = KoGenieRules.no_walk()
+		_80875c092c = KoGenieRules._82ca34e7a8()
 		if not attacking:
 			_attack_or_approach(target, false)
 		return
 
-	if _genie_give_up_if_stuck(target):
+	if _8b85eda3c1(target):
 		return
 
 	if not _target_or_pos_move or _move_target_id != target:
@@ -26279,14 +24964,14 @@ func _genie_attack(target: int) -> void :
 
 
 
-func _genie_approach(target: int) -> void :
+func _be95c97097(target: int) -> void :
 	if target_id != target:
 		_target_select(target)
 	if target_id != target:
 		return
 	if attacking:
 		_stop_auto_attack()
-	if _genie_give_up_if_stuck(target):
+	if _8b85eda3c1(target):
 		return
 	_set_move_target_pos(_chr_position(target))
 
@@ -26296,947 +24981,25 @@ func _genie_approach(target: int) -> void :
 
 
 
-func _genie_go_back() -> void :
-	var distance: = _genie_flat_distance(_position, _genie_anchor)
-	var elsewhere: = KoGenieRules.walks_elsewhere(_target_or_pos_move, _move_target_id, _move_target_pos == _genie_anchor)
-	_genie_walk = KoGenieRules.walk_before_go_back(_genie_walk, elsewhere)
-	if KoGenieRules.walk_stuck(_genie_walk, KoGenieRules.WALK_TO_ANCHOR, distance):
+func _44aae6293c() -> void :
+	var distance: = _75244bd493(_position, _ff81dcf777)
+	var elsewhere: = KoGenieRules._72c699498a(_target_or_pos_move, _move_target_id, _move_target_pos == _ff81dcf777)
+	_80875c092c = KoGenieRules._9d78f9de42(_80875c092c, elsewhere)
+	if KoGenieRules._72a363eb1e(_80875c092c, KoGenieRules._2c71c52c4b, distance):
 		if _target_or_pos_move:
 			_command_move_stop()
-		if not KoGenieRules.stuck_walk_stops(int(genie_settings["movement"])):
+		if not KoGenieRules._221694684b(int(_11bb96032f["movement"])):
 			return
-		_genie_walk = KoGenieRules.no_walk()
-		if KoGenieRules.place_shift_allowed(_genie_flat_distance(_genie_start, _position), 
-				int(genie_settings["activity_range"])):
-			_genie_move_anchor(_position)
+		_80875c092c = KoGenieRules._82ca34e7a8()
+		if KoGenieRules._34b72fd02b(_75244bd493(_efea2fde1d, _position), 
+				int(_11bb96032f["activity_range"])):
+			_14bb76fb68(_position)
 			return
-		_system_message(GameData.text(IDS_GENIE_STUCK), NOTICE_COLOR)
-		send_genie_stop()
+		_system_message(GameData.text(_c90ed60758), NOTICE_COLOR)
+		_0c5e02dc64()
 		return
 
 	if attacking:
 		_stop_auto_attack()
 	if not _target_or_pos_move or elsewhere:
-		_set_move_target_pos(_genie_anchor)
-
-
-# KO_Tracker PvE otomasyonu. Eylemler Godot istemcisinin mevcut
-# hedef/secim/hareket/saldiri fonksiyonlari uzerinden yurur.
-func tracker_set_automation(
-	enabled: bool, stay_in_place: bool, mode: String = "pve",
-	attack_distance: int = 50, target_names: Array = [],
-	attack_skills: Array = [], timed_skills: Array = [],
-	attack_skill_interval_ms: int = 800, area_enabled: bool = false,
-	area_x: float = 0.0, area_z: float = 0.0,
-	timed_skills_enabled: bool = false, r_attack: bool = false,
-	follow_leader: bool = false
-) -> Dictionary:
-	if mode != "pve" and mode != "pvp":
-		mode = "pve"
-	var previous_target: int = _tracker_auto_target_id
-	_tracker_auto_enabled = enabled
-	_tracker_r_attack = r_attack
-	_tracker_follow_leader_enabled = follow_leader
-	_tracker_stay_in_place = stay_in_place
-	_tracker_auto_mode = mode
-	_tracker_attack_distance = clampi(attack_distance, 0, 999999)
-	_tracker_attack_skill_interval = float(clampi(attack_skill_interval_ms, 100, 5000)) / 1000.0
-	_tracker_area_enabled = area_enabled
-	_tracker_area_anchor = Vector3(area_x, _position.y, area_z)
-	_tracker_timed_enabled = timed_skills_enabled
-	_tracker_target_names.clear()
-	_tracker_attack_skills.clear()
-	_tracker_timed_skills.clear()
-	for raw_skill_id in attack_skills:
-		var attack_id: int = int(raw_skill_id)
-		if attack_id > 0 and not GameData.skill(attack_id).is_empty() and not _tracker_attack_skills.has(attack_id):
-			_tracker_attack_skills.append(attack_id)
-	for raw_timed_id in timed_skills:
-		var timed_id: int = int(raw_timed_id)
-		var timed_tables: Array[int] = GameData.skill_tables(timed_id)
-		if timed_id > 0 and (timed_tables.has(4) or timed_tables.has(9)) and not _tracker_timed_skills.has(timed_id):
-			_tracker_timed_skills.append(timed_id)
-	_tracker_attack_skill_index = 0
-	_tracker_timed_skill_index = 0
-	for raw_name in target_names:
-		var allowed_name: String = str(raw_name).strip_edges()
-		if not allowed_name.is_empty() and not _tracker_target_names.has(allowed_name):
-			_tracker_target_names.append(allowed_name)
-
-	# Tracker'in baslattigi beceri-menzili hareketini kapatma/yerinde kal
-	# durumunda durdur. Bu hareket hedef-ID degil konum hareketidir.
-	if (not enabled or stay_in_place) and _tracker_skill_approaching:
-		_command_move_stop()
-		_tracker_skill_approaching = false
-	elif (not enabled or stay_in_place) and previous_target >= 0\
-	and _target_or_pos_move and _move_target_id == previous_target:
-		_command_move_stop()
-
-	if (not enabled or not r_attack) and previous_target >= 0 and target_id == previous_target:
-		_stop_auto_attack()
-	if not enabled:
-		_tracker_auto_target_id = -1
-	return {
-		"enabled": _tracker_auto_enabled,
-		"stay_in_place": _tracker_stay_in_place,
-		"mode": _tracker_auto_mode,
-		"attack_distance": _tracker_attack_distance,
-		"attack_skill_interval_ms": int(_tracker_attack_skill_interval * 1000.0),
-		"area_enabled": _tracker_area_enabled,
-		"area_x": _tracker_area_anchor.x,
-		"area_z": _tracker_area_anchor.z,
-		"target_names": _tracker_target_names.duplicate(),
-		"attack_skills": _tracker_attack_skills.duplicate(),
-		"timed_skills": _tracker_timed_skills.duplicate(),
-		"timed_skills_enabled": _tracker_timed_enabled,
-		"follow_leader": _tracker_follow_leader_enabled
-	}
-
-
-var _tracker_loot_enabled := false
-var _tracker_loot_session_initialized := false
-var _tracker_loot_allow_approach := true
-var _tracker_loot_queue: Array[Dictionary] = []
-var _tracker_loot_pending_open := 0
-var _tracker_loot_pending_open_since := 0.0
-var _tracker_loot_pending_item := -1
-var _tracker_loot_pending_item_since := 0.0
-var _tracker_loot_item_attempts: Dictionary = {}
-var _tracker_loot_zone_id := -1
-var _tracker_loot_home_position: Vector3 = Vector3.ZERO
-var _tracker_loot_home_valid := false
-var _tracker_loot_had_activity := false
-var _tracker_loot_move_mode := ""
-var _tracker_loot_move_bundle_id := 0
-var _tracker_loot_move_mob_id := 0
-var _tracker_loot_returning := false
-var _tracker_loot_debug_next := 0.0
-
-
-func _tracker_loot_start_session(allow_approach: bool) -> void:
-	_tracker_loot_session_initialized = true
-	_tracker_loot_enabled = true
-	_tracker_loot_allow_approach = allow_approach
-	_tracker_loot_home_position = _position
-	_tracker_loot_home_valid = true
-	_tracker_loot_zone_id = Session.zone_id
-	_tracker_loot_had_activity = false
-	_tracker_loot_queue.clear()
-	_tracker_loot_pending_open = 0
-	_tracker_loot_pending_item = -1
-	_tracker_loot_move_mode = ""
-	_tracker_loot_returning = false
-
-
-# Loot kuyruğu ve tüm kararlar oyun istemcisinin canlı kayıtlarından yürütülür.
-func _tracker_loot_register_drop(bundle_id: int, mob_id: int) -> void:
-	if not _tracker_loot_enabled or bundle_id <= 0:
-		return
-	for queued in _tracker_loot_queue:
-		if int(queued.get("bundle_id", 0)) == bundle_id:
-			return
-	if not _tracker_loot_home_valid:
-		_tracker_loot_home_position = _position
-		_tracker_loot_home_valid = true
-		_tracker_loot_zone_id = Session.zone_id
-	_tracker_loot_had_activity = true
-	if _tracker_loot_move_mode == "return":
-		_command_move_stop()
-		_tracker_loot_move_mode = ""
-	_tracker_loot_queue.append({
-		"bundle_id": bundle_id, "mob_id": mob_id, "state": "dropped",
-		"created_at": _now(), "open_attempts": 0, "item_attempts": {}
-	})
-	_write("LOOT_QUEUE_ADD bundle=%d mob=%d queue=%d" % [bundle_id, mob_id, _tracker_loot_queue.size()])
-
-
-func _tracker_loot_find_queue_index(bundle_id: int) -> int:
-	for index in _tracker_loot_queue.size():
-		if int(_tracker_loot_queue[index].get("bundle_id", 0)) == bundle_id:
-			return index
-	return -1
-
-
-func _tracker_loot_select_next_bundle() -> int:
-	# Her kutu bagimsiz bir is kaydidir. Gecerli konumu olan en yakin kutu secilir.
-	# Acilmis kutunun icerik toplama islemi bitmeden baska kutuya gecilmez.
-	var best_index := -1
-	var best_distance := INF
-	var active_move_index := -1
-
-	for index in range(_tracker_loot_queue.size() - 1, -1, -1):
-		var entry: Dictionary = _tracker_loot_queue[index]
-		var state := str(entry.get("state", ""))
-		var bundle_id := int(entry.get("bundle_id", 0))
-		var mob_id := int(entry.get("mob_id", 0))
-
-		if state in ["failed", "empty", "completed"]:
-			_tracker_loot_queue.remove_at(index)
-			_write("LOOT_QUEUE_SKIP bundle=%d reason=%s remaining=%d" % [
-				bundle_id, state, _tracker_loot_queue.size()
-			])
-			continue
-
-		if state == "contents":
-			best_index = index
-			best_distance = -1.0
-			break
-
-		var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
-		if loot_match.is_empty():
-			if _now() - float(entry.get("created_at", _now())) >= 2.0:
-				entry["state"] = "failed"
-				_write("LOOT_QUEUE_SKIP bundle=%d reason=bundle_position_missing" % bundle_id)
-			continue
-			# Yeni dusen kutunun entity kaydi henuz olusmamis olabilir.
-			# Bu kutu diger konumu bilinen kutularin onune gecemez.
-			continue
-
-		mob_id = int(loot_match.get("mob_id", mob_id))
-		entry["mob_id"] = mob_id
-		var loot_record: Dictionary = loot_match.get("record", {})
-		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-		var offset: Vector3 = loot_position - _position
-		offset.y = 0.0
-		var distance := offset.length()
-
-		if _tracker_loot_move_mode == "bundle" and _tracker_loot_move_bundle_id == bundle_id:
-			active_move_index = index
-		if distance < best_distance:
-			best_distance = distance
-			best_index = index
-
-	# Devam eden yaklasmayi yeni kutular yuzunden her karede degistirme.
-	if active_move_index >= 0:
-		best_index = active_move_index
-		var active_entry: Dictionary = _tracker_loot_queue[active_move_index]
-		var active_id := int(active_entry.get("bundle_id", 0))
-		_write("LOOT_QUEUE_SELECT bundle=%d reason=continue_approach" % active_id)
-	elif best_index >= 0:
-		var selected: Dictionary = _tracker_loot_queue[best_index]
-		_write("LOOT_QUEUE_SELECT bundle=%d distance=%.2f index=%d" % [
-			int(selected.get("bundle_id", 0)), best_distance, best_index
-		])
-
-	if best_index < 0:
-		return -1
-	if best_index > 0:
-		var first: Dictionary = _tracker_loot_queue[0]
-		_tracker_loot_queue[0] = _tracker_loot_queue[best_index]
-		_tracker_loot_queue[best_index] = first
-	return 0
-
-
-func _tracker_loot_on_open_result(bundle_id: int, opened: bool) -> void:
-	if bundle_id <= 0 or _tracker_loot_pending_open != bundle_id:
-		return
-	var index := _tracker_loot_find_queue_index(bundle_id)
-	_tracker_loot_pending_open = 0
-	_tracker_loot_pending_open_since = 0.0
-	if index < 0:
-		return
-	if opened:
-		_tracker_loot_queue[index]["state"] = "contents"
-		_tracker_loot_pending_item = -1
-		_tracker_loot_item_attempts.clear()
-		_write("LOOT_OPENED bundle=%d" % bundle_id)
-	else:
-		if int(_tracker_loot_queue[index].get("open_attempts", 0)) >= 2:
-			_tracker_loot_queue[index]["state"] = "failed"
-			_write("LOOT_OPEN_FAILED bundle=%d attempts=2" % bundle_id)
-		else:
-			_tracker_loot_queue[index]["state"] = "dropped"
-
-
-func _tracker_loot_finish_active() -> void:
-	if _tracker_loot_queue.is_empty():
-		return
-	if _tracker_loot_move_mode == "bundle":
-		_command_move_stop()
-	var finished: Dictionary = _tracker_loot_queue.pop_front()
-	var finished_bundle_id := int(finished.get("bundle_id", 0))
-	if _open_bundle_id == finished_bundle_id:
-		_open_bundle_id = 0
-	_write("LOOT_QUEUE_FINISH bundle=%d remaining=%d" % [finished_bundle_id, _tracker_loot_queue.size()])
-	_tracker_loot_pending_open = 0
-	_tracker_loot_pending_item = -1
-	_tracker_loot_item_attempts.clear()
-	_tracker_loot_move_mode = ""
-
-
-func _tracker_loot_tick_item(bundle_id: int) -> void:
-	if _dropped_item_window == null or int(_dropped_item_window.bundle_id) != bundle_id:
-		_tracker_loot_finish_active()
-		return
-	if _tracker_loot_pending_item >= 0:
-		var pending_slot := _tracker_loot_pending_item
-		if pending_slot >= _dropped_item_window.items.size():
-			_tracker_loot_pending_item = -1
-		else:
-			var pending_item := int(_dropped_item_window.items[pending_slot].get("id", 0))
-			if pending_item == 0:
-				_tracker_loot_pending_item = -1
-			elif _now() - _tracker_loot_pending_item_since < 1.5:
-				return
-			else:
-				var attempts := int(_tracker_loot_item_attempts.get(pending_slot, 1))
-				if attempts >= 3:
-					_tracker_loot_item_attempts[pending_slot] = 3
-					_tracker_loot_pending_item = -1
-				else:
-					_tracker_loot_item_attempts[pending_slot] = attempts + 1
-					_tracker_loot_pending_item = -1
-	if not _dropped_item_window.answered or not _dropped_item_window.may_request():
-		return
-	for slot in _dropped_item_window.items.size():
-		var item_id := int(_dropped_item_window.items[slot].get("id", 0))
-		if item_id <= 0 or int(_tracker_loot_item_attempts.get(slot, 0)) >= 3:
-			continue
-		_tracker_loot_pending_item = slot
-		_tracker_loot_pending_item_since = _now()
-		_tracker_loot_item_attempts[slot] = int(_tracker_loot_item_attempts.get(slot, 0)) + 1
-		_dropped_item_window.request(slot)
-		return
-	_tracker_loot_finish_active()
-
-
-func _tick_tracker_loot_automation() -> void:
-	# --loot tek basina kullanildiginda loot oturumunu istemci baslatir.
-	# Tracker aciksa kendi start eylemi de ayni oturum baslatma yardimcisini kullanir.
-	if _loot_test and not _tracker_loot_session_initialized and in_world and not dead and not _zone_loading:
-		_tracker_loot_start_session(true)
-	if not _tracker_loot_enabled:
-		return
-	if not in_world or dead or _zone_loading or Session.zone_id != _tracker_loot_zone_id:
-		if not _tracker_loot_move_mode.is_empty():
-			_command_move_stop()
-		_tracker_loot_enabled = false
-		_tracker_loot_queue.clear()
-		_tracker_loot_pending_open = 0
-		_tracker_loot_pending_item = -1
-		_tracker_loot_move_mode = ""
-		_tracker_loot_home_valid = false
-		_write("LOOT_STOP reason=death_or_zone_change")
-		return
-	if _move_keys_down() or _now() < _genie_manual_until:
-		if not _tracker_loot_move_mode.is_empty():
-			_command_move_stop()
-		_tracker_loot_enabled = false
-		_tracker_loot_queue.clear()
-		_tracker_loot_pending_open = 0
-		_tracker_loot_pending_item = -1
-		_tracker_loot_move_mode = ""
-		_tracker_loot_home_valid = false
-		_write("LOOT_STOP reason=manual_movement")
-		return
-	if _tracker_loot_pending_open > 0:
-		if _now() - _tracker_loot_pending_open_since < 2.0:
-			return
-		var timed_index := _tracker_loot_find_queue_index(_tracker_loot_pending_open)
-		var timeout_failed := false
-		if timed_index >= 0:
-			if int(_tracker_loot_queue[timed_index].get("open_attempts", 0)) >= 2:
-				_tracker_loot_queue[timed_index]["state"] = "failed"
-				timeout_failed = true
-				_write("LOOT_OPEN_TIMEOUT_FAILED bundle=%d" % _tracker_loot_pending_open)
-			else:
-				_tracker_loot_queue[timed_index]["state"] = "dropped"
-		var timed_bundle_id := _tracker_loot_pending_open
-		_tracker_loot_pending_open = 0
-		_tracker_loot_pending_open_since = 0.0
-		if _open_bundle_id == timed_bundle_id:
-			_open_bundle_id = 0
-		if timeout_failed:
-			_tracker_loot_finish_active()
-		return
-	var selected_queue_index := _tracker_loot_select_next_bundle()
-	if _tracker_loot_queue.is_empty():
-		if _tracker_loot_had_activity and _tracker_loot_home_valid:
-			if _tracker_loot_allow_approach and _genie_flat_distance(_position, _tracker_loot_home_position) > 0.75:
-				_tracker_loot_move_mode = "return"
-				if not _target_or_pos_move:
-					_set_move_target_pos(_tracker_loot_home_position)
-			else:
-				_tracker_loot_had_activity = false
-				_tracker_loot_home_valid = false
-		return
-	if selected_queue_index < 0:
-		return
-	var current: Dictionary = _tracker_loot_queue[0]
-	var bundle_id := int(current.get("bundle_id", 0))
-	var mob_id := int(current.get("mob_id", 0))
-	if str(current.get("state", "")) == "contents":
-		if _dropped_item_window == null or int(_dropped_item_window.bundle_id) != bundle_id or not _dropped_item_window.has_items():
-			_tracker_loot_finish_active()
-		return
-	if _now() - float(current.get("created_at", _now())) < 0.05:
-		return
-	var loot_match := _tracker_loot_find_bundle(bundle_id, mob_id)
-	if loot_match.is_empty():
-		# Drop olayı entity kaydından önce geldiyse kısa süre canlı kaydın oluşmasını bekle.
-		if mob_id > 0 and npcs.has(mob_id):
-			var delayed_npc: Dictionary = npcs[mob_id]
-			delayed_npc["bundle"] = bundle_id
-			loot_match = _tracker_loot_find_bundle(bundle_id, mob_id)
-		if loot_match.is_empty() and mob_id > 0 and _corpses.has(mob_id):
-			var delayed_corpse: Dictionary = _corpses[mob_id]["record"]
-			delayed_corpse["bundle"] = bundle_id
-			loot_match = _tracker_loot_find_bundle(bundle_id, mob_id)
-		if loot_match.is_empty():
-			if _now() - float(current.get("created_at", _now())) < 2.0:
-				return
-			current["state"] = "failed"
-			_tracker_loot_finish_active()
-			return
-	mob_id = int(loot_match.get("mob_id", mob_id))
-	current["mob_id"] = mob_id
-	# Her acma kararindan hemen once kutunun CANLI kaydindan konumunu al.
-	# Yaklasma aciksa 17 m sinirina ulasmadan acma istegi gonderme.
-	var loot_record: Dictionary = loot_match.get("record", {})
-	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-	var offset: Vector3 = loot_position - _position
-	offset.y = 0.0
-	var loot_distance := offset.length()
-
-	if _tracker_loot_allow_approach and not _loot_is_within_approach_range(offset.x, offset.z):
-		current["state"] = "approaching"
-		if _tracker_loot_move_mode != "bundle" or _tracker_loot_move_bundle_id != bundle_id:
-			_tracker_loot_move_mode = "bundle"
-			_tracker_loot_move_bundle_id = bundle_id
-			_tracker_loot_move_mob_id = mob_id
-		if _tracker_loot_move_to_bundle(bundle_id, mob_id):
-			return
-		# 0.5 m altindaki hareketler istemcide baslatilamiyor.
-		# Bu durumda yalnizca 20 m acma menzili icindeysek devam et.
-		if not _loot_is_within_pickup_range(offset.x, offset.z):
-			return
-	elif _tracker_loot_move_mode == "bundle":
-		_command_move_stop()
-		_tracker_loot_move_mode = ""
-
-	if not _loot_is_within_pickup_range(offset.x, offset.z):
-		return
-	if not _tracker_loot_move_mode.is_empty():
-		_command_move_stop()
-	_tracker_loot_move_mode = ""
-	current["state"] = "loot_test_ready"
-
-
-
-# KO_Tracker hareketini ve loot eylemlerini mevcut Godot istemci fonksiyonlariyla yurutur.
-func tracker_loot_action(
-	action: String, bundle_id: int, mob_id: int, item_id: int, slot: int,
-	allow_approach: bool = true
-) -> Dictionary:
-	if not in_world or dead or _zone_loading:
-		return {"accepted": false, "reason": "Oyun dunyasi aktif degil."}
-
-	if action == "start":
-		if not _loot_test:
-			return {"accepted": false, "reason": "Oyun istemcisi --loot modu ile baslatilmali."}
-		_tracker_loot_start_session(allow_approach)
-		return {"accepted": true, "action": action, "home_x": _position.x, "home_z": _position.z}
-
-	if action == "stop":
-		_tracker_loot_enabled = false
-		_tracker_loot_queue.clear()
-		_tracker_loot_pending_open = 0
-		_tracker_loot_pending_item = -1
-		if not _tracker_loot_move_mode.is_empty():
-			_command_move_stop()
-		_tracker_loot_move_mode = ""
-		_tracker_loot_returning = false
-		_tracker_loot_home_valid = false
-		return {"accepted": true, "action": action}
-
-	if action == "set_approach":
-		_tracker_loot_allow_approach = allow_approach
-		if not allow_approach and not _tracker_loot_move_mode.is_empty():
-			_command_move_stop()
-			_tracker_loot_move_mode = ""
-			_tracker_loot_returning = false
-		return {"accepted": true, "action": action, "allow_approach": allow_approach}
-
-	if action == "return_home":
-		if not _tracker_loot_home_valid:
-			return {"accepted": false, "reason": "Loot baslangic konumu kaydedilmemis."}
-		_tracker_loot_move_mode = "return"
-		_tracker_loot_returning = true
-		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
-			_tracker_loot_move_mode = ""
-			_tracker_loot_returning = false
-			return {"accepted": true, "action": action, "already_home": true}
-		_set_move_target_pos(_tracker_loot_home_position)
-		return {"accepted": true, "action": action, "moving": true}
-
-	if bundle_id <= 0:
-		return {"accepted": false, "reason": "Gecersiz bundle ID."}
-	if _dropped_item_window == null:
-		return {"accepted": false, "reason": "Loot penceresi hazir degil."}
-
-	if action == "open_bundle":
-		if mob_id <= 0:
-			return {"accepted": false, "reason": "Gecersiz mob ID."}
-		var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
-		if loot_match.is_empty():
-			_write("LOOT_BUNDLE_MISMATCH bundle=%d requested_mob=%d" % [bundle_id, mob_id])
-			return {"accepted": false, "reason": "Bundle artik istemcideki hicbir mob/ceset kaydina ait degil."}
-		mob_id = int(loot_match.get("mob_id", mob_id))
-		var loot_record: Dictionary = loot_match.get("record", {})
-		var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-		var loot_offset: Vector3 = loot_position - _position
-		loot_offset.y = 0.0
-
-		if allow_approach and not _loot_is_within_approach_range(loot_offset.x, loot_offset.z):
-			if _tracker_loot_move_to_bundle(bundle_id, mob_id):
-				return {"accepted": true, "action": action, "bundle_id": bundle_id, "moving": true}
-			# Hareketin baslatilamayacagi 0.5 m altindaki farkta 20 m menzilini kullan.
-			if not _loot_is_within_pickup_range(loot_offset.x, loot_offset.z):
-				return {"accepted": false, "reason": "Sandiga yaklasma hareketi baslatilamadi."}
-
-		if not _loot_is_within_pickup_range(loot_offset.x, loot_offset.z):
-			return {"accepted": false, "reason": "Sandik 20 metre toplama menzilinin disinda."}
-
-		if not _tracker_loot_move_mode.is_empty():
-			_command_move_stop()
-		_tracker_loot_move_mode = ""
-		_tracker_loot_returning = false
-		_open_bundle_id = 0
-		_write("LOOT_PACKET_OPEN bundle=%d mob=%d distance=%.2f approach=%s" % [
-			bundle_id, mob_id,
-			_genie_flat_distance(_position, loot_position), str(allow_approach)
-		])
-		# Normal istemci paketini ve 20 m menzil kontrolunu kullan.
-		send_bundle_open(mob_id)
-		if _open_bundle_id != bundle_id:
-			return {"accepted": false, "reason": "Istemci bundle acma istegini baslatmadi."}
-		return {"accepted": true, "action": action, "bundle_id": bundle_id}
-
-	if action == "get_item":
-		if int(_dropped_item_window.bundle_id) != bundle_id:
-			return {"accepted": false, "reason": "Aktif loot penceresinin bundle ID'si eslesmiyor."}
-		if slot < 0 or slot >= _dropped_item_window.items.size():
-			return {"accepted": false, "reason": "Gecersiz loot slotu."}
-		var slot_item: Dictionary = _dropped_item_window.items[slot]
-		if int(slot_item.get("id", 0)) != item_id or item_id <= 0:
-			return {"accepted": false, "reason": "Slot esya ID'si eslesmiyor."}
-		if not _dropped_item_window.answered or not _dropped_item_window.may_request():
-			return {"accepted": false, "reason": "Loot penceresi henuz esya istegine hazir degil."}
-		_dropped_item_window.request(slot)
-		return {"accepted": true, "action": action, "bundle_id": bundle_id, "item_id": item_id, "slot": slot}
-
-	return {"accepted": false, "reason": "Desteklenmeyen loot eylemi."}
-
-
-func _tracker_loot_move_to_bundle(bundle_id: int, mob_id: int) -> bool:
-	# Konum her cagrida canli NPC/ceset kaydindan yeniden okunur.
-	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
-	if loot_match.is_empty():
-		_write("LOOT_MOVE_ABORT reason=bundle_record_missing bundle=%d mob=%d" % [bundle_id, mob_id])
-		return false
-	mob_id = int(loot_match.get("mob_id", mob_id))
-	var loot_record: Dictionary = loot_match.get("record", {})
-	var mob_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-	var offset: Vector3 = mob_position - _position
-	offset.y = 0.0
-	if offset.length_squared() < 0.0001:
-		_write("LOOT_MOVE_ABORT reason=zero_offset bundle=%d mob=%d" % [bundle_id, mob_id])
-		return false
-	if not _loot_is_within_approach_range(0.0, 0.0):
-		_write("LOOT_MOVE_ABORT reason=loot_range_rule_rejects_zero bundle=%d mob=%d" % [bundle_id, mob_id])
-		return false
-
-	# Kutunun guncel konumuna gore 17 m yaklasma noktasini hesapla.
-	var low := 0.0
-	var high := 1.0
-	for _index in 24:
-		var middle: float = (low + high) * 0.5
-		var candidate: Vector3 = offset * (1.0 - middle)
-		if _loot_is_within_approach_range(candidate.x, candidate.z):
-			high = middle
-		else:
-			low = middle
-
-	var inside_fraction: float = minf(1.0, high + 0.002)
-	var target: Vector3 = _position + offset * inside_fraction
-	target.y = mob_position.y
-	var remaining_move: Vector3 = target - _position
-	remaining_move.y = 0.0
-	if remaining_move.length() < 0.5:
-		_tracker_loot_move_mode = ""
-		_write("LOOT_MOVE_SKIP reason=below_minimum_travel bundle=%d mob=%d travel=%.3f" % [bundle_id, mob_id, remaining_move.length()])
-		return false
-
-	_tracker_loot_move_mode = "bundle"
-	_tracker_loot_move_bundle_id = bundle_id
-	_tracker_loot_move_mob_id = mob_id
-	# Hareket surerken hedef 0.75 m'den az degismisse hareketi sifirlama.
-	# Kutu yer degistirdiyse yeni canli konuma gore hedefi guncelle.
-	if _target_or_pos_move and _move_target_pos.distance_to(target) <= 0.75:
-		return true
-
-	_write("LOOT_MOVE_TARGET bundle=%d mob=%d current=(%.2f,%.2f) mob=(%.2f,%.2f) distance=%.2f target=(%.2f,%.2f)" % [
-		bundle_id, mob_id, _position.x, _position.z, mob_position.x, mob_position.z,
-		offset.length(), target.x, target.z
-	])
-	_set_move_target_pos(target)
-	_write("LOOT_MOVE_TARGET_SET mode=%s target_move=%s move_start_check=%s move_target=(%.2f,%.2f)" % [
-		_tracker_loot_move_mode, str(_target_or_pos_move), str(_move_start_check), _move_target_pos.x, _move_target_pos.z
-	])
-	return _target_or_pos_move
-
-
-func _tick_tracker_loot_movement() -> void:
-	if _tracker_loot_move_mode == "return":
-		if _genie_flat_distance(_position, _tracker_loot_home_position) <= 0.75:
-			_command_move_stop()
-			_tracker_loot_move_mode = ""
-			_tracker_loot_returning = false
-		elif not _target_or_pos_move:
-			_set_move_target_pos(_tracker_loot_home_position)
-		return
-
-	if _tracker_loot_move_mode != "bundle":
-		return
-	var mob_id := _tracker_loot_move_mob_id
-	var bundle_id := _tracker_loot_move_bundle_id
-	var loot_match: Dictionary = _tracker_loot_find_bundle(bundle_id, mob_id)
-	if loot_match.is_empty():
-		if _target_or_pos_move:
-			_command_move_stop()
-		_tracker_loot_move_mode = ""
-		return
-	mob_id = int(loot_match.get("mob_id", mob_id))
-	_tracker_loot_move_mob_id = mob_id
-
-	var loot_record: Dictionary = loot_match.get("record", {})
-	var loot_position: Vector3 = _ground_position(loot_record.get("position", _chr_position(mob_id)))
-	var offset: Vector3 = loot_position - _position
-	offset.y = 0.0
-	if _loot_is_within_approach_range(offset.x, offset.z):
-		_command_move_stop()
-		_tracker_loot_move_mode = ""
-		_write("LOOT_APPROACH_REACHED bundle=%d mob=%d distance=%.2f" % [bundle_id, mob_id, offset.length()])
-	else:
-		# Hedef kutunun guncel konumunu izler; ayni hedefte gereksiz reset yapmaz.
-		_tracker_loot_move_to_bundle(bundle_id, mob_id)
-
-
-func _tick_tracker_automation() -> void:
-	if not in_world or dead or _zone_loading:
-		return
-	_tracker_tick_party_automation()
-	_tracker_tick_survival_automation()
-	if _tracker_timed_enabled:
-		_tick_tracker_timed_skills()
-	if not _tracker_auto_enabled:
-		return
-	if _tracker_area_enabled and _genie_flat_distance(_position, _tracker_area_anchor) > float(_tracker_attack_distance):
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		if _move_keys_down() or _now() < _genie_manual_until:
-			return
-		if attacking:
-			_stop_auto_attack()
-		if not _target_or_pos_move or _move_target_pos.distance_to(_tracker_area_anchor) > 0.5:
-			_set_move_target_pos(_tracker_area_anchor)
-		return
-
-	# Her dongude en yakin uygun hedefi yeniden degerlendir.
-	# Gecerli olsa bile daha yakin bir dusman/yaratik varsa uzak hedefi birak.
-	var id: int = target_id
-	var current_valid: bool = id >= 0 and _tracker_is_valid_target(id, _tracker_auto_mode)
-	var scan: Dictionary = tracker_scan_target(_tracker_auto_mode)
-	var nearest_id: int = int(scan.get("target_id", -1))
-
-	if not current_valid:
-		if _tracker_auto_target_id >= 0 and target_id == _tracker_auto_target_id:
-			_stop_auto_attack()
-			_target_select(-1)
-		id = nearest_id
-	elif nearest_id >= 0 and nearest_id != id:
-		# KOF keeps a still-valid current target; only an attacker takes
-		# priority over it. Otherwise the nearest candidate is chosen.
-		var nearest_attacks: bool = bool(scan.get("attacks_us", false))
-		var current_attacks: bool = _tracker_auto_mode == "pve" and _genie_attacks_us(id)
-		if nearest_attacks and not current_attacks:
-			id = nearest_id
-
-	if id < 0:
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		_tracker_auto_target_id = -1
-		return
-
-	if _tracker_auto_target_id >= 0 and _tracker_auto_target_id != id and _tracker_skill_approaching:
-		_command_move_stop()
-		_tracker_skill_approaching = false
-
-	if target_id != id:
-		_target_select(id)
-		if target_id != id:
-			return
-
-	_tracker_auto_target_id = id
-	_face_selected(id)
-
-	# KOF AttackDistance: secili hedef bu sinirin disina cikarsa hedefi silme;
-	# KOF gibi hedefi tut, fakat bu mesafenin disinda hareket/saldiri baslatma.
-	if _tracker_target_distance(id) >= float(_tracker_attack_distance):
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		return
-
-	if _tracker_try_selected_attack_skill(id):
-		return
-
-	# Normal saldiri, beceri rotasyonundan bagimsiz olarak yalnizca R atakla acilir.
-	if _tracker_r_attack:
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		if _tracker_stay_in_place:
-			var distance: float = (_chr_position(id) - _position).length()
-			if distance <= _attackable_distance(id) and _is_attackable(id, false):
-				_start_auto_attack(id)
-			return
-		_attack_or_approach(id, false)
-		return
-
-	# R atak kapaliyken yalnizca secili becerilerin menziline yaklas.
-	# Hedef-ID hareketi kullanilmaz; o yol melee mesafesinde otomatik basic attack baslatir.
-	if _tracker_stay_in_place:
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		return
-	var skill_range: float = _tracker_selected_attack_range(id)
-	if skill_range <= 0.0:
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		return
-	var target_position: Vector3 = _chr_position(id)
-	var away: Vector3 = _position - target_position
-	# _skill_reaches tam 3B mesafe kullandigi icin yaklasma da ayni mesafeyi kullanir.
-	var distance: float = away.length()
-	if distance > skill_range:
-		if distance > 0.001:
-			var approach_point: Vector3 = target_position + away.normalized() * maxf(0.5, skill_range - 0.5)
-			_set_move_target_pos(approach_point)
-			_tracker_skill_approaching = true
-	elif _tracker_skill_approaching:
-		_command_move_stop()
-		_tracker_skill_approaching = false
-
-
-func _tracker_selected_attack_range(id: int) -> float:
-	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
-		return 0.0
-	var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
-	var best_range: float = 0.0
-	for skill_id: int in _tracker_attack_skills:
-		var entry: Dictionary = GameData.skill(skill_id)
-		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
-			continue
-		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
-			continue
-		var base_range: float = float(int(entry.get("range", 0)))
-		var tables: = GameData.skill_tables(skill_id)
-		var reach: float = base_range + target_radius + 1.0 if base_range > 0.0 else 0.0
-		if tables.has(1):
-			var weapon = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
-			if weapon != null:
-				reach = maxf(reach, float(int(weapon.get("range", 0))) / 10.0 + target_radius + 1.0)
-		if tables.has(2):
-			var item_distance: float = 0.0
-			var right = GameData.item(_equipped_id(Op.SLOT_HAND_RIGHT))
-			var left = GameData.item(_equipped_id(Op.SLOT_HAND_LEFT))
-			if right != null:
-				item_distance = float(int(right.get("range", 0))) / 10.0
-			if left != null:
-				item_distance = float(int(left.get("range", 0))) / 10.0
-			var add_dist: float = float(int(GameData.skill_type(skill_id, 2).get("add_dist", 100)))
-			reach = maxf(reach, (item_distance + target_radius + 1.0) * add_dist / 100.0)
-		best_range = maxf(best_range, reach)
-	return best_range
-
-
-func _tracker_try_selected_attack_skill(id: int) -> bool:
-	if _tracker_attack_skills.is_empty() or id < 0 or _now() < _tracker_next_attack_skill_at:
-		return false
-	var count: int = _tracker_attack_skills.size()
-	for offset in count:
-		var index: int = (_tracker_attack_skill_index + offset) % count
-		var skill_id: int = int(_tracker_attack_skills[index])
-		var entry: Dictionary = GameData.skill(skill_id)
-		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
-			continue
-		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
-			continue
-		var target_radius: float = _avatar_radius(_player) + 1.0 + _avatar_radius(_avatar_of(id))
-		if not _skill_reaches(skill_id, entry, _chr_position(id), target_radius):
-			continue
-		if _tracker_skill_approaching:
-			_command_move_stop()
-			_tracker_skill_approaching = false
-		# Elle kullanilan beceriyle ayni istemci yolunu kullan:
-		# from_player=true, istemcinin normal beceri kuyrugu davranisini korur.
-		if _msg_send_magic_process(id, skill_id, true):
-			_tracker_attack_skill_index = (index + 1) % count
-			_tracker_next_attack_skill_at = _now() + _tracker_attack_skill_interval
-			return true
-	return false
-
-
-func _tick_tracker_timed_skills() -> void:
-	if not _tracker_timed_enabled or _tracker_timed_skills.is_empty():
-		return
-	var count: int = _tracker_timed_skills.size()
-	for offset in count:
-		var index: int = (_tracker_timed_skill_index + offset) % count
-		var skill_id: int = int(_tracker_timed_skills[index])
-		var entry: Dictionary = GameData.skill(skill_id)
-		if entry.is_empty() or _skill_cooldown_state(skill_id).x > 0.0:
-			continue
-		# Type 4 buff'lari ve Type 9 (Lupine Eyes gibi) etkileri destekle.
-		# Type 9 aktifligi istemcinin _stealth_skills tablosundan okunur;
-		# MAGIC_DURATION_EXPIRED geldiginde bu kayit normal istemci akisinda silinir.
-		var skill_tables: Array[int] = GameData.skill_tables(skill_id)
-		var has_type4: bool = skill_tables.has(4)
-		var has_type9: bool = skill_tables.has(9)
-		if not has_type4 and not has_type9:
-			continue
-		if has_type4:
-			var type4: Dictionary = GameData.skill_type(skill_id, 4)
-			var buff_type: int = int(type4.get("buff_type", 0))
-			if buff_type > 0 and _type4_skills.has(buff_type):
-				continue
-		if has_type9:
-			var type9: Dictionary = GameData.skill_type(skill_id, 9)
-			var stealth_state: int = int(type9.get("state", 0))
-			var effect_active: bool = false
-			for active_effect in _stealth_skills:
-				if int(active_effect[0]) == stealth_state and stealth_state != 0:
-					effect_active = true
-					break
-			if effect_active:
-				continue
-		if _is_skill_locked() or _type_gate_left(skill_id, entry) > 0.0:
-			return
-		if _msg_send_magic_process(my_id, skill_id, false):
-			_tracker_timed_skill_index = (index + 1) % count
-			return
-func _tracker_target_distance(id: int) -> float:
-	var delta: Vector3 = _chr_position(id) - _position
-	delta.y = 0.0
-	# KOF CoordinateDistance integer-rounds the planar X/Y distance.
-	return float(roundi(delta.length()))
-
-
-func tracker_scan_target(mode: String) -> Dictionary:
-	if mode != "pve" and mode != "pvp":
-		return {"target_id": -1, "count": 0}
-
-	var source_table: Dictionary = npcs if mode == "pve" else users
-	var best_id: int = -1
-	var best_distance: float = INF
-	var best_attacks: bool = false
-	var candidate_count: int = 0
-	var filter_on: bool = not _tracker_target_names.is_empty()
-
-	for raw_id in source_table:
-		var id: int = int(raw_id)
-		if id == my_id:
-			continue
-		var entry: Dictionary = source_table[raw_id]
-		if not entry.has("position") or _unseen(id) or _is_avatar_dead(id):
-			continue
-		if mode == "pve":
-			if not Op.is_monster_npc_type(int(entry.get("npc_type", -1))):
-				continue
-		elif _in_my_party(id):
-			continue
-		if not _is_hostile_id(id):
-			continue
-
-		var name: String = str(entry.get("name", "")).strip_edges()
-		var attacks: bool = mode == "pve" and _genie_attacks_us(id)
-		var name_allowed: bool = not filter_on or _tracker_target_names.has(name)
-		# KOF target filter: allow listed names; retain attackers even when
-		# a name filter is active.
-		if not name_allowed and not attacks:
-			continue
-
-		var distance: float = _tracker_target_distance(id)
-		if distance > float(_tracker_attack_distance):
-			continue
-		candidate_count += 1
-
-		if best_id < 0 or (attacks and not best_attacks) or (attacks == best_attacks and distance < best_distance):
-			best_id = id
-			best_distance = distance
-			best_attacks = attacks
-
-	return {
-		"target_id": best_id,
-		"count": candidate_count,
-		"distance": best_distance,
-		"attacks_us": best_attacks
-	}
-
-
-func _tracker_is_valid_target(id: int, mode: String) -> bool:
-	if id < 0:
-		return false
-	var source_table: Dictionary = npcs if mode == "pve" else users
-	if not source_table.has(id):
-		return false
-	var entry: Dictionary = source_table[id]
-	if not entry.has("position") or _is_avatar_dead(id) or _unseen(id):
-		return false
-	if mode == "pve" and not Op.is_monster_npc_type(int(entry.get("npc_type", -1))):
-		return false
-	if mode == "pvp" and _in_my_party(id):
-		return false
-	if not _is_hostile_id(id):
-		return false
-	var name: String = str(entry.get("name", "")).strip_edges()
-	if not _tracker_target_names.is_empty() and not _tracker_target_names.has(name):
-		if not (mode == "pve" and _genie_attacks_us(id)):
-			return false
-	return _tracker_target_distance(id) <= float(_tracker_attack_distance)
-
-
-
-# KO_Tracker: Salt-okunur hedef taramasi.
-# Hedef secmez, karakteri dondurmez ve paket gondermez.
-# KOF SearchMob / SearchPlayer karsiligi: o anda istemcide bulunan isimleri dondurur.
-# Yalnizca mevcut entity tablolarini okur; hedef secmez veya paket gondermez.
-func tracker_target_catalog(mode: String) -> Dictionary:
-	if mode == "current":
-		var current_name: String = str(_record_of(target_id).get("name", ""))
-		var current_targets: Array[String] = []
-		if target_id >= 0 and not current_name.is_empty():
-			current_targets.append(current_name)
-		return {"mode": mode, "targets": current_targets, "count": current_targets.size()}
-	if mode != "npc" and mode != "player":
-		return {"mode": mode, "targets": [], "count": 0}
-
-	var source_table: Dictionary = npcs if mode == "npc" else users
-	var names: Array[String] = []
-	for raw_id in source_table:
-		var id: int = int(raw_id)
-		if id == my_id:
-			continue
-		var entry: Dictionary = source_table[raw_id]
-		if not entry.has("position"):
-			continue
-		var candidate_name: String = str(entry.get("name", "")).strip_edges()
-		if not candidate_name.is_empty() and not names.has(candidate_name):
-			names.append(candidate_name)
-	names.sort()
-	return {"mode": mode, "targets": names, "count": names.size()}
+		_set_move_target_pos(_ff81dcf777)
