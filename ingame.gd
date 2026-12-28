@@ -23655,7 +23655,9 @@ func _5981ca9d1e() -> void :
 
 
 func _d15f79f3f3() -> void :
+	print("GENIE DEBUG: baslatma istegi; seviye=", my_level, " sinif=", my_class, " uygunluk=", _c0b5f34471(), " premium_tur=", premium_effective_type())
 	if not _c0b5f34471():
+		print("GENIE DEBUG: yerel seviye/sinif uygunluk kontrolu reddetti.")
 		_system_message(GameData.text(_3d354633d2), NOTICE_COLOR)
 		return
 	if _4026690428 >= 0.0:
@@ -23663,6 +23665,7 @@ func _d15f79f3f3() -> void :
 		_5981ca9d1e()
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
 	writer.u8(Op._bf5d11fa1e)
+	print("GENIE DEBUG: baslatma paketi Net.send ile gonderiliyor.")
 	send_premium_feature(writer)
 
 
@@ -23719,8 +23722,7 @@ func _75cb40d249(reader: PacketReader) -> void :
 	var was_running: = _9e05573b4f
 	_66bd7bf5ac(_e8e26c95da if running else 0)
 	running = _9e05573b4f
-	if _debug_skill:
-		print("GENIE durum: sunucu ", server_running, " aktif ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason, " oturum ", _e8e26c95da)
+	print("GENIE durum: sunucu ", server_running, " aktif ", running, " saniye ", seconds, " ret ", refusal, " neden ", reason, " oturum ", _e8e26c95da)
 	_b2345a79fe = seconds
 	_30601eafe2 = _now()
 
