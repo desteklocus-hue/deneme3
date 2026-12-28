@@ -882,7 +882,210 @@ var _debug_skill: = false
 
 
 func _3cde1dd43c() -> void :
-	pass
+	var early: = OS.get_cmdline_user_args()
+	if early.has("--low"):
+		Settings.view_distance = 256
+		Settings.use_shadow = false
+		_chr_lod_cull = 64.0
+		_minimap_mark_interval = maxf(_minimap_mark_interval, 1.0)
+	var scale_index: = early.find("--uiscale")
+	if scale_index >= 0 and scale_index + 1 < early.size():
+		Settings.ui_scale = float(early[scale_index + 1])
+	var distance_index: = early.find("--viewdist")
+	if distance_index >= 0 and distance_index + 1 < early.size():
+		Settings.view_distance = clampi(int(early[distance_index + 1]), 256, 512)
+
+	var cull_index: = early.find("--chr-cull")
+	if cull_index >= 0 and cull_index + 1 < early.size():
+		_chr_lod_cull = float(early[cull_index + 1])
+	var sweep_index: = early.find("--chr-cull-sweep")
+	if sweep_index >= 0 and sweep_index + 1 < early.size():
+		for value in early[sweep_index + 1].split(",", false):
+			_cull_sweep.append(float(value))
+		_chr_lod_cull = _cull_sweep[0]
+
+	var args: = OS.get_cmdline_user_args()
+	for index in args.size():
+		if args[index] == "--screenshot" and index + 1 < args.size():
+			_screenshot_path = args[index + 1]
+		elif args[index] == "--shot-delay" and index + 1 < args.size():
+			_shot_wait = float(args[index + 1])
+		elif args[index] == "--walk" and index + 1 < args.size():
+			_walk_remaining = float(args[index + 1])
+			_walk_pending = _walk_remaining
+		elif args[index] == "--walk-file" and index + 1 < args.size():
+			_walk_file = args[index + 1]
+		elif args[index] == "--attack":
+			_auto_attack_test = Platform.allows_automation_flags()
+		elif args[index] == "--watchmove":
+			_watch_move = true
+		elif args[index] == "--oldmove":
+			_move_send_interval = 1.5
+		elif args[index] == "--netlag" and index + 1 < args.size():
+			var lag: = args[index + 1].split(",")
+			Net.lag_base_ms = int(lag[0])
+			Net.lag_jitter_ms = int(lag[1]) if lag.size() > 1 else 0
+			Net.lag_stall_period_ms = int(lag[2]) if lag.size() > 3 else 0
+			Net.lag_stall_ms = int(lag[3]) if lag.size() > 3 else 0
+		elif args[index] == "--loot":
+			_loot_test = true
+		elif args[index] == "--friend" and index + 1 < args.size():
+			_pending_friend = args[index + 1]
+		elif args[index] == "--weather" and index + 2 < args.size():
+			_pending_weather = [int(args[index + 1]), int(args[index + 2])]
+		elif args[index] == "--gametime" and index + 2 < args.size():
+			_pending_game_time = [int(args[index + 1]), int(args[index + 2])]
+		elif args[index] == "--post" and index + 1 < args.size():
+			_pending_bbs_post = args[index + 1]
+		elif args[index] == "--inn" and index + 1 < args.size():
+			_pending_inn_action = args[index + 1]
+		elif args[index] == "--anvil" and index + 1 < args.size():
+			for bag_slot in args[index + 1].split(",", false):
+				_pending_anvil.append(int(bag_slot))
+		elif args[index] == "--ring" and index + 1 < args.size():
+			for bag_slot in args[index + 1].split(",", false):
+				_pending_ring.append(int(bag_slot))
+		elif args[index] == "--repair" and index + 1 < args.size():
+
+			_pending_repair_in_bag = args[index + 1].begins_with("b")
+			_pending_repair_slot = int(args[index + 1].trim_prefix("b"))
+		elif args[index] == "--move" and index + 2 < args.size():
+			_pending_bag_move = [int(args[index + 1]), int(args[index + 2])]
+		elif args[index] == "--stat" and index + 1 < args.size():
+			_pending_stat = int(args[index + 1])
+		elif args[index] == "--clan" and index + 1 < args.size():
+			_pending_clan_create = args[index + 1]
+		elif args[index] == "--waregold" and index + 1 < args.size():
+			_pending_ware_gold = int(args[index + 1])
+		elif args[index] == "--warp" and index + 1 < args.size():
+			_pending_warp = int(args[index + 1])
+			_warp_test = true
+		elif args[index] == "--say" and index + 1 < args.size():
+			_pending_chat = args[index + 1]
+		elif args[index] == "--goto" and index + 2 < args.size():
+			_goto_target = Vector3(float(args[index + 1]), 0.0, float(args[index + 2]))
+		elif args[index] in ACT_FLAGS and index + 1 < args.size():
+			_pending_acts.append({"kind": args[index].substr(2), "arg": args[index + 1]})
+		elif args[index] == "--act-delay" and index + 1 < args.size():
+			_act_delay = float(args[index + 1])
+		elif args[index] == "--stand":
+			_stand_still = true
+		elif args[index] == "--debugskill":
+			_debug_skill = true
+			SoundMgr.debug_log = true
+			Cursor.debug = true
+		elif args[index] == "--perf":
+			_perf_dump = true
+		elif args[index] == "--plugdump":
+			_plug_dump = true
+		elif args[index] == "--setskill" and index + 1 < args.size():
+
+
+			for spec in args[index + 1].split(",", false):
+				var pieces: = spec.split(":")
+				if pieces.size() == 2:
+					_pending_set_skills.append(
+						[int(pieces[0]), int(pieces[1])])
+		elif args[index] == "--durability" and index + 1 < args.size():
+
+
+			for spec in args[index + 1].split(",", false):
+				var pieces: = spec.split(":")
+				if pieces.size() == 2:
+					_pending_durability.append([int(pieces[0]), int(pieces[1])])
+		elif args[index] == "--cam" and index + 2 < args.size():
+			_test_cam_distance = float(args[index + 1])
+			_test_cam_pitch = deg_to_rad(float(args[index + 2]))
+		elif args[index] == "--face" and index + 2 < args.size():
+
+			_face_target = Vector3(float(args[index + 1]), 0.0, 
+				float(args[index + 2]))
+		elif args[index] == "--open" and index + 1 < args.size():
+
+
+			_pending_open = args[index + 1].split(",", false)
+		elif args[index] == "--party" and index + 1 < args.size():
+			_pending_party_invites = args[index + 1].split(",", false)
+		elif args[index] == "--target" and index + 1 < args.size():
+			_pending_target_name = args[index + 1]
+		elif args[index] == "--trade" and index + 1 < args.size():
+			if args[index + 1].is_valid_int():
+				_pending_trade_request = int(args[index + 1])
+			else:
+				_pending_trade_name = args[index + 1]
+		elif args[index] == "--trade-offer":
+			_trade_auto_offer = true
+		elif args[index] == "--npc" and index + 1 < args.size():
+			_pending_npc_type = int(args[index + 1])
+		elif args[index] == "--merchant" and index + 1 < args.size():
+			_pending_merchant_buy = int(args[index + 1])
+			_merchant_auto = true
+		elif args[index] == "--stall" and index + 2 < args.size():
+			_pending_stall = [int(args[index + 1]), int(args[index + 2])]
+		elif args[index] == "--menu" and index + 1 < args.size():
+			for choice in args[index + 1].split(",", false):
+				_pending_menu_choices.append(int(choice))
+		elif args[index] == "--clan-symbol" and index + 1 < args.size():
+			_pending_clan_symbol_file = args[index + 1]
+		elif args[index] == "--mallbuy" and index + 1 < args.size():
+			for spec in args[index + 1].split(",", false):
+				_pending_mall_buys.append(int(spec))
+		elif args[index] == "--whisper" and index + 1 < args.size():
+
+
+			_pending_whisper = args[index + 1]
+		elif args[index] == "--cape" and index + 1 < args.size():
+
+			_pending_cape_buy = int(args[index + 1])
+		elif args[index] == "--siege" and index + 1 < args.size():
+
+
+
+			for choice in args[index + 1].split(",", false):
+				_pending_siege_entries.append(int(choice))
+		elif args[index] == "--buy" and index + 1 < args.size():
+
+
+			for spec in args[index + 1].split(",", false):
+				_pending_buy.append(int(spec))
+		elif args[index] == "--equip":
+			_auto_equip = true
+		elif args[index] == "--skill" and index + 1 < args.size():
+
+
+
+
+			for spec in args[index + 1].split(",", false):
+				var pieces: = spec.split(":")
+				_pending_skills.append({
+					"slot": int(pieces[0].trim_prefix("f")), 
+					"key": pieces[0].begins_with("f"), 
+					"delay": float(pieces[1]) if pieces.size() > 1 else 0.0, 
+				})
+		elif args[index] == "--learn" and index + 1 < args.size():
+			_pending_learn = int(args[index + 1])
+		elif args[index] == "--drag" and index + 2 < args.size():
+			_pending_drag = [int(args[index + 1]), int(args[index + 2])]
+		elif args[index] == "--wear" and index + 1 < args.size():
+			for wear_slot in args[index + 1].split(",", false):
+				_pending_wear.append(int(wear_slot))
+		elif args[index] == "--confirm":
+			_auto_confirm = true
+		elif args[index] == "--genie" and index + 1 < args.size():
+
+
+
+
+			for piece in args[index + 1].split(";", false):
+				var pair: = piece.split("=")
+				if pair.size() == 2:
+					_pending_genie[pair[0]] = pair[1]
+		elif args[index] == "--exit" and index + 1 < args.size():
+
+			var exit_spec: = args[index + 1].split(",", false)
+			_pending_exit = exit_spec[0]
+			_exit_test_delay = float(exit_spec[1]) if exit_spec.size() > 1\
+			else _act_delay
 
 func _9a2c48b66d() -> void :
 	_loot_test = OS.get_cmdline_user_args().has("--loot")
