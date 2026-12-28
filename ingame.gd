@@ -23513,7 +23513,7 @@ var _11bb96032f: Dictionary = KoGenieRules._6e8ff0de3c()
 
 
 var _04c94f9542: = 0
-
+var _genie_local_control: = false
 
 var _563979002e: = 0
 
@@ -23658,18 +23658,51 @@ func _d15f79f3f3() -> void :
 	if not _c0b5f34471():
 		_system_message(GameData.text(_3d354633d2), NOTICE_COLOR)
 		return
+	if _9e05573b4f:
+		return
 	if _4026690428 >= 0.0:
 		_4026690428 = -1.0
-		_5981ca9d1e()
-	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op._bf5d11fa1e)
-	send_premium_feature(writer)
+	_genie_local_control = true
+	_genie_local_apply_state(true)
 
 
 func _0c5e02dc64() -> void :
-	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op._b1aba51694)
-	Net.send(writer)
+	_genie_local_control = true
+	_genie_local_apply_state(false)
+
+
+func _genie_local_apply_state(running: bool) -> void :
+	var was_running: = _9e05573b4f
+	_66bd7bf5ac(1 if running else 0)
+	_b2345a79fe = 0
+	_30601eafe2 = _now()
+	if running and not was_running:
+		_e284704c9f(_position)
+		_d9de28554b = party_members.size() >= 2
+		_7ee5976f2e.clear()
+		_7fabd727ee.clear()
+		_6f52ea25e7.clear()
+		_8386ca5064.clear()
+		_cacc5b2493.clear()
+		_f87e893bd7.clear()
+		_ee7744158e.clear()
+		_d2e0affade.clear()
+		_cc04d07192 = 0.0
+		_e8a0379b77 = 0.0
+		_system_message(GameData.text(_acbc92efd9), NOTICE_COLOR)
+	elif not running and was_running:
+		_system_message(GameData.text(_6bd8fea8cf(KoGenieRules._8911c2e809)), NOTICE_COLOR)
+		var stopped: = KoGenieRules._ba95a2e71c(_34b060d299, _now())
+		_34b060d299 = stopped[0]
+		if not (stopped[1] as Array).is_empty():
+			_4c97c68599(KoGenieRules._62d80636ff, int(stopped[1][0]), float(stopped[1][1]), KoGenieRules._8911c2e809)
+		if not dead:
+			if _target_or_pos_move:
+				_command_move_stop()
+			if attacking:
+				_stop_auto_attack()
+	_227398e3f3(my_id)
+	_d517ea2d0d()
 
 
 func _c24f77d9a7(reason: int) -> void :
@@ -23715,6 +23748,8 @@ func _75cb40d249(reader: PacketReader) -> void :
 	var reason: = reader.u8()
 	var _e8e26c95da: = reader.u32()
 
+	if _genie_local_control:
+		return
 	var was_running: = _9e05573b4f
 	_66bd7bf5ac(_e8e26c95da if running else 0)
 	running = _9e05573b4f
