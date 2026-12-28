@@ -23517,9 +23517,11 @@ var _04c94f9542: = 0
 
 var _563979002e: = 0
 
+var _genie_local_active: = false
+
 var _9e05573b4f: bool:
 	get:
-		return _04c94f9542 != 0
+		return _04c94f9542 != 0 or _genie_local_active
 var _b2345a79fe: = 0
 var _30601eafe2: = 0.0
 var _4026690428: = -1.0
@@ -23658,15 +23660,46 @@ func _d15f79f3f3() -> void :
 	if not _c0b5f34471():
 		_system_message(GameData.text(_3d354633d2), NOTICE_COLOR)
 		return
-	if _4026690428 >= 0.0:
-		_4026690428 = -1.0
-		_5981ca9d1e()
-	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
-	writer.u8(Op._bf5d11fa1e)
-	send_premium_feature(writer)
+	if _9e05573b4f:
+		return
+
+	_genie_local_active = true
+	_4026690428 = -1.0
+	_e284704c9f(_position)
+	_d9de28554b = party_members.size() >= 2
+	_7ee5976f2e.clear()
+	_7fabd727ee.clear()
+	_6f52ea25e7.clear()
+	_8386ca5064.clear()
+	_cacc5b2493.clear()
+	_f87e893bd7.clear()
+	_ee7744158e.clear()
+	_d2e0affade.clear()
+	_cc04d07192 = 0.0
+	_e8a0379b77 = 0.0
+	_b2345a79fe = 0
+	_30601eafe2 = _now()
+	_510e9efd60 = KoGenieRules._39606f5683()
+	_34b060d299 = KoGenieRules._3da8f4717c()
+	_system_message(GameData.text(_acbc92efd9), NOTICE_COLOR)
+	_227398e3f3(my_id)
+	_d517ea2d0d()
 
 
 func _0c5e02dc64() -> void :
+	if _genie_local_active:
+		_genie_local_active = false
+		if not dead:
+			if _target_or_pos_move:
+				_command_move_stop()
+			if attacking:
+				_stop_auto_attack()
+		_510e9efd60 = KoGenieRules._39606f5683()
+		_34b060d299 = KoGenieRules._3da8f4717c()
+		_227398e3f3(my_id)
+		_d517ea2d0d()
+		return
+
 	var writer: = PacketWriter.new(Op.WIZ_SKILLDATA)
 	writer.u8(Op._b1aba51694)
 	Net.send(writer)
@@ -23703,7 +23736,8 @@ func _7d544ec012() -> void :
 	_4026690428 = -1.0
 	if _6ec97e2e58 != null:
 		_6ec97e2e58.set_settings(_11bb96032f)
-	_5981ca9d1e()
+	if not _genie_local_active:
+		_5981ca9d1e()
 
 
 func _349766ec3f(skill_id: int) -> int:
@@ -23969,7 +24003,7 @@ func _1b66642273(skill_id: int) -> void :
 func _8d3a049d5b(delta: float) -> void :
 	if _4026690428 >= 0.0:
 		_4026690428 -= delta
-		if _4026690428 < 0.0:
+		if _4026690428 < 0.0 and not _genie_local_active:
 			_5981ca9d1e()
 
 	_d43d846057 -= delta
@@ -24036,7 +24070,7 @@ func _f048252422(reason: int) -> void :
 	_510e9efd60 = KoGenieRules._8dfc47a3a6(_510e9efd60, reason, at) if _9e05573b4f else KoGenieRules._39606f5683()
 	var step: = KoGenieRules._3a286f9690(_34b060d299, int(_510e9efd60["shown"]), at)
 	_34b060d299 = step[0]
-	if not (step[1] as Array).is_empty():
+	if not _genie_local_active and not (step[1] as Array).is_empty():
 		_4c97c68599(KoGenieRules._1e36e9c339, int(step[1][0]), float(step[1][1]), KoGenieRules._acae0a2807)
 	var text: = KoGenieRules._f39151caa9(int(_510e9efd60["shown"]))
 	if _bc4f4498df != null and _bc4f4498df.reason != text:
